@@ -1,0 +1,2 @@
+c_sources = ["shim/sucuri_shim.c"];
+c_libs = ["m", "pthread", "dl"];

@@ -1,0 +1,23 @@
+Sucuri — Qt 6 Widgets C++20 file navigator. UI library libsucuri_ui
+(include/sucuri_ui.h, plain C ABI) + libsucuri_core
+(include/sucuri_core.h, plain C ABI, language/OS-agnostic) +
+executable `sucuri` (app/). Core speaks Sucuri Protocol v1 JSON
+(length-prefixed [u32 BE][UTF-8 JSON], contract/protocol_v1.schema.json,
+contract/actions.hpp) to backend workers spawned as
+`sucuri-worker <module>` (fs config session system transfer pty search
+sizer watch archive hash thumb pdf). POSIX backend: backend/goose/
+(sucuri.goose + shim), built by scripts/build_backend.sh into
+build/backend/goose/. Windows uses an alternative Protocol v1 backend;
+contracts are OS-agnostic (UTF-8 paths POSIX/Windows/UNC, binary stdio).
+Build: cmake -S . -B build && cmake --build build. Install:
+scripts/install.sh (~/.local/lib/sucuri-qt/{sucuri,*.so,sucuri-worker}).
+Tests: ctest --test-dir build (ffi_smoke, core_dialect,
+backend_protocol). Bench: tools/bench_protocol.py. Assets:
+tools/gen_assets.py + tools/data/*.json -> src/generated/*.hpp;
+assets/fonts (Inter, JetBrains Mono), assets/emojis.json, assets/sucuri_*.svg.
+Features: embedded typical file-type icons, emoji badges/search, PDF/image/
+video/audio/office/archive previews. Themes: tools/data/builtin_themes.json
+(8 built-ins) + user themes in ~/.config/sucuri/themes/. State:
+~/.config/sucuri/{settings,session,window,metadata-kv}.json,
+gtk-3.0/bookmarks; bug-only log at $XDG_DATA_HOME/sucuri/error.log. Env:
+SUCURI_WORKER, SUCURI_ASSETS_DIR.
