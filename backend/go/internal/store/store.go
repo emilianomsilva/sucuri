@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 	"sync"
@@ -36,34 +37,77 @@ type Store struct {
 	bookmarkPaths []string
 }
 
-// HomeDir resolves HOME (falling back to /tmp like the Goose backend).
+// HomeDir resolves HOME (or USERPROFILE/UserHomeDir on Windows).
 func HomeDir() string {
 	if h := os.Getenv("HOME"); h != "" {
 		return h
 	}
-	return "/tmp"
+	if h := os.Getenv("USERPROFILE"); h != "" {
+		return h
+	}
+	if h, err := os.UserHomeDir(); err == nil && h != "" {
+		return h
+	}
+	return os.TempDir()
 }
 
-func xdgBase(env, fallbackSub string) string {
+func xdgBase(env string, unixFallback func() string, winFallback func() string) string {
 	if v := os.Getenv(env); v != "" {
 		return v
 	}
-	return filepath.Join(HomeDir(), fallbackSub)
+	if runtime.GOOS == "windows" {
+		return winFallback()
+	}
+	return unixFallback()
 }
 
-// ConfigRoot is $XDG_CONFIG_HOME (default ~/.config).
-func ConfigRoot() string { return xdgBase("XDG_CONFIG_HOME", ".config") }
+func windowsConfigBase() string {
+	if d, err := os.UserConfigDir(); err == nil && d != "" {
+		return d
+	}
+	if d := os.Getenv("APPDATA"); d != "" {
+		return d
+	}
+	return filepath.Join(HomeDir(), "AppData", "Roaming")
+}
+
+func windowsLocalBase() string {
+	if d := os.Getenv("LOCALAPPDATA"); d != "" {
+		return d
+	}
+	return filepath.Join(HomeDir(), "AppData", "Local")
+}
+
+func windowsCacheBase() string {
+	if d, err := os.UserCacheDir(); err == nil && d != "" {
+		return d
+	}
+	return windowsLocalBase()
+}
+
+// ConfigRoot is $XDG_CONFIG_HOME (default ~/.config, or AppData on Windows).
+func ConfigRoot() string {
+	return xdgBase("XDG_CONFIG_HOME",
+		func() string { return filepath.Join(HomeDir(), ".config") },
+		windowsConfigBase)
+}
 
 // ConfigDir is $XDG_CONFIG_HOME/sucuri.
 func ConfigDir() string { return filepath.Join(ConfigRoot(), "sucuri") }
 
-// DataDir is $XDG_DATA_HOME/sucuri.
+// DataDir is $XDG_DATA_HOME/sucuri (or LocalAppData on Windows).
 func DataDir() string {
-	return filepath.Join(xdgBase("XDG_DATA_HOME", filepath.Join(".local", "share")), "sucuri")
+	return filepath.Join(xdgBase("XDG_DATA_HOME",
+		func() string { return filepath.Join(HomeDir(), ".local", "share") },
+		func() string { return filepath.Join(windowsLocalBase(), "Sucuri") }), "sucuri")
 }
 
-// CacheDir is $XDG_CACHE_HOME/sucuri.
-func CacheDir() string { return filepath.Join(xdgBase("XDG_CACHE_HOME", ".cache"), "sucuri") }
+// CacheDir is $XDG_CACHE_HOME/sucuri (or LocalAppData cache on Windows).
+func CacheDir() string {
+	return filepath.Join(xdgBase("XDG_CACHE_HOME",
+		func() string { return filepath.Join(HomeDir(), ".cache") },
+		func() string { return filepath.Join(windowsCacheBase(), "Sucuri") }), "sucuri")
+}
 
 // New creates a Store rooted at the current environment's XDG dirs.
 func New() *Store {

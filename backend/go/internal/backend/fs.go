@@ -110,8 +110,16 @@ func (st *FSState) entryForPath(full string, starred map[string]bool) (Entry, er
 	return entryFromFileInfo(full, filepath.Base(full), fi, st.s.store, starred), nil
 }
 
+func isFilesystemRoot(path string) bool {
+	if path == "" {
+		return false
+	}
+	clean := filepath.Clean(path)
+	return filepath.Dir(clean) == clean
+}
+
 func isVirtualPath(path string) bool {
-	switch strings.TrimRight(path, "/") {
+	switch strings.TrimRight(path, "/\\") {
 	case "starred:", "trash:", "recent:", "bookmarks:", "starred", "trash", "recent", "bookmarks":
 		return true
 	}
@@ -376,7 +384,7 @@ func readTrashInfo(trashPath string) trashInfo {
 		line = strings.TrimSpace(line)
 		if strings.HasPrefix(line, "Path=") {
 			ti.Original = store.PercentDecode(strings.TrimPrefix(line, "Path="))
-			if !strings.HasPrefix(ti.Original, "/") {
+			if !filepath.IsAbs(ti.Original) {
 				ti.Original = filepath.Join(store.HomeDir(), ti.Original)
 			}
 		} else if strings.HasPrefix(line, "DeletionDate=") {
@@ -414,7 +422,7 @@ func (st *FSState) trashEntries(starred map[string]bool) []Entry {
 }
 
 func (st *FSState) trashPath(path string) error {
-	if path == "" || path == "/" {
+	if path == "" || isFilesystemRoot(path) {
 		return invalidf("cannot trash root")
 	}
 	if _, err := os.Lstat(path); err != nil {
@@ -478,7 +486,7 @@ func (st *FSState) restoreTrashEntry(path string) error {
 		return err
 	}
 	original := ti.Original
-	if original == "" || original == "/" {
+	if original == "" || isFilesystemRoot(original) {
 		return invalidf("missing trash metadata for %s", filepath.Base(src))
 	}
 	if err := os.MkdirAll(filepath.Dir(original), 0o755); err != nil {
@@ -594,7 +602,7 @@ func movePath(src, dst string) error {
 }
 
 func removeRecursive(path string) error {
-	if path == "" || path == "/" {
+	if path == "" || isFilesystemRoot(path) {
 		return invalidf("refusing to remove %q", path)
 	}
 	fi, err := os.Lstat(path)
@@ -739,7 +747,7 @@ func (st *FSState) mutate(p Params) (map[string]any, error) {
 			err = copyEntry(path, dest)
 		}
 	case "remove":
-		if path == "" || path == "/" {
+		if path == "" || isFilesystemRoot(path) {
 			return nil, invalidf("remove requires path")
 		}
 		err = os.Remove(path)

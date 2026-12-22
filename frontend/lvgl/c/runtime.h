@@ -1,5 +1,5 @@
-#ifndef SUCURI_LVGL_RUNTIME_H
-#define SUCURI_LVGL_RUNTIME_H
+#ifndef SUCURI_RUNTIME_H
+#define SUCURI_RUNTIME_H
 
 #include <stdint.h>
 #include <stddef.h>
@@ -75,6 +75,7 @@ const char *sucuri_obj_label_text(void *obj);
 const char *sucuri_translate_text(const char *text);
 void sucuri_obj_set_clickable(void *obj, int enabled);
 void sucuri_obj_set_scrollable(void *obj, int enabled);
+int sucuri_current_mods(void);
 
 #ifdef __cplusplus
 }

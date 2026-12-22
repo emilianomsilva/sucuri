@@ -1,4 +1,0 @@
-// Sucuri Goose sidecar (protocol v1)
-output = "sucuri-worker";
-c_sources = ["shim/sucuri_shim.c"];
-c_libs = ["m", "pthread", "dl"];

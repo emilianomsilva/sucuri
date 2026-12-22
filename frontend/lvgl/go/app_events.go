@@ -574,8 +574,8 @@ func (a *App) addBookmarkPath(path string) {
 			return
 		}
 	}
-	label := filepath.Base(strings.TrimRight(path, "/"))
-	if label == "." || label == "/" || label == "" {
+	label := pathTitle(path)
+	if label == "" || label == "." {
 		label = path
 	}
 	a.bookmarks = append(a.bookmarks, Place{Key: path, Label: label, Path: path, Icon: "folder"})
@@ -590,6 +590,25 @@ func (a *App) selectSingle(path string) {
 		return
 	}
 	t.Selected = map[string]bool{path: true}
+	a.updateRowSelection()
+	a.updateStatus()
+	a.updatePreviewSelection()
+}
+
+func (a *App) toggleSelection(path string) {
+	t := a.activeTab()
+	if t == nil || path == "" {
+		return
+	}
+	if t.Selected == nil {
+		t.Selected = map[string]bool{}
+	}
+	if t.Selected[path] {
+		delete(t.Selected, path)
+	} else {
+		t.Selected[path] = true
+	}
+	a.selAnchorPath = path
 	a.updateRowSelection()
 	a.updateStatus()
 	a.updatePreviewSelection()
@@ -610,6 +629,10 @@ func (a *App) handleRowClick(idx int, long bool) {
 }
 
 func (a *App) handleRowClickAt(idx int, long bool, anchor Obj) {
+	a.handleRowClickAtMods(idx, long, anchor, 0)
+}
+
+func (a *App) handleRowClickAtMods(idx int, long bool, anchor Obj, mods int) {
 	t := a.activeTab()
 	if t == nil {
 		return
@@ -626,6 +649,11 @@ func (a *App) handleRowClickAt(idx int, long bool, anchor Obj) {
 		} else {
 			a.rowContextMenu(e)
 		}
+		return
+	}
+	if mods&modCtrl != 0 {
+		a.lastClickPath = ""
+		a.toggleSelection(e.Path)
 		return
 	}
 	now := time.Now()
@@ -668,7 +696,7 @@ func (a *App) handleUIEvent(ev uiEvent) {
 	case "on_file_row_click":
 		if hit, ok := a.rowHits[targetKey]; ok {
 			a.focusPane(hit.PaneID)
-			a.handleRowClick(hit.Index, false)
+			a.handleRowClickAtMods(hit.Index, false, nil, ev.Mod)
 		}
 		return
 	case "on_file_row_long":
@@ -735,6 +763,13 @@ func (a *App) handleUIEvent(ev uiEvent) {
 			a.rowContextMenuBelow(e, ev.Target)
 			return
 		}
+		if ev.Mod&modCtrl != 0 {
+			if ev.Name == "on_grid_item_click" {
+				a.lastClickPath = ""
+				a.toggleSelection(e.Path)
+			}
+			return
+		}
 		a.selectSingle(e.Path)
 		if ev.Name == "on_grid_item_double_click" {
 			a.openEntry(e)
@@ -752,6 +787,13 @@ func (a *App) handleUIEvent(ev uiEvent) {
 		if ev.Name == "on_tree_row_long" {
 			a.selectSingle(e.Path)
 			a.rowContextMenuBelow(e, ev.Target)
+			return
+		}
+		if ev.Mod&modCtrl != 0 {
+			if ev.Name == "on_tree_row_click" {
+				a.lastClickPath = ""
+				a.toggleSelection(e.Path)
+			}
 			return
 		}
 		a.selectSingle(e.Path)
@@ -777,6 +819,13 @@ func (a *App) handleUIEvent(ev uiEvent) {
 			return
 		}
 		a.focusPane(hit.PaneID)
+		if ev.Mod&modCtrl != 0 {
+			if ev.Name == "on_column_entry_click" {
+				a.lastClickPath = ""
+				a.toggleSelection(hit.Path)
+			}
+			return
+		}
 		if hit.IsDir {
 			a.navigateTo(hit.Path, true)
 		} else {
@@ -1582,7 +1631,7 @@ func (a *App) handleSDLEvent(ev sdlEvent) {
 		a.handleKeyDown(ev)
 	case sdlKindMouse:
 		a.suppressNextText = false
-		a.handleMouseButton(ev.Button, ev.Down, ev.X, ev.Y)
+		a.handleMouseButtonMods(ev.Button, ev.Down, ev.X, ev.Y, ev.Mod)
 	case sdlKindMouseMove:
 		a.suppressNextText = false
 		a.handleMouseMove(ev.X, ev.Y)
@@ -1621,6 +1670,10 @@ func (a *App) isTerminalTarget(target Obj) bool {
 }
 
 func (a *App) handleMouseButton(button, down, x, y int) {
+	a.handleMouseButtonMods(button, down, x, y, 0)
+}
+
+func (a *App) handleMouseButtonMods(button, down, x, y, mods int) {
 	root := a.activeFocusRoot()
 	if root == nil {
 		root = a.ex.Root()

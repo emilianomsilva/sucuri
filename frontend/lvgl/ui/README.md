@@ -1,6 +1,6 @@
-# Sucuri LVGL UI JSON
+# Sucuri UI JSON
 
-Canonical pure-JSON description of the Go + C/LVGL sidecar UI. The repository
+Canonical pure-JSON description of the Sucuri Go + C/LVGL UI. The repository
 receives the LVGL C output under `frontend/lvgl/generated/` from an external
 JSON→LVGL generator; Sucuri's build and runtime never invoke the generator.
 

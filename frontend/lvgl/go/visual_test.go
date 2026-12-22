@@ -12,11 +12,6 @@ import (
 const tinyPNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAFgwJ/lK3Q6wAAAABJRU5ErkJggg=="
 
 func TestVisualFeatures(t *testing.T) {
-	root, _ := filepath.Abs("../../..")
-	bridge := filepath.Join(root, "build", "backend", "go", "sucuri-bridge")
-	if _, err := os.Stat(bridge); err != nil {
-		t.Skipf("sucuri-bridge not built: %v", err)
-	}
 	td := t.TempDir()
 	home := filepath.Join(td, "home")
 	folder := filepath.Join(home, "folder")
@@ -43,7 +38,7 @@ func TestVisualFeatures(t *testing.T) {
 	os.Setenv("XDG_CONFIG_HOME", filepath.Join(td, "config"))
 	os.Setenv("XDG_DATA_HOME", filepath.Join(td, "data"))
 	os.Setenv("XDG_CACHE_HOME", filepath.Join(td, "cache"))
-	os.Setenv("SUCURI_BRIDGE", bridge)
+	os.Unsetenv("SUCURI_BRIDGE")
 
 	app := NewApp(folder, true)
 	defer app.shutdown()

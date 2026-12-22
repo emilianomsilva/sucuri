@@ -23,6 +23,7 @@ const (
 type uiEvent struct {
 	Name   string
 	Target Obj
+	Mod    int
 }
 
 type sdlEvent struct {

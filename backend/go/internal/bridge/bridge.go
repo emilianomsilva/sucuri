@@ -88,6 +88,8 @@ type Server struct {
 
 	modules map[string]*backend.Module
 
+	eventSink func(event string, params map[string]any)
+
 	configDir string
 	dataDir   string
 	started   bool
@@ -123,6 +125,18 @@ type Server struct {
 
 // NewServer creates a bridge with all Go backend modules sharing one store.
 func NewServer(parent context.Context, conn *protocol.Conn, st *store.Store) *Server {
+	return newServer(parent, conn, st, nil)
+}
+
+// NewInProcServer creates a bridge that does not use stdio framing. Events are
+// delivered directly to eventSink and requests are dispatched through Dispatch.
+func NewInProcServer(parent context.Context, st *store.Store, eventSink func(event string, params map[string]any)) *Server {
+	s := newServer(parent, nil, st, eventSink)
+	s.helloDone = true
+	return s
+}
+
+func newServer(parent context.Context, conn *protocol.Conn, st *store.Store, eventSink func(event string, params map[string]any)) *Server {
 	if st == nil {
 		st = store.New()
 	}
@@ -136,6 +150,7 @@ func NewServer(parent context.Context, conn *protocol.Conn, st *store.Store) *Se
 		conn:            conn,
 		store:           st,
 		modules:         make(map[string]*backend.Module),
+		eventSink:       eventSink,
 		configDir:       st.ConfigDir(),
 		dataDir:         st.DataDir(),
 		tabs:            make(map[tabKey]*tabState),
@@ -190,10 +205,20 @@ func (s *Server) call(module, method string, params map[string]any) (map[string]
 	return m.Call(s.nextReqID(), method, params)
 }
 
-// emit pushes one UI event frame.
+// emit pushes one UI event to the stdio stream or the in-process sink.
 func (s *Server) emit(event string, params map[string]any) {
 	if params == nil {
 		params = map[string]any{}
+	}
+	if s.eventSink != nil {
+		if s.ctx.Err() != nil {
+			return
+		}
+		s.eventSink(event, params)
+		return
+	}
+	if s.conn == nil {
+		return
 	}
 	seq := s.seq.Add(1) - 1
 	_ = s.conn.WriteFrame(protocol.Event{
@@ -205,6 +230,9 @@ func (s *Server) emit(event string, params map[string]any) {
 }
 
 func (s *Server) respond(id string, result map[string]any) {
+	if s.conn == nil {
+		return
+	}
 	if result == nil {
 		result = map[string]any{}
 	}
@@ -220,6 +248,9 @@ func (s *Server) respondError(id string, err error) {
 		msg = "internal bridge error"
 	}
 	s.logError("bridge.protocol", code+": "+msg)
+	if s.conn == nil {
+		return
+	}
 	_ = s.conn.WriteFrame(protocol.ErrorResponse{
 		Type: "error", ID: id,
 		Error: protocol.Error{Code: code, Message: msg, Retryable: retry},
@@ -251,6 +282,46 @@ func (s *Server) toastError(err error, fallback string) {
 	}
 	s.logError("bridge", msg)
 	s.toast(msg)
+}
+
+// Dispatch executes one bridge request directly for in-process callers.
+func (s *Server) Dispatch(method string, params map[string]any) (result map[string]any, err error) {
+	if params == nil {
+		params = map[string]any{}
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			result = nil
+			err = berrf(protocol.ErrInternalError, "bridge panic: %v", r)
+		}
+		if err != nil {
+			code, msg, _ := errorInfo(err)
+			if code == "" {
+				code = protocol.ErrInternalError
+			}
+			if msg == "" {
+				msg = "internal bridge error"
+			}
+			s.logError("bridge.protocol", code+": "+msg)
+		}
+	}()
+	switch method {
+	case MethodHello:
+		return map[string]any{
+			"protocol_version": ProtocolVersion,
+			"bridge":           "in-process",
+			"bridge_version":   "1.0.0",
+			"capabilities": map[string]any{
+				"methods": bridgeMethods(),
+				"events":  bridgeEvents(),
+			},
+			"limits": map[string]any{"max_frame_bytes": MaxFrameBytes},
+		}, nil
+	case MethodShutdown:
+		s.Close()
+		return map[string]any{}, nil
+	}
+	return s.handleRequest(method, params)
 }
 
 // Run reads UI commands until shutdown or EOF.
@@ -669,17 +740,27 @@ func cacheKeyPath(key string) string {
 	return key
 }
 
+func isLocalAbsPath(path string) bool {
+	if path == "" || strings.Contains(path, "://") {
+		return false
+	}
+	return filepath.IsAbs(path)
+}
+
 func pathIsUnder(path, root string) bool {
 	if root == "" || path == "" {
 		return false
 	}
-	if path == root {
+	p := filepath.Clean(path)
+	r := filepath.Clean(root)
+	if p == r {
 		return true
 	}
-	if root == "/" {
-		return strings.HasPrefix(path, "/")
+	rel, err := filepath.Rel(r, p)
+	if err != nil {
+		return false
 	}
-	return strings.HasPrefix(path, strings.TrimRight(root, "/")+"/")
+	return rel != "." && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
 }
 
 func watchSubKey(pane, tab string) string {
@@ -733,7 +814,7 @@ func (s *Server) handleNavigateInternal(pane, tab, path string, opts map[string]
 	seq := ts.seq
 	s.mu.Unlock()
 
-	if !strings.Contains(path, "://") && strings.HasPrefix(path, "/") {
+	if isLocalAbsPath(path) {
 		_, _ = s.call("fs", "fs.record_recent", map[string]any{"path": path})
 	}
 	s.ensureWatch(pane, tab, path)
@@ -821,7 +902,7 @@ func (s *Server) handleOpenPathsCommand(params map[string]any) (map[string]any, 
 	}
 	_, _ = s.call("system", "system.open_files", map[string]any{"paths": paths})
 	for _, v := range paths {
-		if p := asString(v); p != "" && !strings.Contains(p, "://") && strings.HasPrefix(p, "/") {
+		if p := asString(v); isLocalAbsPath(p) {
 			_, _ = s.call("fs", "fs.record_recent", map[string]any{"path": p})
 		}
 	}
@@ -838,7 +919,7 @@ func (s *Server) stopWatchSub(sub string) {
 func (s *Server) ensureWatch(pane, tab, path string) {
 	k := tabKey{pane: pane, tab: tab}
 	sub := watchSubKey(pane, tab)
-	virtual := strings.Contains(path, "://") || !strings.HasPrefix(path, "/")
+	virtual := !isLocalAbsPath(path)
 	s.mu.Lock()
 	oldSub := s.tabWatches[k]
 	if oldSub == sub && !virtual {

@@ -145,7 +145,7 @@ func (s *Server) handleAction(actionID string, payload map[string]any) {
 				continue
 			}
 			s.mutate(map[string]any{
-				"kind": "rename", "path": dir + "/" + oldN, "target": newN,
+				"kind": "rename", "path": filepath.Join(dir, oldN), "target": newN,
 			})
 		}
 		return

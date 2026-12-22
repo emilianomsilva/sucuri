@@ -12,7 +12,7 @@
  */
 
 /* clang-format off */
-#if 1 /* enabled for sucuri-lvgl */
+#if 1 /* enabled for Sucuri */
 
 #ifndef LV_CONF_H
 #define LV_CONF_H

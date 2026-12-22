@@ -1,15 +1,11 @@
 #!/usr/bin/env bash
-# Install Sucuri (Qt UI + Go backends + JSON-generated LVGL sidecar) for the
-# current user:
-#   ~/.local/lib/sucuri-qt/{sucuri,sucuri_ui.so,sucuri_core.so,sucuri-worker,
-#                           sucuri-lvgl,sucuri-bridge}
-#   ~/.local/bin/sucuri                       (Qt launcher)
-#   ~/.local/bin/sucuri-lvgl                  (LVGL sidecar launcher)
-#   ~/.local/share/applications/sucuri.desktop + sucuri-lvgl.desktop
+# Install Sucuri (Go + C/LVGL) for the current user:
+#   ~/.local/lib/sucuri/{sucuri,sucuri-worker,sucuri-bridge,assets/emojis.json}
+#   ~/.local/bin/sucuri
+#   ~/.local/share/applications/sucuri.desktop
 #   hicolor + pixmap icons (window + launcher icons on every X11/Wayland desktop)
 #
-# Assets are referenced in place under this repository; user state
-# stays in ~/.config/sucuri, ~/.local/share/sucuri and
+# User state stays in ~/.config/sucuri, ~/.local/share/sucuri and
 # ~/.local/cache/sucuri.
 #
 # Usage:
@@ -19,7 +15,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-LIB_DIR="${HOME}/.local/lib/sucuri-qt"
+LIB_DIR="${HOME}/.local/lib/sucuri"
 BIN_DIR="${HOME}/.local/bin"
 DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
 APPLICATIONS_DIR="$DATA_HOME/applications"
@@ -61,21 +57,27 @@ remove_icons() {
 }
 
 if [[ "$UNINSTALL" == "1" ]]; then
-  rm -f "$BIN_DIR/sucuri" "$BIN_DIR/sucuri-lvgl"
-  rm -f "$APPLICATIONS_DIR/sucuri.desktop" "$APPLICATIONS_DIR/sucuri-lvgl.desktop"
+  rm -f "$BIN_DIR/sucuri"
+  rm -f "$APPLICATIONS_DIR/sucuri.desktop"
   rm -rf "$LIB_DIR"
   remove_icons
-  echo "removed Sucuri launchers, libraries and icons (user data in ~/.config/sucuri kept)"
+  echo "removed Sucuri launchers and icons (user data in ~/.config/sucuri kept)"
   exit 0
 fi
 
 if [[ "$SKIP_BUILD" != "1" ]]; then
   "$ROOT/scripts/build_go_backend.sh"
-  cmake -S "$ROOT" -B "$ROOT/build" -DCMAKE_BUILD_TYPE=Release >/dev/null
-  cmake --build "$ROOT/build" -j"$(nproc)"
+  LVGL_ARG=()
+  if [[ -n "${LVGL_SOURCE_DIR:-}" ]]; then
+    LVGL_ARG=(-DLVGL_SOURCE_DIR="$LVGL_SOURCE_DIR")
+  elif [[ -f "$ROOT/third_party/lvgl/lvgl.h" ]]; then
+    LVGL_ARG=(-DLVGL_SOURCE_DIR="$ROOT/third_party/lvgl")
+  fi
+  cmake -S "$ROOT" -B "$ROOT/build" -DCMAKE_BUILD_TYPE=Release "${LVGL_ARG[@]}" >/dev/null
+  cmake --build "$ROOT/build" --target sucuri_app -j"$(nproc)"
 fi
 
-mkdir -p "$LIB_DIR" "$BIN_DIR" "$APPLICATIONS_DIR" "$DATA_HOME/icons" "$DATA_HOME/pixmaps"
+mkdir -p "$LIB_DIR/assets" "$BIN_DIR" "$APPLICATIONS_DIR" "$DATA_HOME/icons" "$DATA_HOME/pixmaps"
 # Replace via temp + rename so upgrading while the app is running does not
 # fail with "Text file busy" on the executable.
 copy_atomic() {
@@ -85,48 +87,29 @@ copy_atomic() {
   chmod --reference="$src" "$tmp" 2>/dev/null || chmod 755 "$tmp"
   mv -f "$tmp" "$dst"
 }
-if [[ -f "$ROOT/build/libsucuri_ui.so" ]]; then
-  copy_atomic "$ROOT/build/libsucuri_ui.so" "$LIB_DIR/libsucuri_ui.so"
-  copy_atomic "$ROOT/build/libsucuri_core.so" "$LIB_DIR/libsucuri_core.so"
+if [[ -x "$ROOT/build/sucuri" ]]; then
   copy_atomic "$ROOT/build/sucuri" "$LIB_DIR/sucuri"
 fi
 if [[ -x "$ROOT/build/backend/go/sucuri-worker" ]]; then
   copy_atomic "$ROOT/build/backend/go/sucuri-worker" "$LIB_DIR/sucuri-worker"
 fi
-if [[ -x "$ROOT/build/sucuri-lvgl" ]]; then
-  copy_atomic "$ROOT/build/sucuri-lvgl" "$LIB_DIR/sucuri-lvgl"
-fi
 if [[ -x "$ROOT/build/backend/go/sucuri-bridge" ]]; then
   copy_atomic "$ROOT/build/backend/go/sucuri-bridge" "$LIB_DIR/sucuri-bridge"
 fi
+if [[ -f "$ROOT/assets/emojis.json" ]]; then
+  cp -f "$ROOT/assets/emojis.json" "$LIB_DIR/assets/emojis.json"
+fi
 
-if [[ -f "$ROOT/build/sucuri" ]]; then
+if [[ -x "$LIB_DIR/sucuri" ]]; then
 cat > "$BIN_DIR/sucuri" <<EOF
 #!/bin/sh
-# Sucuri launcher: Qt UI (libsucuri_ui.so) + core (libsucuri_core.so)
-# + Go backend worker, all under ~/.local/lib/sucuri-qt.
-# Refresh with scripts/install.sh in $ROOT.
-export LD_LIBRARY_PATH="\${HOME}/.local/lib/sucuri-qt\${LD_LIBRARY_PATH:+:\${LD_LIBRARY_PATH}}"
-export SUCURI_WORKER="\${SUCURI_WORKER:-\${HOME}/.local/lib/sucuri-qt/sucuri-worker}"
-export SUCURI_ASSETS_DIR="\${SUCURI_ASSETS_DIR:-$ROOT/assets}"
-exec "\${HOME}/.local/lib/sucuri-qt/sucuri" "\$@"
+# Sucuri launcher (Go + C/LVGL). Refresh with scripts/install.sh in $ROOT.
+export SUCURI_ASSETS_DIR="\${SUCURI_ASSETS_DIR:-\${HOME}/.local/lib/sucuri/assets}"
+exec "\${HOME}/.local/lib/sucuri/sucuri" "\$@"
 EOF
 chmod +x "$BIN_DIR/sucuri"
 fi
 
-if [[ -x "$ROOT/build/sucuri-lvgl" ]]; then
-cat > "$BIN_DIR/sucuri-lvgl" <<EOF
-#!/bin/sh
-# Sucuri LVGL launcher: Go + C/LVGL sidecar + sucuri-bridge.
-# Refresh with scripts/install.sh in $ROOT.
-export SUCURI_BRIDGE="\${SUCURI_BRIDGE:-\${HOME}/.local/lib/sucuri-qt/sucuri-bridge}"
-export SUCURI_ASSETS_DIR="\${SUCURI_ASSETS_DIR:-$ROOT/assets}"
-exec "\${HOME}/.local/lib/sucuri-qt/sucuri-lvgl" "\$@"
-EOF
-chmod +x "$BIN_DIR/sucuri-lvgl"
-fi
-
-if [[ -f "$ROOT/build/sucuri" ]]; then
 cat > "$APPLICATIONS_DIR/sucuri.desktop" <<EOF
 [Desktop Entry]
 Type=Application
@@ -144,26 +127,7 @@ Keywords=file;manager;explorer;files;
 StartupNotify=true
 StartupWMClass=sucuri
 EOF
-fi
-if [[ -x "$ROOT/build/sucuri-lvgl" ]]; then
-cat > "$APPLICATIONS_DIR/sucuri-lvgl.desktop" <<EOF
-[Desktop Entry]
-Type=Application
-Version=1.0
-Name=Sucuri LVGL
-GenericName=File Manager
-Comment=Multi-pane file navigator (Qt-free LVGL frontend)
-Exec=$BIN_DIR/sucuri-lvgl %F
-TryExec=$BIN_DIR/sucuri-lvgl
-Icon=sucuri
-Terminal=false
-Categories=System;FileTools;FileManager;
-MimeType=inode/directory;
-Keywords=file;manager;explorer;files;lvgl;
-StartupNotify=true
-StartupWMClass=sucuri-lvgl
-EOF
-fi
+
 install_icon_theme() {
   local root="$1" size dir name src
   for size in "${ICON_SIZES[@]}"; do
@@ -174,9 +138,7 @@ install_icon_theme() {
         sucuri-dark) src="$ROOT/assets/icons/sucuri-dark-${size}.png" ;;
         *) src="$ROOT/assets/icons/sucuri-light-${size}.png" ;;
       esac
-      if [[ -f "$src" ]]; then
-        cp -f "$src" "$dir/${name}.png"
-      fi
+      [[ -f "$src" ]] && cp -f "$src" "$dir/${name}.png"
     done
   done
   dir="$root/scalable/apps"
@@ -239,4 +201,4 @@ if [[ -d "$HOME/.icons" && "$ALT_HICOLOR_DIR" != "$HICOLOR_DIR" && -f "$ROOT/ass
 fi
 refresh_icon_caches
 
-echo "installed: $LIB_DIR (launchers in $BIN_DIR, icons in $HICOLOR_DIR)"
+echo "installed: $LIB_DIR (launcher in $BIN_DIR, icons in $HICOLOR_DIR)"

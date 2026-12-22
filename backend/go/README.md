@@ -1,15 +1,22 @@
-# Sucuri Go sidecar
+# Sucuri Go backend
 
-Compiled Go backend implementing Sucuri Protocol v1
-(`contracts/protocol_v1.schema.json`). One binary serves every module:
+Compiled Go backend implementing Sucuri's module layer, in-process service and
+optional Protocol v1 binaries.
 
 ```
 sucuri-worker <module>   # fs config session system transfer pty search
                          # sizer watch archive hash thumb pdf
-sucuri-bridge            # UI Protocol v1 bridge for the JSON-generated LVGL sidecar
+sucuri-bridge            # optional UI Protocol v1 bridge over stdio
 ```
 
-Build (offline, standard library only, no cgo):
+The primary Sucuri app imports `sucuri/worker/appservice`, which creates the
+bridge + all modules in the same process and delivers events directly to Go.
+No bridge process or JSON IPC is required by default. `sucuri-bridge` remains
+for compatibility when `SUCURI_BRIDGE`/`--bridge` is set and for protocol
+tests; `sucuri-worker` serves external/legacy frontends (see the archived
+`ugly-ducling` repository).
+
+Build (standard library only, no cgo):
 
 ```
 scripts/build_go_backend.sh   # -> build/backend/go/{sucuri-worker,sucuri-bridge}
@@ -17,22 +24,24 @@ scripts/build_go_backend.sh   # -> build/backend/go/{sucuri-worker,sucuri-bridge
 
 Layout:
 
-- `cmd/sucuri-worker` — process entry point, module selection.
-- `internal/protocol` — length-prefixed `[u32 BE][JSON]` framing and envelopes.
-- `internal/store` — XDG state, atomic JSON writes, metadata-kv, starred/recent,
-  folder views, settings/session/themes, and GTK bookmarks interop.
-- `internal/backend` — request dispatch, module handlers, background jobs,
-  event streaming, cancellation, filesystem mutations, virtual locations,
-  drives/mountable devices and hotplug monitor, search/sizer/watch, transfers,
-  PTY, archives, hashing, thumbnails and PDF tooling.
-- `internal/bridge` — UI-neutral `ui.*`/`bridge.*` protocol surface consumed by
-  `sucuri-bridge` (frontend/lvgl sidecar).
+- `appservice/` — public in-process service facade for the C/LVGL frontend
+- `cmd/sucuri-worker/` — protocol worker entry point, module selection
+- `cmd/sucuri-bridge/` — optional Protocol v1 stdio bridge
+- `internal/protocol` — length-prefixed `[u32 BE][JSON]` framing/envelopes
+- `internal/store` — platform state (XDG/AppData), atomic JSON writes,
+  metadata-kv, starred/recent, settings/session/themes, bookmarks
+- `internal/backend` — dispatch, handlers, jobs, event streaming,
+  cancellation, mutations, virtual locations, drives/mountables, search/sizer/
+  watch, transfers, PTY, archives, hashing, thumbnails and PDF tooling
+- `internal/bridge` — UI-neutral `ui.*`/`bridge.*` surface; supports stdio and
+  in-process event sink/direct dispatch
 
-Run tests:
+Tests:
 
 ```
 cd backend/go
-go test -race ./...
+go test ./...
 ```
 
-The Python cross-component probe is `tests/test_backend_protocol.py`.
+Cross-component protocol probes: `tests/test_backend_protocol.py` and
+`tests/test_bridge_protocol.py`.

@@ -943,6 +943,15 @@ func (r *FileTreeRows) Root(i int) Obj {
 	}
 	return unsafe.Pointer(r.hs[i].root)
 }
+
+func (r *FileTreeRows) NameText(i int) string {
+	if r == nil || i < 0 || i >= len(r.hs) {
+		return ""
+	}
+	cs := cString("tree_row_name")
+	defer freeC(cs)
+	return GetLabelText(unsafe.Pointer(C.ui_template_tree_row_lookup(&r.hs[i], cs)))
+}
 func (r *FileTreeRows) Toggle(i int) Obj {
 	if r == nil || i < 0 || i >= len(r.hs) {
 		return nil
@@ -1709,6 +1718,10 @@ func ObjLabelText(o Obj) string {
 		return ""
 	}
 	return C.GoString(C.sucuri_obj_label_text(o))
+}
+
+func CurrentMods() int {
+	return int(C.sucuri_current_mods())
 }
 
 func TranslateText(text string) string {

@@ -1,0 +1,131 @@
+name: release
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  LVGL_TAG: v9.6.1
+  LVGL_COMMIT: a57f5f6880774798fed780267f0c7f7ed28e4973
+
+jobs:
+  linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22.x"
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake ninja-build pkg-config libsdl2-dev python3
+      - name: Fetch pinned LVGL
+        run: |
+          git clone --depth 1 --branch "$LVGL_TAG" https://github.com/lvgl/lvgl.git third_party/lvgl
+          test "$(git -C third_party/lvgl rev-parse HEAD)" = "$LVGL_COMMIT"
+      - name: Build Go backend
+        run: scripts/build_go_backend.sh
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DLVGL_SOURCE_DIR="$PWD/third_party/lvgl"
+      - name: Build Sucuri
+        run: cmake --build build --target sucuri_app -j"$(nproc)"
+      - name: Test
+        run: |
+          ctest --test-dir build --output-on-failure
+          ./build/sucuri --version
+      - name: Package
+        run: scripts/package_linux.sh dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-dist
+          path: dist/sucuri-linux-x86_64.tar.gz
+
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22.x"
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          path-type: inherit
+          install: >-
+            mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-cmake
+            mingw-w64-x86_64-ninja
+            mingw-w64-x86_64-pkgconf
+            mingw-w64-x86_64-SDL2
+            git
+            zip
+      - name: Fetch pinned LVGL
+        run: |
+          git clone --depth 1 --branch "$LVGL_TAG" https://github.com/lvgl/lvgl.git third_party/lvgl
+          test "$(git -C third_party/lvgl rev-parse HEAD)" = "$LVGL_COMMIT"
+      - name: Build Go backend
+        run: scripts/build_go_backend.sh
+      - name: Configure
+        run: |
+          WIN_PWD="$(cygpath -m "$PWD")"
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DLVGL_SOURCE_DIR="$WIN_PWD/third_party/lvgl" \
+            -DCMAKE_C_COMPILER=gcc
+      - name: Build Sucuri
+        run: cmake --build build --target sucuri_app -j"$(nproc)"
+      - name: Smoke test
+        run: |
+          test -f build/sucuri.exe
+          ./build/sucuri.exe --version
+      - name: Package
+        run: scripts/package_windows.sh dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-dist
+          path: dist/sucuri-windows-x86_64.zip
+
+  publish:
+    needs: [linux, windows]
+    if: github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-dist
+          path: release-assets
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-dist
+          path: release-assets
+      - name: Add installers and checksums
+        run: |
+          cp scripts/install-release.sh release-assets/install.sh
+          cp scripts/install-release.ps1 release-assets/install.ps1
+          cd release-assets
+          sha256sum sucuri-linux-x86_64.tar.gz sucuri-windows-x86_64.zip > SHA256SUMS
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            tag="${GITHUB_REF_NAME}"
+            title="Sucuri ${tag}"
+            gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "$title" --notes "Sucuri ${tag} Linux x86_64 and Windows x86_64 builds."
+            gh release upload "$tag" release-assets/* --clobber
+          else
+            tag="nightly"
+            gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --prerelease --title "Sucuri nightly" --notes "Rolling build from main."
+            gh release upload "$tag" release-assets/* --clobber
+          fi

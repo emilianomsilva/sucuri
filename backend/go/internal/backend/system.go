@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strconv"
 	"strings"
@@ -305,6 +306,9 @@ func (ss *SystemState) parseLsblk(data []byte) ([]Drive, []Mountable) {
 }
 
 func (ss *SystemState) collectDrives() ([]Drive, []Mountable) {
+	if drives, ok := platformDrives(); ok {
+		return drives, nil
+	}
 	cmd := exec.Command("lsblk", "--json", "-b", "-o", "NAME,PATH,FSTYPE,LABEL,SIZE,RM,MOUNTPOINT,TYPE")
 	data, err := cmd.Output()
 	if err == nil && len(data) > 0 {
@@ -410,6 +414,9 @@ func (ss *SystemState) mountables(force bool) []Mountable {
 }
 
 func mountInfoSignature() string {
+	if sig, ok := platformDriveSignature(); ok {
+		return sig
+	}
 	h := fnv.New64a()
 	data, _ := os.ReadFile("/proc/self/mountinfo")
 	_, _ = h.Write(data)
@@ -1000,6 +1007,12 @@ func (ss *SystemState) launchOpen(path string) bool {
 	if path == "" {
 		return false
 	}
+	if runtime.GOOS == "windows" {
+		if commandExists("explorer.exe") {
+			return spawnDetached("explorer.exe", []string{path}, "")
+		}
+		return false
+	}
 	if commandExists("xdg-open") {
 		return spawnDetached("xdg-open", []string{path}, "")
 	}
@@ -1206,6 +1219,19 @@ func containsStr(list []string, s string) bool {
 // ---------- clipboard ----------
 
 func writeClipboard(text string, files bool) bool {
+	if runtime.GOOS == "windows" {
+		if files {
+			return false
+		}
+		cmd := exec.Command("clip.exe")
+		cmd.Stdin = strings.NewReader(text)
+		if err := cmd.Run(); err != nil {
+			cmd = exec.Command("clip")
+			cmd.Stdin = strings.NewReader(text)
+			return cmd.Run() == nil
+		}
+		return true
+	}
 	useWayland := os.Getenv("WAYLAND_DISPLAY") != ""
 	var cmd *exec.Cmd
 	if useWayland {
@@ -1226,6 +1252,17 @@ func writeClipboard(text string, files bool) bool {
 }
 
 func readClipboard(files bool) string {
+	if runtime.GOOS == "windows" {
+		if files {
+			return ""
+		}
+		out, err := exec.Command("powershell.exe", "-NoProfile", "-Command",
+			"[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; Get-Clipboard -Raw").Output()
+		if err != nil {
+			return ""
+		}
+		return strings.TrimRight(string(out), "\r\n")
+	}
 	try := func(name string, args ...string) string {
 		cmd := exec.Command(name, args...)
 		out, err := cmd.Output()

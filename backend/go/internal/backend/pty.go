@@ -150,7 +150,7 @@ func (sess *ptySession) close() {
 	master := sess.master
 	sess.mu.Unlock()
 	if cmd != nil && cmd.Process != nil {
-		_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGTERM)
+		killProcessGroup(cmd.Process.Pid)
 		_ = cmd.Process.Kill()
 	}
 	if master != nil {

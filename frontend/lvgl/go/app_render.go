@@ -494,19 +494,30 @@ func (a *App) renderPaneBreadcrumbs(ps *paneState) {
 			}
 		}
 	} else {
-		clean := strings.TrimRight(path, "/")
-		if clean == "" {
-			clean = "/"
+		clean := filepath.Clean(path)
+		root := string(filepath.Separator)
+		rootLabel := ""
+		rootIcon := "home"
+		if vol := filepath.VolumeName(clean); vol != "" {
+			root = vol + string(filepath.Separator)
+			rootLabel = vol + string(filepath.Separator)
+			rootIcon = ""
 		}
-		items = append(items, BreadcrumbItem{Label: "", Icon: "home", Current: clean == "/"})
-		targets = append(targets, "/")
-		if clean != "/" {
-			parts := strings.Split(strings.TrimPrefix(clean, "/"), "/")
-			acc := ""
-			for i, part := range parts {
-				acc += "/" + part
-				items = append(items, BreadcrumbItem{Label: part, Current: i == len(parts)-1})
-				targets = append(targets, acc)
+		items = append(items, BreadcrumbItem{Label: rootLabel, Icon: rootIcon, Current: clean == root})
+		targets = append(targets, root)
+		if clean != root {
+			if rel, err := filepath.Rel(root, clean); err == nil && rel != "." && rel != ".." &&
+				!strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+				parts := strings.Split(rel, string(filepath.Separator))
+				acc := root
+				for i, part := range parts {
+					if part == "" || part == "." {
+						continue
+					}
+					acc = filepath.Join(acc, part)
+					items = append(items, BreadcrumbItem{Label: part, Current: i == len(parts)-1})
+					targets = append(targets, acc)
+				}
 			}
 		}
 	}
@@ -807,12 +818,9 @@ func (a *App) renderPaneColumns(ps *paneState, t *Tab) {
 		return
 	}
 	var chain []string
-	if !strings.Contains(t.Path, "://") {
-		clean := strings.TrimRight(t.Path, "/")
-		if clean == "" {
-			clean = "/"
-		}
-		if clean != "/" {
+	if !isURLPath(t.Path) {
+		clean := filepath.Clean(t.Path)
+		if !isFilesystemRoot(clean) {
 			parentDir := filepath.Dir(clean)
 			if parentDir != "" && parentDir != clean {
 				chain = append(chain, parentDir)
@@ -822,8 +830,20 @@ func (a *App) renderPaneColumns(ps *paneState, t *Tab) {
 	chain = append(chain, t.Path)
 	panels := make([]ColumnPanelItem, 0, len(chain))
 	for _, dir := range chain {
-		title := filepath.Base(strings.TrimRight(dir, "/"))
-		if title == "." || title == "" || title == "/" {
+		i := strings.Index(dir, "://")
+		var title string
+		if i >= 0 {
+			root := dir[:i]
+			rest := strings.Trim(dir[i+3:], "/")
+			if rest == "" {
+				title = root
+			} else {
+				title = pathTitle(dir)
+			}
+		} else {
+			title = localPathTitle(dir)
+		}
+		if title == "" || title == "." {
 			title = dir
 		}
 		panels = append(panels, ColumnPanelItem{Title: title})

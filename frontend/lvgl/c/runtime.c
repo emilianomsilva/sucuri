@@ -10,8 +10,11 @@
 #include <string.h>
 #include <stdlib.h>
 #include <time.h>
+#ifdef _WIN32
+#include <windows.h>
+#endif
 
-extern void sucuri_go_sdl_mouse(int button, int down, int x, int y);
+extern void sucuri_go_sdl_mouse(int button, int down, int x, int y, int mod);
 extern void sucuri_go_sdl_mouse_move(int x, int y);
 extern void sucuri_go_sdl_key(int sym, int mod, int down);
 extern void sucuri_go_sdl_drop(const char *path);
@@ -39,9 +42,22 @@ static void headless_flush(lv_display_t *disp, const lv_area_t *area, uint8_t *p
 
 static uint32_t headless_tick(void)
 {
+#ifdef _WIN32
+    static LARGE_INTEGER freq = {0};
+    static LARGE_INTEGER start = {0};
+    if(freq.QuadPart == 0) {
+        QueryPerformanceFrequency(&freq);
+        QueryPerformanceCounter(&start);
+    }
+    if(freq.QuadPart <= 0) return 0;
+    LARGE_INTEGER now;
+    QueryPerformanceCounter(&now);
+    return (uint32_t)(((now.QuadPart - start.QuadPart) * 1000LL) / freq.QuadPart);
+#else
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
     return (uint32_t)(ts.tv_sec * 1000ULL + ts.tv_nsec / 1000000ULL);
+#endif
 }
 
 static void sync_display_resolution(void)
@@ -81,7 +97,8 @@ static int SDLCALL sucuri_sdl_event_filter(void *userdata, SDL_Event *event)
             g_mouse_y = (int)event->button.y;
             sucuri_go_sdl_mouse((int)event->button.button,
                                 event->type == SDL_MOUSEBUTTONDOWN ? 1 : 0,
-                                g_mouse_x, g_mouse_y);
+                                g_mouse_x, g_mouse_y,
+                                (int)SDL_GetModState());
             return 1;
         case SDL_MOUSEMOTION:
             g_mouse_x = (int)event->motion.x;
@@ -171,7 +188,7 @@ int sucuri_runtime_init(void)
 {
     lv_init();
     if(SDL_Init(SDL_INIT_VIDEO) != 0) {
-        fprintf(stderr, "sucuri-lvgl: SDL video init failed: %s\n", SDL_GetError());
+        fprintf(stderr, "sucuri: SDL video init failed: %s\n", SDL_GetError());
         return 0;
     }
     SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "0");
@@ -198,7 +215,7 @@ int sucuri_runtime_init(void)
     }
     g_display = lv_sdl_window_create(win_w, win_h);
     if(g_display == NULL) {
-        fprintf(stderr, "sucuri-lvgl: failed to create SDL display (is DISPLAY set?)\n");
+        fprintf(stderr, "sucuri: failed to create SDL display (is DISPLAY set?)\n");
         return 0;
     }
     lv_sdl_window_set_title(g_display, "Sucuri");
@@ -887,4 +904,10 @@ void sucuri_obj_set_clickable(void *obj, int enabled)
 void sucuri_obj_set_scrollable(void *obj, int enabled)
 {
     if(obj != NULL) lv_obj_set_scrollable((lv_obj_t *)obj, enabled != 0);
+}
+
+int sucuri_current_mods(void)
+{
+    if(g_headless) return 0;
+    return (int)SDL_GetModState();
 }

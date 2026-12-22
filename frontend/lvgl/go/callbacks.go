@@ -14,12 +14,12 @@ func sucuri_dispatch_event(handler *C.char, event *C.lv_event_t) {
 		return
 	}
 	target := C.sucuri_event_target(unsafe.Pointer(event))
-	pushUIEvent(uiEvent{Name: C.GoString(handler), Target: target})
+	pushUIEvent(uiEvent{Name: C.GoString(handler), Target: target, Mod: CurrentMods()})
 }
 
 //export sucuri_go_sdl_mouse
-func sucuri_go_sdl_mouse(button, down, x, y C.int) {
-	pushSDLEvent(sdlEvent{Kind: sdlKindMouse, Button: int(button), Down: int(down), X: int(x), Y: int(y)})
+func sucuri_go_sdl_mouse(button, down, x, y, mod C.int) {
+	pushSDLEvent(sdlEvent{Kind: sdlKindMouse, Button: int(button), Down: int(down), X: int(x), Y: int(y), Mod: int(mod)})
 }
 
 //export sucuri_go_sdl_mouse_move

@@ -10,8 +10,12 @@ if ! command -v go >/dev/null 2>&1; then
   exit 1
 fi
 mkdir -p "$OUT"
+EXE=""
+case "$(uname -s 2>/dev/null || true)" in
+  MINGW*|MSYS*|CYGWIN*) EXE=".exe" ;;
+esac
 cd "$ROOT/backend/go"
-CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o "$OUT/sucuri-worker" ./cmd/sucuri-worker
-CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o "$OUT/sucuri-bridge" ./cmd/sucuri-bridge
-echo "built $OUT/sucuri-worker"
-echo "built $OUT/sucuri-bridge"
+CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o "$OUT/sucuri-worker$EXE" ./cmd/sucuri-worker
+CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o "$OUT/sucuri-bridge$EXE" ./cmd/sucuri-bridge
+echo "built $OUT/sucuri-worker$EXE"
+echo "built $OUT/sucuri-bridge$EXE"

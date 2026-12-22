@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -47,17 +48,7 @@ type Tab struct {
 }
 
 func (t *Tab) Title() string {
-	p := strings.TrimRight(t.Path, "/")
-	if p == "" {
-		p = t.Path
-	}
-	if i := strings.LastIndexAny(p, "/:"); i >= 0 && i+1 < len(p) {
-		return p[i+1:]
-	}
-	if p != "" {
-		return p
-	}
-	return "Home"
+	return pathTitle(t.Path)
 }
 
 type Place struct {
@@ -373,7 +364,7 @@ func NewApp(initialPath string, explicit bool) *App {
 	}
 	a.home, _ = os.UserHomeDir()
 	if a.home == "" {
-		a.home = "/"
+		a.home = defaultRootPath()
 	}
 	a.treeExpand[a.home] = true
 	a.ex = NewExplorerView()
@@ -388,7 +379,7 @@ func NewApp(initialPath string, explicit bool) *App {
 	if a.bridge == nil {
 		b, err := StartBridge("")
 		if err != nil {
-			fmt.Fprintf(os.Stderr, "sucuri-lvgl: bridge start failed: %v\n", err)
+			fmt.Fprintf(os.Stderr, "sucuri: bridge start failed: %v\n", err)
 		} else {
 			a.bridge = b
 			_, _ = b.Call("protocol.hello", map[string]any{"protocol_version": 1}, 5*time.Second)
@@ -710,12 +701,13 @@ func (a *App) goForward() {
 
 func (a *App) goUp() {
 	p := a.currentDir()
-	if p == "" || strings.Contains(p, "://") {
+	if p == "" || isURLPath(p) {
 		return
 	}
-	parent := filepath.Dir(strings.TrimRight(p, "/"))
-	if parent == "" {
-		parent = "/"
+	clean := filepath.Clean(p)
+	parent := filepath.Dir(clean)
+	if parent == "" || parent == clean {
+		return
 	}
 	if parent != p {
 		a.navigateTo(parent, true)
@@ -1328,9 +1320,10 @@ func (a *App) setViewMode(mode string) {
 			}
 		}
 	}
-	if mode == "columns" && t.Path != "" && !strings.Contains(t.Path, "://") {
-		parent := filepath.Dir(strings.TrimRight(t.Path, "/"))
-		if parent != "" && parent != t.Path {
+	if mode == "columns" && t.Path != "" && !isURLPath(t.Path) {
+		clean := filepath.Clean(t.Path)
+		parent := filepath.Dir(clean)
+		if parent != "" && parent != clean {
 			a.requestTree(parent)
 		}
 	}
@@ -1456,8 +1449,8 @@ func (a *App) bookmarkCurrent() {
 			return
 		}
 	}
-	label := filepath.Base(strings.TrimRight(p, "/"))
-	if label == "." || label == "/" || label == "" {
+	label := pathTitle(p)
+	if label == "" || label == "." {
 		label = p
 	}
 	a.bookmarks = append(a.bookmarks, Place{Key: p, Label: label, Path: p, Icon: "folder"})
@@ -2039,8 +2032,15 @@ func asMap(v any) map[string]any {
 }
 
 func asSlice(v any) []any {
-	if s, ok := v.([]any); ok {
+	switch s := v.(type) {
+	case []any:
 		return s
+	case []string:
+		out := make([]any, len(s))
+		for i, item := range s {
+			out[i] = item
+		}
+		return out
 	}
 	return nil
 }
@@ -2053,14 +2053,21 @@ func asString(v any, def string) string {
 }
 
 func asStringSlice(v any) []string {
-	arr := asSlice(v)
-	out := make([]string, 0, len(arr))
-	for _, x := range arr {
-		if s, ok := x.(string); ok {
-			out = append(out, s)
+	switch xs := v.(type) {
+	case []string:
+		out := make([]string, len(xs))
+		copy(out, xs)
+		return out
+	case []any:
+		out := make([]string, 0, len(xs))
+		for _, x := range xs {
+			if s, ok := x.(string); ok {
+				out = append(out, s)
+			}
 		}
+		return out
 	}
-	return out
+	return nil
 }
 
 func asBool(v any, def bool) bool {
@@ -2072,6 +2079,13 @@ func asBool(v any, def bool) bool {
 
 func asInt64(v any, def int64) int64 {
 	switch n := v.(type) {
+	case json.Number:
+		if i, err := n.Int64(); err == nil {
+			return i
+		}
+		if f, err := n.Float64(); err == nil {
+			return int64(f)
+		}
 	case float64:
 		return int64(n)
 	case int:
@@ -2086,6 +2100,19 @@ func asInt64(v any, def int64) int64 {
 
 func asUint64(v any, def uint64) uint64 {
 	switch n := v.(type) {
+	case json.Number:
+		if i, err := n.Int64(); err == nil {
+			if i < 0 {
+				return 0
+			}
+			return uint64(i)
+		}
+		if f, err := n.Float64(); err == nil {
+			if f < 0 {
+				return 0
+			}
+			return uint64(f)
+		}
 	case float64:
 		if n < 0 {
 			return 0

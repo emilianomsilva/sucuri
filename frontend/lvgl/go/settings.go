@@ -633,6 +633,10 @@ func (a *App) resetSettingsDefaults() {
 
 func asFloat(v any) float64 {
 	switch n := v.(type) {
+	case json.Number:
+		if f, err := n.Float64(); err == nil {
+			return f
+		}
 	case float64:
 		return n
 	case int:

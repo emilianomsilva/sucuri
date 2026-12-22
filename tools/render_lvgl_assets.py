@@ -2,7 +2,7 @@
 """Render LVGL PNG image assets from the canonical Qt SVG sources.
 
 Uses the system GdkPixbuf SVG loader (librsvg) so the generated PNGs match the
-SVG bodies used by the Qt frontend in ``tools/data/icons.json`` and
+SVG bodies in ``tools/data/icons.json`` and
 ``assets/sucuri_{dark,light}.svg``. Run from the repository root after updating
 those sources:
 

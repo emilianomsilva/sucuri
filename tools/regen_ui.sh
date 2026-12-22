@@ -17,7 +17,7 @@ if [[ -z "$CODEGEN" || ! -x "$CODEGEN" ]]; then
   exit 1
 fi
 OUT="$ROOT/frontend/lvgl/generated"
-TMP="$(mktemp -d "${TMPDIR:-/tmp}/sucuri-lvgl-gen.XXXXXX")"
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/sucuri-ui-gen.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$TMP"
 "$CODEGEN" validate "$ROOT/frontend/lvgl/ui/app.json"

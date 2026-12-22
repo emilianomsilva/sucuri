@@ -25,10 +25,10 @@ func main() {
 			bridgePath = args[i+1]
 			i++
 		case a == "--version":
-			fmt.Println("sucuri-lvgl 1.0.0 (Go + C/LVGL 9.6.1)")
+			fmt.Println("sucuri 1.0.0 (Go + C/LVGL 9.6.1)")
 			return
 		case a == "-h" || a == "--help":
-			fmt.Println("Usage: sucuri-lvgl [--bridge PATH] [--select PATH] [PATH]")
+			fmt.Println("Usage: sucuri [--bridge PATH] [--select PATH] [PATH]")
 			return
 		case (a == "-s" || a == "--select") && i+1 < len(args):
 			initialPath = args[i+1]

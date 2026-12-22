@@ -87,3 +87,9 @@ func startPTY(id, shell, cwd string, cols, rows int64) (*ptySession, error) {
 	_ = slave.Close()
 	return &ptySession{id: id, master: master, cmd: cmd, doneCh: make(chan struct{})}, nil
 }
+
+func killProcessGroup(pid int) {
+	if pid > 0 {
+		_ = syscall.Kill(-pid, syscall.SIGTERM)
+	}
+}
