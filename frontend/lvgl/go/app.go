@@ -1531,14 +1531,8 @@ func (a *App) copySelected(cut bool) {
 	}
 }
 
-func (a *App) copyPathToClipboard() {
-	sel := a.selectedPaths()
-	if len(sel) == 0 {
-		sel = []string{a.currentDir()}
-	}
-	a.sendAction("clipboard.write_text", map[string]any{"text": strings.Join(sel, "\n")})
-	a.toast("Path copied")
-}
+// copyPathToClipboard is implemented in clipboard.go together with the other
+// clipboard text helpers.
 
 func (a *App) pasteInto(dest string) {
 	if dest == "" {

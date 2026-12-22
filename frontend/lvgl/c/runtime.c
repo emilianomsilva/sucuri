@@ -921,6 +921,30 @@ void sucuri_image_set_asset(void *obj, const char *name)
     if(strcmp(name, "ft_word_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_word_20); return; }
     if(strcmp(name, "ft_word_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_word_40); return; }
 }
+int sucuri_clipboard_set_text(const char *text)
+{
+    if(text == NULL) return 0;
+    if(SDL_WasInit(SDL_INIT_VIDEO) == 0) return 0;
+    return SDL_SetClipboardText(text) == 0 ? 1 : 0;
+}
+
+char *sucuri_clipboard_get_text(void)
+{
+    if(SDL_WasInit(SDL_INIT_VIDEO) == 0) return NULL;
+    char *src = SDL_GetClipboardText();
+    if(src == NULL) return NULL;
+    size_t len = strlen(src);
+    char *out = (char *)malloc(len + 1);
+    if(out != NULL) memcpy(out, src, len + 1);
+    SDL_free(src);
+    return out;
+}
+
+void sucuri_clipboard_free_text(char *text)
+{
+    if(text != NULL) free(text);
+}
+
 int sucuri_dropdown_is_open(void *obj)
 {
     if(obj == NULL) return 0;

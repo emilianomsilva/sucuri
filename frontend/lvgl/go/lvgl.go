@@ -1498,6 +1498,21 @@ func SetImageAsset(o Obj, name string) {
 	C.sucuri_image_set_asset(o, cs)
 }
 
+func SetClipboardText(text string) bool {
+	cs := cString(text)
+	defer freeC(cs)
+	return C.sucuri_clipboard_set_text(cs) != 0
+}
+
+func GetClipboardText() string {
+	p := C.sucuri_clipboard_get_text()
+	if p == nil {
+		return ""
+	}
+	defer C.sucuri_clipboard_free_text(p)
+	return C.GoString(p)
+}
+
 func SetImageTint(o Obj, hex string, opa int) {
 	if o == nil || hex == "" || opa <= 0 {
 		return

@@ -823,7 +823,10 @@ func (a *App) copyText(obj Obj, cut bool) {
 	if text == "" {
 		return
 	}
-	a.sendAction("clipboard.write_text", map[string]any{"text": text})
+	if !a.setClipboardText(text) {
+		a.toast("Clipboard unavailable")
+		return
+	}
 	if cut {
 		a.deleteTextRange(obj, s, e)
 		a.toast("Cut")
@@ -833,10 +836,15 @@ func (a *App) copyText(obj Obj, cut bool) {
 }
 
 func (a *App) pasteText(obj Obj) {
-	if obj == nil || !IsEditable(obj) || a.bridge == nil {
-		if obj != nil && IsEditable(obj) {
-			a.toast("Clipboard unavailable")
-		}
+	if obj == nil || !IsEditable(obj) {
+		return
+	}
+	if text := a.readClipboardText(); text != "" {
+		a.insertTextAtCursor(obj, text)
+		return
+	}
+	if a.bridge == nil {
+		a.toast("Clipboard unavailable")
 		return
 	}
 	target := obj

@@ -491,7 +491,7 @@ func (a *App) rowContextMenuAt(e Entry, x, y int) {
 	actions = append(actions,
 		func() { a.selectPaths(targets); a.copySelected(false) },
 		func() { a.selectPaths(targets); a.copySelected(true) },
-		func() { a.sendAction("clipboard.write_text", map[string]any{"text": strings.Join(targets, "\n")}) },
+		func() { a.copyPathsToClipboard(targets) },
 		func() {
 			a.sendAction("transfer.start", map[string]any{"srcs": toAnyStrings(targets), "dest_dir": dir, "kind": "copy", "conflict_policy": "keep_both"})
 		},
@@ -1213,7 +1213,7 @@ func (a *App) handleUIEvent(ev uiEvent) {
 		a.stopSearch()
 	case "on_search_copy_path":
 		if len(a.searchHits) > 0 {
-			a.sendAction("clipboard.write_text", map[string]any{"text": a.searchHits[0].Path})
+			a.copyPathsToClipboard([]string{a.searchHits[0].Path})
 		}
 	case "on_finder_query_changed":
 		a.finderPending = strings.TrimSpace(GetTextareaText(a.w("finder_input")))
