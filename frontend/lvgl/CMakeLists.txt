@@ -82,7 +82,7 @@ if(UNIX AND NOT APPLE)
 elseif(APPLE)
     target_link_libraries(sucuri_ui PUBLIC m pthread)
 elseif(WIN32)
-    target_link_libraries(sucuri_ui PUBLIC winmm imm)
+    target_link_libraries(sucuri_ui PUBLIC winmm)
 endif()
 
 # CGO/LDFLAGS shared between the build and the ctest go test invocation.
@@ -92,7 +92,7 @@ set(_sucuri_go_lib_dirs
     "-L${CMAKE_BINARY_DIR}/frontend/lvgl -L${CMAKE_BINARY_DIR}/lvgl")
 set(_sucuri_go_system_libs "-lsucuri_ui -llvgl")
 if(WIN32)
-    set(_sucuri_go_system_libs "${_sucuri_go_system_libs} -lSDL2 -lwinmm -limm")
+    set(_sucuri_go_system_libs "${_sucuri_go_system_libs} -lSDL2 -lwinmm")
 elseif(APPLE)
     set(_sucuri_go_system_libs "${_sucuri_go_system_libs} -lSDL2 -lm -lpthread")
 else()

@@ -277,6 +277,7 @@ func TestTouchScrimFocusAndWheel(t *testing.T) {
 	app.setViewMode("list")
 	app.pump()
 	RuntimePump()
+	UpdateLayout(app.ex.Root())
 	ps := app.activePaneState()
 	if ps == nil || ps.leaf == nil {
 		t.Fatal("no active pane")

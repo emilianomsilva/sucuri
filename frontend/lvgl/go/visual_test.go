@@ -125,6 +125,7 @@ func TestVisualFeatures(t *testing.T) {
 		RuntimePump()
 		RuntimeDelay(5)
 	}
+	UpdateLayout(app.ex.Root())
 	// Resize handles hit-test and forward SDL mouse motion to width updates.
 	if h := app.w("sidebar_resize_handle"); h != nil {
 		x, y, w, hh := ObjCoords(h)
