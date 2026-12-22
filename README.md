@@ -26,8 +26,13 @@ only the Go/C application and its supporting assets, tools and docs.
 - Sidebar places/bookmarks/drives, hidden files, previews, thumbnails,
   search/global finder, folder sizes, watchers, transfers/conflicts, archive
   tools, batch rename, properties, emoji picker, settings and i18n
+- Cohesive 3D-style icons for every file type and icon pack, plus a 12-theme
+  palette set with refined contrast and additional One Dark, Kanagawa,
+  GitHub Light and Gruvbox Light choices
+- Per-pane and per-tab accent, tint and named-theme overrides, with tab theme
+  actions in the tab context menu and a shared target-aware color picker
 - Session and window state persistence (splits, tabs, paths, views, selection,
-  per-pane appearance, panels, widths, toolbar mode, theme)
+  per-pane/per-tab appearance, panels, widths, toolbar mode, theme)
 - Linux desktop integration (dedicated launcher, desktop entry, hicolor/pixmap
   icons, SDL window icon)
 - In-process Go backend service by default; Protocol v1 JSON over stdio remains

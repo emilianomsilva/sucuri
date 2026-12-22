@@ -488,12 +488,16 @@ var packKinds = map[string]map[string]string{
 type themePalette struct{ BgBase, BgSurface, BgElevated, BgHover, BgSelected, BorderSubtle, BorderStrong, TextPrimary, TextSecondary, TextMuted, Accent, AccentFg, Success, Warning, Danger, Scheme, Name string }
 
 var themePalettes = map[string]themePalette{
-	"catppuccin_mocha": {"#11111b", "#1e1e2e", "#313244", "#2a2b3d", "#45475a", "#313244", "#6c7086", "#cdd6f4", "#a6adc8", "#98a0c4", "#89b4fa", "#11111b", "#a6e3a1", "#f9e2af", "#f38ba8", "dark", "Catppuccin Mocha"},
-	"catppuccin_latte": {"#eff1f5", "#e6e9ef", "#ccd0da", "#dce0e8", "#acb0be", "#ccd0da", "#5c5f77", "#4c4f69", "#5c5f77", "#515565", "#1e66f5", "#ffffff", "#2f8c1f", "#9a6a00", "#d20f39", "light", "Catppuccin Latte"},
-	"nord":             {"#2e3440", "#3b4252", "#434c5e", "#434c5e", "#4c566a", "#434c5e", "#828fa8", "#eceff4", "#e5e9f0", "#b3bed7", "#88c0d0", "#2e3440", "#a3be8c", "#ebcb8b", "#d18a92", "dark", "Nord"},
-	"dracula":          {"#282a36", "#343746", "#44475a", "#3c3f52", "#44475a", "#44475a", "#8a9bd0", "#f8f8f2", "#cfcfc9", "#abb7ec", "#bd93f9", "#282a36", "#50fa7b", "#f1fa8c", "#ff5555", "dark", "Dracula"},
-	"tokyo_night":      {"#1a1b26", "#24283b", "#2f354d", "#292e42", "#3b4261", "#292e42", "#737aa2", "#c0caf5", "#a9b1d6", "#969cc4", "#7aa2f7", "#1a1b26", "#9ece6a", "#e0af68", "#f7768e", "dark", "Tokyo Night"},
-	"gruvbox":          {"#282828", "#3c3836", "#504945", "#453d39", "#665c54", "#504945", "#928374", "#ebdbb2", "#d5c4a1", "#c9b99f", "#fabd2f", "#282828", "#b8bb26", "#fe8019", "#fb4934", "dark", "Gruvbox Dark"},
-	"solarized_light":  {"#fdf6e3", "#eee8d5", "#e2dcc8", "#e7dfc9", "#d3cdb5", "#d3cdb5", "#5f6f76", "#3d4b52", "#4a5a60", "#4e5e65", "#1770a8", "#fdf6e3", "#5f7000", "#8a6a00", "#dc322f", "light", "Solarized Light"},
-	"rose_pine":        {"#191724", "#1f1d2e", "#26233a", "#26233a", "#353155", "#26233a", "#6e6a86", "#e0def4", "#908caa", "#8f8aae", "#ebbcba", "#191724", "#9ccfd8", "#f6c177", "#eb6f92", "dark", "Rosé Pine"},
+	"catppuccin_mocha": {"#11111b", "#1e1e2e", "#313244", "#292b3d", "#45475a", "#313244", "#6c7086", "#cdd6f4", "#bac2de", "#9399b2", "#89b4fa", "#11111b", "#a6e3a1", "#f9e2af", "#f38ba8", "dark", "Catppuccin Mocha"},
+	"catppuccin_latte": {"#eff1f5", "#e6e9ef", "#ccd0da", "#dce0e8", "#bcc0cc", "#ccd0da", "#7c7f93", "#4c4f69", "#5c5f77", "#6c6f85", "#1e66f5", "#ffffff", "#2f8c1f", "#9a6a00", "#d20f39", "light", "Catppuccin Latte"},
+	"nord":             {"#2e3440", "#3b4252", "#434c5e", "#3f4759", "#4c566a", "#434c5e", "#7b88a1", "#eceff4", "#d8dee9", "#a5b0c5", "#88c0d0", "#2e3440", "#a3be8c", "#ebcb8b", "#d17b84", "dark", "Nord"},
+	"dracula":          {"#282a36", "#2f313f", "#44475a", "#383b4a", "#44475a", "#44475a", "#6272a4", "#f8f8f2", "#d7d7dc", "#a4a9bd", "#bd93f9", "#282a36", "#50fa7b", "#f1fa8c", "#ff5555", "dark", "Dracula"},
+	"tokyo_night":      {"#1a1b26", "#24283b", "#2f354d", "#292e42", "#3b4261", "#292e42", "#737aa2", "#c0caf5", "#a9b1d6", "#828aae", "#7aa2f7", "#1a1b26", "#9ece6a", "#e0af68", "#f7768e", "dark", "Tokyo Night"},
+	"gruvbox":          {"#282828", "#3c3836", "#504945", "#453d39", "#665c54", "#504945", "#928374", "#ebdbb2", "#d5c4a1", "#bdae93", "#fabd2f", "#282828", "#b8bb26", "#fe8019", "#fb4934", "dark", "Gruvbox Dark"},
+	"solarized_light":  {"#fdf6e3", "#eee8d5", "#e2dcc8", "#e7dfc9", "#d3cdb5", "#d3cdb5", "#586e75", "#3d4b52", "#4f6067", "#65777d", "#1770a8", "#fdf6e3", "#5f7000", "#8a6a00", "#dc322f", "light", "Solarized Light"},
+	"rose_pine":        {"#191724", "#1f1d2e", "#26233a", "#2a283e", "#403d52", "#26233a", "#6e6a86", "#e0def4", "#908caa", "#7e7a96", "#ebbcba", "#191724", "#9ccfd8", "#f6c177", "#eb6f92", "dark", "Rosé Pine"},
+	"one_dark":         {"#282c34", "#2c313a", "#3e4451", "#323842", "#3e4451", "#3e4451", "#5c6370", "#abb2bf", "#9da5b4", "#818896", "#61afef", "#282c34", "#98c379", "#e5c07b", "#e06c75", "dark", "One Dark"},
+	"kanagawa":         {"#1f1f28", "#2a2a37", "#363646", "#2d2d3a", "#3f3f55", "#363646", "#727169", "#dcd7ba", "#c8c093", "#a6a39a", "#7e9cd8", "#1f1f28", "#98bb6c", "#e6c384", "#e46876", "dark", "Kanagawa"},
+	"github_light":     {"#ffffff", "#f6f8fa", "#eaeef2", "#eef1f4", "#d0d7de", "#d0d7de", "#6e7781", "#1f2328", "#57606a", "#6e7781", "#0969da", "#ffffff", "#1a7f37", "#9a6700", "#cf222e", "light", "GitHub Light"},
+	"gruvbox_light":    {"#fbf1c7", "#f2e5bc", "#ebdbb2", "#eee0b7", "#d5c4a1", "#d5c4a1", "#7c6f64", "#3c3836", "#504945", "#665c54", "#af3a03", "#fbf1c7", "#79740e", "#94620b", "#9d0006", "light", "Gruvbox Light"},
 }

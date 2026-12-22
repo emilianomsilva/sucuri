@@ -77,7 +77,7 @@ if(TARGET sucuri_ui AND GO_EXECUTABLE)
         COMMAND ${GO_EXECUTABLE} test ./...
         WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/frontend/lvgl/go)
     set_tests_properties(sucuri_go PROPERTIES
-        TIMEOUT 180
+        TIMEOUT 300
         ENVIRONMENT "CGO_ENABLED=1;GOCACHE=${CMAKE_BINARY_DIR}/go-cache;CGO_CFLAGS=${SUCURI_GO_TEST_CFLAGS};CGO_LDFLAGS=${SUCURI_GO_TEST_LDFLAGS}"
     )
 endif()

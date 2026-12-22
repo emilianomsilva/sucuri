@@ -32,19 +32,20 @@ type Entry struct {
 }
 
 type Tab struct {
-	ID        string
-	Path      string
-	ViewMode  string
-	SortBy    string
-	SortOrder string
-	Entries   []Entry
-	Selected  map[string]bool
-	History   []string
-	HistIdx   int
-	FileCount int
-	DirCount  int
-	Bytes     int64
-	Filter    string
+	ID         string
+	Path       string
+	ViewMode   string
+	SortBy     string
+	SortOrder  string
+	Entries    []Entry
+	Selected   map[string]bool
+	History    []string
+	HistIdx    int
+	FileCount  int
+	DirCount   int
+	Bytes      int64
+	Filter     string
+	Appearance PaneAppearance
 }
 
 func (t *Tab) Title() string {
@@ -206,7 +207,8 @@ type App struct {
 	tabDragIdx    int
 	tabDragStartX int
 
-	// pane appearance
+	// pane/tab appearance
+	appearanceTarget      string
 	swatchHits            map[uintptr]string
 	paneAccent            string
 	paneTint              int
@@ -214,6 +216,7 @@ type App struct {
 	paneThemeID           string
 	defaultPaneAppearance PaneAppearance
 	themeID               string
+	uiThemeKey            string
 
 	// terminal ANSI renderer
 	terminalRaw    string
@@ -349,6 +352,7 @@ func NewApp(initialPath string, explicit bool) *App {
 		sidebarWidth:     208,
 		previewWidth:     280,
 		tabDragIdx:       -1,
+		appearanceTarget: "pane",
 		paneAccent:       "#3b82f6",
 		paneTint:         8,
 		paneMode:         "inherit",
@@ -356,6 +360,7 @@ func NewApp(initialPath string, explicit bool) *App {
 			Mode: "inherit", Accent: "#3b82f6", Tint: 8,
 		},
 		themeID:          "catppuccin_mocha",
+		uiThemeKey:       "catppuccin_mocha",
 		previewZoom:      1.0,
 		sizeUnit:         "iec",
 		dateFormat:       "relative",
@@ -786,6 +791,42 @@ func (a *App) openNewTab(path string) {
 	a.renderAll()
 }
 
+func (a *App) duplicateTab(paneID string, idx int) {
+	pane := a.findPane(paneID)
+	if pane == nil || idx < 0 || idx >= len(pane.Tabs) || pane.Tabs[idx] == nil {
+		return
+	}
+	src := pane.Tabs[idx]
+	selected := make(map[string]bool, len(src.Selected))
+	for k, v := range src.Selected {
+		selected[k] = v
+	}
+	history := append([]string(nil), src.History...)
+	viewMode, sortBy, sortOrder := src.ViewMode, src.SortBy, src.SortOrder
+	if viewMode == "" {
+		viewMode = "list"
+	}
+	if sortBy == "" {
+		sortBy = "name"
+	}
+	if sortOrder == "" {
+		sortOrder = "asc"
+	}
+	t := &Tab{
+		ID: a.nextTabID(), Path: src.Path, ViewMode: viewMode, SortBy: sortBy, SortOrder: sortOrder,
+		Selected: selected, History: history, HistIdx: src.HistIdx, Filter: src.Filter,
+		Appearance: src.Appearance,
+	}
+	dst := idx + 1
+	pane.Tabs = append(pane.Tabs, nil)
+	copy(pane.Tabs[dst+1:], pane.Tabs[dst:])
+	pane.Tabs[dst] = t
+	pane.Active = dst
+	a.sendNavigateInPane(pane, t)
+	a.renderAll()
+	a.notifyLayout()
+}
+
 func (a *App) closeTabAt(idx int) {
 	pane := a.activePane()
 	if pane == nil || idx < 0 || idx >= len(pane.Tabs) {
@@ -844,6 +885,8 @@ func (a *App) selectTabIndex(idx int) {
 	a.renderTabs()
 	a.renderBreadcrumbs()
 	a.renderRows()
+	a.syncActivePaneAppearanceFields()
+	a.applyPaneAppearance()
 	a.updateStatus()
 	a.notifyLayout()
 	if t := pane.activeTab(); t != nil && t.Path != "" {
@@ -947,6 +990,7 @@ func (a *App) serializeLayoutNode(n *PaneLayout) map[string]any {
 				"id": t.ID, "path": t.Path, "view_mode": t.ViewMode, "sort_by": t.SortBy,
 				"sort_order": t.SortOrder, "selected": keysOfSelected(t.Selected),
 				"filter": t.Filter, "history": hist, "hist_index": t.HistIdx,
+				"appearance": serializePaneAppearance(t.Appearance),
 			})
 		}
 		activeID := ""
@@ -1014,6 +1058,8 @@ func (a *App) renderAll() {
 	}
 	a.renderSidebar()
 	a.syncActiveWidgets()
+	a.syncActivePaneAppearanceFields()
+	a.applyPaneAppearance()
 	a.updateStatus()
 }
 
@@ -1817,7 +1863,10 @@ func (a *App) applySavedSettings(s map[string]any) {
 	if v := nestedVal(s, "appearance", "themeId"); v != nil {
 		tid := asString(v, "catppuccin_mocha")
 		a.themeID = themeKey(tid)
-		SetTheme(tid)
+		if a.uiThemeKey != a.themeID {
+			a.uiThemeKey = a.themeID
+			SetTheme(a.themeID)
+		}
 	}
 	if v := nestedVal(s, "appearance", "accentOverride"); v != nil {
 		if hex := asString(v, ""); hex != "" {
@@ -1874,7 +1923,8 @@ func (a *App) applySavedSettings(s map[string]any) {
 
 func themeKey(id string) string {
 	switch strings.ReplaceAll(id, "-", "_") {
-	case "catppuccin_mocha", "catppuccin_latte", "dracula", "gruvbox", "nord", "rose_pine", "solarized_light", "tokyo_night":
+	case "catppuccin_mocha", "catppuccin_latte", "dracula", "gruvbox", "nord", "rose_pine", "solarized_light", "tokyo_night",
+		"one_dark", "kanagawa", "github_light", "gruvbox_light":
 		return strings.ReplaceAll(id, "-", "_")
 	default:
 		return "catppuccin_mocha"

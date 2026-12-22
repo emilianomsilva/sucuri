@@ -404,22 +404,228 @@ void sucuri_image_set_asset(void *obj, const char *name)
 {
     if(obj == NULL || name == NULL) return;
     if(strcmp(name, "app_icon_dark") == 0) { lv_image_set_src((lv_obj_t *)obj, &app_icon_dark); return; }
+    if(strcmp(name, "app_icon_dark_64") == 0) { lv_image_set_src((lv_obj_t *)obj, &app_icon_dark_64); return; }
     if(strcmp(name, "app_icon_light") == 0) { lv_image_set_src((lv_obj_t *)obj, &app_icon_light); return; }
+    if(strcmp(name, "app_icon_light_64") == 0) { lv_image_set_src((lv_obj_t *)obj, &app_icon_light_64); return; }
     if(strcmp(name, "ft_archive_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_archive_18); return; }
     if(strcmp(name, "ft_archive_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_archive_20); return; }
     if(strcmp(name, "ft_archive_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_archive_40); return; }
     if(strcmp(name, "ft_audio_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_audio_18); return; }
     if(strcmp(name, "ft_audio_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_audio_20); return; }
     if(strcmp(name, "ft_audio_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_audio_40); return; }
+    if(strcmp(name, "ft_candy_archive_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_candy_archive_18); return; }
+    if(strcmp(name, "ft_candy_archive_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_candy_archive_20); return; }
+    if(strcmp(name, "ft_candy_archive_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_candy_archive_40); return; }
+    if(strcmp(name, "ft_candy_audio_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_candy_audio_18); return; }
+    if(strcmp(name, "ft_candy_audio_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_candy_audio_20); return; }
+    if(strcmp(name, "ft_candy_audio_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_candy_audio_40); return; }
+    if(strcmp(name, "ft_candy_code_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_candy_code_18); return; }
+    if(strcmp(name, "ft_candy_code_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_candy_code_20); return; }
+    if(strcmp(name, "ft_candy_code_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_candy_code_40); return; }
+    if(strcmp(name, "ft_candy_database_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_candy_database_18); return; }
+    if(strcmp(name, "ft_candy_database_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_candy_database_20); return; }
+    if(strcmp(name, "ft_candy_database_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_candy_database_40); return; }
+    if(strcmp(name, "ft_candy_disc_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_candy_disc_18); return; }
+    if(strcmp(name, "ft_candy_disc_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_candy_disc_20); return; }
+    if(strcmp(name, "ft_candy_disc_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_candy_disc_40); return; }
+    if(strcmp(name, "ft_candy_excel_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_candy_excel_18); return; }
+    if(strcmp(name, "ft_candy_excel_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_candy_excel_20); return; }
+    if(strcmp(name, "ft_candy_excel_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_candy_excel_40); return; }
+    if(strcmp(name, "ft_candy_exec_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_candy_exec_18); return; }
+    if(strcmp(name, "ft_candy_exec_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_candy_exec_20); return; }
+    if(strcmp(name, "ft_candy_exec_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_candy_exec_40); return; }
+    if(strcmp(name, "ft_candy_folder_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_candy_folder_18); return; }
+    if(strcmp(name, "ft_candy_folder_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_candy_folder_20); return; }
+    if(strcmp(name, "ft_candy_folder_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_candy_folder_40); return; }
+    if(strcmp(name, "ft_candy_font_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_candy_font_18); return; }
+    if(strcmp(name, "ft_candy_font_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_candy_font_20); return; }
+    if(strcmp(name, "ft_candy_font_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_candy_font_40); return; }
+    if(strcmp(name, "ft_candy_generic_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_candy_generic_18); return; }
+    if(strcmp(name, "ft_candy_generic_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_candy_generic_20); return; }
+    if(strcmp(name, "ft_candy_generic_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_candy_generic_40); return; }
+    if(strcmp(name, "ft_candy_image_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_candy_image_18); return; }
+    if(strcmp(name, "ft_candy_image_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_candy_image_20); return; }
+    if(strcmp(name, "ft_candy_image_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_candy_image_40); return; }
+    if(strcmp(name, "ft_candy_markdown_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_candy_markdown_18); return; }
+    if(strcmp(name, "ft_candy_markdown_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_candy_markdown_20); return; }
+    if(strcmp(name, "ft_candy_markdown_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_candy_markdown_40); return; }
+    if(strcmp(name, "ft_candy_pdf_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_candy_pdf_18); return; }
+    if(strcmp(name, "ft_candy_pdf_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_candy_pdf_20); return; }
+    if(strcmp(name, "ft_candy_pdf_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_candy_pdf_40); return; }
+    if(strcmp(name, "ft_candy_powerpoint_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_candy_powerpoint_18); return; }
+    if(strcmp(name, "ft_candy_powerpoint_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_candy_powerpoint_20); return; }
+    if(strcmp(name, "ft_candy_powerpoint_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_candy_powerpoint_40); return; }
+    if(strcmp(name, "ft_candy_text_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_candy_text_18); return; }
+    if(strcmp(name, "ft_candy_text_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_candy_text_20); return; }
+    if(strcmp(name, "ft_candy_text_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_candy_text_40); return; }
+    if(strcmp(name, "ft_candy_video_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_candy_video_18); return; }
+    if(strcmp(name, "ft_candy_video_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_candy_video_20); return; }
+    if(strcmp(name, "ft_candy_video_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_candy_video_40); return; }
+    if(strcmp(name, "ft_candy_word_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_candy_word_18); return; }
+    if(strcmp(name, "ft_candy_word_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_candy_word_20); return; }
+    if(strcmp(name, "ft_candy_word_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_candy_word_40); return; }
     if(strcmp(name, "ft_code_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_code_18); return; }
     if(strcmp(name, "ft_code_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_code_20); return; }
     if(strcmp(name, "ft_code_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_code_40); return; }
+    if(strcmp(name, "ft_crimson_archive_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_crimson_archive_18); return; }
+    if(strcmp(name, "ft_crimson_archive_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_crimson_archive_20); return; }
+    if(strcmp(name, "ft_crimson_archive_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_crimson_archive_40); return; }
+    if(strcmp(name, "ft_crimson_audio_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_crimson_audio_18); return; }
+    if(strcmp(name, "ft_crimson_audio_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_crimson_audio_20); return; }
+    if(strcmp(name, "ft_crimson_audio_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_crimson_audio_40); return; }
+    if(strcmp(name, "ft_crimson_code_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_crimson_code_18); return; }
+    if(strcmp(name, "ft_crimson_code_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_crimson_code_20); return; }
+    if(strcmp(name, "ft_crimson_code_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_crimson_code_40); return; }
+    if(strcmp(name, "ft_crimson_database_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_crimson_database_18); return; }
+    if(strcmp(name, "ft_crimson_database_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_crimson_database_20); return; }
+    if(strcmp(name, "ft_crimson_database_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_crimson_database_40); return; }
+    if(strcmp(name, "ft_crimson_disc_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_crimson_disc_18); return; }
+    if(strcmp(name, "ft_crimson_disc_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_crimson_disc_20); return; }
+    if(strcmp(name, "ft_crimson_disc_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_crimson_disc_40); return; }
+    if(strcmp(name, "ft_crimson_excel_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_crimson_excel_18); return; }
+    if(strcmp(name, "ft_crimson_excel_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_crimson_excel_20); return; }
+    if(strcmp(name, "ft_crimson_excel_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_crimson_excel_40); return; }
+    if(strcmp(name, "ft_crimson_exec_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_crimson_exec_18); return; }
+    if(strcmp(name, "ft_crimson_exec_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_crimson_exec_20); return; }
+    if(strcmp(name, "ft_crimson_exec_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_crimson_exec_40); return; }
+    if(strcmp(name, "ft_crimson_folder_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_crimson_folder_18); return; }
+    if(strcmp(name, "ft_crimson_folder_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_crimson_folder_20); return; }
+    if(strcmp(name, "ft_crimson_folder_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_crimson_folder_40); return; }
+    if(strcmp(name, "ft_crimson_font_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_crimson_font_18); return; }
+    if(strcmp(name, "ft_crimson_font_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_crimson_font_20); return; }
+    if(strcmp(name, "ft_crimson_font_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_crimson_font_40); return; }
+    if(strcmp(name, "ft_crimson_generic_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_crimson_generic_18); return; }
+    if(strcmp(name, "ft_crimson_generic_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_crimson_generic_20); return; }
+    if(strcmp(name, "ft_crimson_generic_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_crimson_generic_40); return; }
+    if(strcmp(name, "ft_crimson_image_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_crimson_image_18); return; }
+    if(strcmp(name, "ft_crimson_image_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_crimson_image_20); return; }
+    if(strcmp(name, "ft_crimson_image_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_crimson_image_40); return; }
+    if(strcmp(name, "ft_crimson_markdown_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_crimson_markdown_18); return; }
+    if(strcmp(name, "ft_crimson_markdown_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_crimson_markdown_20); return; }
+    if(strcmp(name, "ft_crimson_markdown_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_crimson_markdown_40); return; }
+    if(strcmp(name, "ft_crimson_pdf_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_crimson_pdf_18); return; }
+    if(strcmp(name, "ft_crimson_pdf_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_crimson_pdf_20); return; }
+    if(strcmp(name, "ft_crimson_pdf_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_crimson_pdf_40); return; }
+    if(strcmp(name, "ft_crimson_powerpoint_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_crimson_powerpoint_18); return; }
+    if(strcmp(name, "ft_crimson_powerpoint_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_crimson_powerpoint_20); return; }
+    if(strcmp(name, "ft_crimson_powerpoint_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_crimson_powerpoint_40); return; }
+    if(strcmp(name, "ft_crimson_text_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_crimson_text_18); return; }
+    if(strcmp(name, "ft_crimson_text_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_crimson_text_20); return; }
+    if(strcmp(name, "ft_crimson_text_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_crimson_text_40); return; }
+    if(strcmp(name, "ft_crimson_video_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_crimson_video_18); return; }
+    if(strcmp(name, "ft_crimson_video_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_crimson_video_20); return; }
+    if(strcmp(name, "ft_crimson_video_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_crimson_video_40); return; }
+    if(strcmp(name, "ft_crimson_word_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_crimson_word_18); return; }
+    if(strcmp(name, "ft_crimson_word_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_crimson_word_20); return; }
+    if(strcmp(name, "ft_crimson_word_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_crimson_word_40); return; }
     if(strcmp(name, "ft_database_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_database_18); return; }
     if(strcmp(name, "ft_database_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_database_20); return; }
     if(strcmp(name, "ft_database_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_database_40); return; }
     if(strcmp(name, "ft_disc_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_disc_18); return; }
     if(strcmp(name, "ft_disc_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_disc_20); return; }
     if(strcmp(name, "ft_disc_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_disc_40); return; }
+    if(strcmp(name, "ft_dusk_archive_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_dusk_archive_18); return; }
+    if(strcmp(name, "ft_dusk_archive_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_dusk_archive_20); return; }
+    if(strcmp(name, "ft_dusk_archive_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_dusk_archive_40); return; }
+    if(strcmp(name, "ft_dusk_audio_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_dusk_audio_18); return; }
+    if(strcmp(name, "ft_dusk_audio_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_dusk_audio_20); return; }
+    if(strcmp(name, "ft_dusk_audio_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_dusk_audio_40); return; }
+    if(strcmp(name, "ft_dusk_code_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_dusk_code_18); return; }
+    if(strcmp(name, "ft_dusk_code_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_dusk_code_20); return; }
+    if(strcmp(name, "ft_dusk_code_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_dusk_code_40); return; }
+    if(strcmp(name, "ft_dusk_database_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_dusk_database_18); return; }
+    if(strcmp(name, "ft_dusk_database_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_dusk_database_20); return; }
+    if(strcmp(name, "ft_dusk_database_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_dusk_database_40); return; }
+    if(strcmp(name, "ft_dusk_disc_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_dusk_disc_18); return; }
+    if(strcmp(name, "ft_dusk_disc_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_dusk_disc_20); return; }
+    if(strcmp(name, "ft_dusk_disc_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_dusk_disc_40); return; }
+    if(strcmp(name, "ft_dusk_excel_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_dusk_excel_18); return; }
+    if(strcmp(name, "ft_dusk_excel_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_dusk_excel_20); return; }
+    if(strcmp(name, "ft_dusk_excel_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_dusk_excel_40); return; }
+    if(strcmp(name, "ft_dusk_exec_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_dusk_exec_18); return; }
+    if(strcmp(name, "ft_dusk_exec_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_dusk_exec_20); return; }
+    if(strcmp(name, "ft_dusk_exec_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_dusk_exec_40); return; }
+    if(strcmp(name, "ft_dusk_folder_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_dusk_folder_18); return; }
+    if(strcmp(name, "ft_dusk_folder_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_dusk_folder_20); return; }
+    if(strcmp(name, "ft_dusk_folder_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_dusk_folder_40); return; }
+    if(strcmp(name, "ft_dusk_font_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_dusk_font_18); return; }
+    if(strcmp(name, "ft_dusk_font_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_dusk_font_20); return; }
+    if(strcmp(name, "ft_dusk_font_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_dusk_font_40); return; }
+    if(strcmp(name, "ft_dusk_generic_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_dusk_generic_18); return; }
+    if(strcmp(name, "ft_dusk_generic_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_dusk_generic_20); return; }
+    if(strcmp(name, "ft_dusk_generic_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_dusk_generic_40); return; }
+    if(strcmp(name, "ft_dusk_image_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_dusk_image_18); return; }
+    if(strcmp(name, "ft_dusk_image_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_dusk_image_20); return; }
+    if(strcmp(name, "ft_dusk_image_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_dusk_image_40); return; }
+    if(strcmp(name, "ft_dusk_markdown_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_dusk_markdown_18); return; }
+    if(strcmp(name, "ft_dusk_markdown_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_dusk_markdown_20); return; }
+    if(strcmp(name, "ft_dusk_markdown_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_dusk_markdown_40); return; }
+    if(strcmp(name, "ft_dusk_pdf_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_dusk_pdf_18); return; }
+    if(strcmp(name, "ft_dusk_pdf_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_dusk_pdf_20); return; }
+    if(strcmp(name, "ft_dusk_pdf_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_dusk_pdf_40); return; }
+    if(strcmp(name, "ft_dusk_powerpoint_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_dusk_powerpoint_18); return; }
+    if(strcmp(name, "ft_dusk_powerpoint_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_dusk_powerpoint_20); return; }
+    if(strcmp(name, "ft_dusk_powerpoint_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_dusk_powerpoint_40); return; }
+    if(strcmp(name, "ft_dusk_text_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_dusk_text_18); return; }
+    if(strcmp(name, "ft_dusk_text_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_dusk_text_20); return; }
+    if(strcmp(name, "ft_dusk_text_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_dusk_text_40); return; }
+    if(strcmp(name, "ft_dusk_video_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_dusk_video_18); return; }
+    if(strcmp(name, "ft_dusk_video_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_dusk_video_20); return; }
+    if(strcmp(name, "ft_dusk_video_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_dusk_video_40); return; }
+    if(strcmp(name, "ft_dusk_word_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_dusk_word_18); return; }
+    if(strcmp(name, "ft_dusk_word_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_dusk_word_20); return; }
+    if(strcmp(name, "ft_dusk_word_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_dusk_word_40); return; }
+    if(strcmp(name, "ft_ember_archive_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ember_archive_18); return; }
+    if(strcmp(name, "ft_ember_archive_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ember_archive_20); return; }
+    if(strcmp(name, "ft_ember_archive_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ember_archive_40); return; }
+    if(strcmp(name, "ft_ember_audio_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ember_audio_18); return; }
+    if(strcmp(name, "ft_ember_audio_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ember_audio_20); return; }
+    if(strcmp(name, "ft_ember_audio_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ember_audio_40); return; }
+    if(strcmp(name, "ft_ember_code_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ember_code_18); return; }
+    if(strcmp(name, "ft_ember_code_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ember_code_20); return; }
+    if(strcmp(name, "ft_ember_code_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ember_code_40); return; }
+    if(strcmp(name, "ft_ember_database_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ember_database_18); return; }
+    if(strcmp(name, "ft_ember_database_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ember_database_20); return; }
+    if(strcmp(name, "ft_ember_database_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ember_database_40); return; }
+    if(strcmp(name, "ft_ember_disc_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ember_disc_18); return; }
+    if(strcmp(name, "ft_ember_disc_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ember_disc_20); return; }
+    if(strcmp(name, "ft_ember_disc_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ember_disc_40); return; }
+    if(strcmp(name, "ft_ember_excel_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ember_excel_18); return; }
+    if(strcmp(name, "ft_ember_excel_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ember_excel_20); return; }
+    if(strcmp(name, "ft_ember_excel_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ember_excel_40); return; }
+    if(strcmp(name, "ft_ember_exec_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ember_exec_18); return; }
+    if(strcmp(name, "ft_ember_exec_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ember_exec_20); return; }
+    if(strcmp(name, "ft_ember_exec_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ember_exec_40); return; }
+    if(strcmp(name, "ft_ember_folder_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ember_folder_18); return; }
+    if(strcmp(name, "ft_ember_folder_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ember_folder_20); return; }
+    if(strcmp(name, "ft_ember_folder_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ember_folder_40); return; }
+    if(strcmp(name, "ft_ember_font_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ember_font_18); return; }
+    if(strcmp(name, "ft_ember_font_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ember_font_20); return; }
+    if(strcmp(name, "ft_ember_font_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ember_font_40); return; }
+    if(strcmp(name, "ft_ember_generic_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ember_generic_18); return; }
+    if(strcmp(name, "ft_ember_generic_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ember_generic_20); return; }
+    if(strcmp(name, "ft_ember_generic_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ember_generic_40); return; }
+    if(strcmp(name, "ft_ember_image_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ember_image_18); return; }
+    if(strcmp(name, "ft_ember_image_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ember_image_20); return; }
+    if(strcmp(name, "ft_ember_image_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ember_image_40); return; }
+    if(strcmp(name, "ft_ember_markdown_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ember_markdown_18); return; }
+    if(strcmp(name, "ft_ember_markdown_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ember_markdown_20); return; }
+    if(strcmp(name, "ft_ember_markdown_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ember_markdown_40); return; }
+    if(strcmp(name, "ft_ember_pdf_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ember_pdf_18); return; }
+    if(strcmp(name, "ft_ember_pdf_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ember_pdf_20); return; }
+    if(strcmp(name, "ft_ember_pdf_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ember_pdf_40); return; }
+    if(strcmp(name, "ft_ember_powerpoint_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ember_powerpoint_18); return; }
+    if(strcmp(name, "ft_ember_powerpoint_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ember_powerpoint_20); return; }
+    if(strcmp(name, "ft_ember_powerpoint_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ember_powerpoint_40); return; }
+    if(strcmp(name, "ft_ember_text_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ember_text_18); return; }
+    if(strcmp(name, "ft_ember_text_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ember_text_20); return; }
+    if(strcmp(name, "ft_ember_text_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ember_text_40); return; }
+    if(strcmp(name, "ft_ember_video_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ember_video_18); return; }
+    if(strcmp(name, "ft_ember_video_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ember_video_20); return; }
+    if(strcmp(name, "ft_ember_video_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ember_video_40); return; }
+    if(strcmp(name, "ft_ember_word_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ember_word_18); return; }
+    if(strcmp(name, "ft_ember_word_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ember_word_20); return; }
+    if(strcmp(name, "ft_ember_word_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ember_word_40); return; }
     if(strcmp(name, "ft_excel_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_excel_18); return; }
     if(strcmp(name, "ft_excel_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_excel_20); return; }
     if(strcmp(name, "ft_excel_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_excel_40); return; }
@@ -435,15 +641,270 @@ void sucuri_image_set_asset(void *obj, const char *name)
     if(strcmp(name, "ft_font_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_font_18); return; }
     if(strcmp(name, "ft_font_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_font_20); return; }
     if(strcmp(name, "ft_font_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_font_40); return; }
+    if(strcmp(name, "ft_forest_archive_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_forest_archive_18); return; }
+    if(strcmp(name, "ft_forest_archive_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_forest_archive_20); return; }
+    if(strcmp(name, "ft_forest_archive_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_forest_archive_40); return; }
+    if(strcmp(name, "ft_forest_audio_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_forest_audio_18); return; }
+    if(strcmp(name, "ft_forest_audio_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_forest_audio_20); return; }
+    if(strcmp(name, "ft_forest_audio_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_forest_audio_40); return; }
+    if(strcmp(name, "ft_forest_code_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_forest_code_18); return; }
+    if(strcmp(name, "ft_forest_code_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_forest_code_20); return; }
+    if(strcmp(name, "ft_forest_code_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_forest_code_40); return; }
+    if(strcmp(name, "ft_forest_database_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_forest_database_18); return; }
+    if(strcmp(name, "ft_forest_database_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_forest_database_20); return; }
+    if(strcmp(name, "ft_forest_database_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_forest_database_40); return; }
+    if(strcmp(name, "ft_forest_disc_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_forest_disc_18); return; }
+    if(strcmp(name, "ft_forest_disc_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_forest_disc_20); return; }
+    if(strcmp(name, "ft_forest_disc_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_forest_disc_40); return; }
+    if(strcmp(name, "ft_forest_excel_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_forest_excel_18); return; }
+    if(strcmp(name, "ft_forest_excel_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_forest_excel_20); return; }
+    if(strcmp(name, "ft_forest_excel_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_forest_excel_40); return; }
+    if(strcmp(name, "ft_forest_exec_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_forest_exec_18); return; }
+    if(strcmp(name, "ft_forest_exec_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_forest_exec_20); return; }
+    if(strcmp(name, "ft_forest_exec_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_forest_exec_40); return; }
+    if(strcmp(name, "ft_forest_folder_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_forest_folder_18); return; }
+    if(strcmp(name, "ft_forest_folder_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_forest_folder_20); return; }
+    if(strcmp(name, "ft_forest_folder_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_forest_folder_40); return; }
+    if(strcmp(name, "ft_forest_font_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_forest_font_18); return; }
+    if(strcmp(name, "ft_forest_font_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_forest_font_20); return; }
+    if(strcmp(name, "ft_forest_font_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_forest_font_40); return; }
+    if(strcmp(name, "ft_forest_generic_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_forest_generic_18); return; }
+    if(strcmp(name, "ft_forest_generic_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_forest_generic_20); return; }
+    if(strcmp(name, "ft_forest_generic_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_forest_generic_40); return; }
+    if(strcmp(name, "ft_forest_image_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_forest_image_18); return; }
+    if(strcmp(name, "ft_forest_image_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_forest_image_20); return; }
+    if(strcmp(name, "ft_forest_image_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_forest_image_40); return; }
+    if(strcmp(name, "ft_forest_markdown_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_forest_markdown_18); return; }
+    if(strcmp(name, "ft_forest_markdown_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_forest_markdown_20); return; }
+    if(strcmp(name, "ft_forest_markdown_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_forest_markdown_40); return; }
+    if(strcmp(name, "ft_forest_pdf_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_forest_pdf_18); return; }
+    if(strcmp(name, "ft_forest_pdf_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_forest_pdf_20); return; }
+    if(strcmp(name, "ft_forest_pdf_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_forest_pdf_40); return; }
+    if(strcmp(name, "ft_forest_powerpoint_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_forest_powerpoint_18); return; }
+    if(strcmp(name, "ft_forest_powerpoint_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_forest_powerpoint_20); return; }
+    if(strcmp(name, "ft_forest_powerpoint_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_forest_powerpoint_40); return; }
+    if(strcmp(name, "ft_forest_text_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_forest_text_18); return; }
+    if(strcmp(name, "ft_forest_text_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_forest_text_20); return; }
+    if(strcmp(name, "ft_forest_text_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_forest_text_40); return; }
+    if(strcmp(name, "ft_forest_video_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_forest_video_18); return; }
+    if(strcmp(name, "ft_forest_video_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_forest_video_20); return; }
+    if(strcmp(name, "ft_forest_video_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_forest_video_40); return; }
+    if(strcmp(name, "ft_forest_word_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_forest_word_18); return; }
+    if(strcmp(name, "ft_forest_word_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_forest_word_20); return; }
+    if(strcmp(name, "ft_forest_word_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_forest_word_40); return; }
     if(strcmp(name, "ft_generic_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_generic_18); return; }
     if(strcmp(name, "ft_generic_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_generic_20); return; }
     if(strcmp(name, "ft_generic_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_generic_40); return; }
+    if(strcmp(name, "ft_grape_archive_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_grape_archive_18); return; }
+    if(strcmp(name, "ft_grape_archive_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_grape_archive_20); return; }
+    if(strcmp(name, "ft_grape_archive_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_grape_archive_40); return; }
+    if(strcmp(name, "ft_grape_audio_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_grape_audio_18); return; }
+    if(strcmp(name, "ft_grape_audio_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_grape_audio_20); return; }
+    if(strcmp(name, "ft_grape_audio_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_grape_audio_40); return; }
+    if(strcmp(name, "ft_grape_code_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_grape_code_18); return; }
+    if(strcmp(name, "ft_grape_code_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_grape_code_20); return; }
+    if(strcmp(name, "ft_grape_code_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_grape_code_40); return; }
+    if(strcmp(name, "ft_grape_database_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_grape_database_18); return; }
+    if(strcmp(name, "ft_grape_database_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_grape_database_20); return; }
+    if(strcmp(name, "ft_grape_database_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_grape_database_40); return; }
+    if(strcmp(name, "ft_grape_disc_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_grape_disc_18); return; }
+    if(strcmp(name, "ft_grape_disc_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_grape_disc_20); return; }
+    if(strcmp(name, "ft_grape_disc_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_grape_disc_40); return; }
+    if(strcmp(name, "ft_grape_excel_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_grape_excel_18); return; }
+    if(strcmp(name, "ft_grape_excel_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_grape_excel_20); return; }
+    if(strcmp(name, "ft_grape_excel_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_grape_excel_40); return; }
+    if(strcmp(name, "ft_grape_exec_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_grape_exec_18); return; }
+    if(strcmp(name, "ft_grape_exec_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_grape_exec_20); return; }
+    if(strcmp(name, "ft_grape_exec_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_grape_exec_40); return; }
+    if(strcmp(name, "ft_grape_folder_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_grape_folder_18); return; }
+    if(strcmp(name, "ft_grape_folder_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_grape_folder_20); return; }
+    if(strcmp(name, "ft_grape_folder_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_grape_folder_40); return; }
+    if(strcmp(name, "ft_grape_font_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_grape_font_18); return; }
+    if(strcmp(name, "ft_grape_font_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_grape_font_20); return; }
+    if(strcmp(name, "ft_grape_font_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_grape_font_40); return; }
+    if(strcmp(name, "ft_grape_generic_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_grape_generic_18); return; }
+    if(strcmp(name, "ft_grape_generic_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_grape_generic_20); return; }
+    if(strcmp(name, "ft_grape_generic_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_grape_generic_40); return; }
+    if(strcmp(name, "ft_grape_image_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_grape_image_18); return; }
+    if(strcmp(name, "ft_grape_image_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_grape_image_20); return; }
+    if(strcmp(name, "ft_grape_image_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_grape_image_40); return; }
+    if(strcmp(name, "ft_grape_markdown_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_grape_markdown_18); return; }
+    if(strcmp(name, "ft_grape_markdown_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_grape_markdown_20); return; }
+    if(strcmp(name, "ft_grape_markdown_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_grape_markdown_40); return; }
+    if(strcmp(name, "ft_grape_pdf_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_grape_pdf_18); return; }
+    if(strcmp(name, "ft_grape_pdf_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_grape_pdf_20); return; }
+    if(strcmp(name, "ft_grape_pdf_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_grape_pdf_40); return; }
+    if(strcmp(name, "ft_grape_powerpoint_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_grape_powerpoint_18); return; }
+    if(strcmp(name, "ft_grape_powerpoint_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_grape_powerpoint_20); return; }
+    if(strcmp(name, "ft_grape_powerpoint_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_grape_powerpoint_40); return; }
+    if(strcmp(name, "ft_grape_text_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_grape_text_18); return; }
+    if(strcmp(name, "ft_grape_text_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_grape_text_20); return; }
+    if(strcmp(name, "ft_grape_text_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_grape_text_40); return; }
+    if(strcmp(name, "ft_grape_video_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_grape_video_18); return; }
+    if(strcmp(name, "ft_grape_video_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_grape_video_20); return; }
+    if(strcmp(name, "ft_grape_video_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_grape_video_40); return; }
+    if(strcmp(name, "ft_grape_word_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_grape_word_18); return; }
+    if(strcmp(name, "ft_grape_word_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_grape_word_20); return; }
+    if(strcmp(name, "ft_grape_word_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_grape_word_40); return; }
     if(strcmp(name, "ft_image_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_image_18); return; }
     if(strcmp(name, "ft_image_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_image_20); return; }
     if(strcmp(name, "ft_image_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_image_40); return; }
     if(strcmp(name, "ft_markdown_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_markdown_18); return; }
     if(strcmp(name, "ft_markdown_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_markdown_20); return; }
     if(strcmp(name, "ft_markdown_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_markdown_40); return; }
+    if(strcmp(name, "ft_mono_archive_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_mono_archive_18); return; }
+    if(strcmp(name, "ft_mono_archive_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_mono_archive_20); return; }
+    if(strcmp(name, "ft_mono_archive_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_mono_archive_40); return; }
+    if(strcmp(name, "ft_mono_audio_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_mono_audio_18); return; }
+    if(strcmp(name, "ft_mono_audio_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_mono_audio_20); return; }
+    if(strcmp(name, "ft_mono_audio_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_mono_audio_40); return; }
+    if(strcmp(name, "ft_mono_code_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_mono_code_18); return; }
+    if(strcmp(name, "ft_mono_code_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_mono_code_20); return; }
+    if(strcmp(name, "ft_mono_code_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_mono_code_40); return; }
+    if(strcmp(name, "ft_mono_database_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_mono_database_18); return; }
+    if(strcmp(name, "ft_mono_database_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_mono_database_20); return; }
+    if(strcmp(name, "ft_mono_database_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_mono_database_40); return; }
+    if(strcmp(name, "ft_mono_disc_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_mono_disc_18); return; }
+    if(strcmp(name, "ft_mono_disc_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_mono_disc_20); return; }
+    if(strcmp(name, "ft_mono_disc_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_mono_disc_40); return; }
+    if(strcmp(name, "ft_mono_excel_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_mono_excel_18); return; }
+    if(strcmp(name, "ft_mono_excel_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_mono_excel_20); return; }
+    if(strcmp(name, "ft_mono_excel_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_mono_excel_40); return; }
+    if(strcmp(name, "ft_mono_exec_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_mono_exec_18); return; }
+    if(strcmp(name, "ft_mono_exec_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_mono_exec_20); return; }
+    if(strcmp(name, "ft_mono_exec_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_mono_exec_40); return; }
+    if(strcmp(name, "ft_mono_folder_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_mono_folder_18); return; }
+    if(strcmp(name, "ft_mono_folder_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_mono_folder_20); return; }
+    if(strcmp(name, "ft_mono_folder_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_mono_folder_40); return; }
+    if(strcmp(name, "ft_mono_font_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_mono_font_18); return; }
+    if(strcmp(name, "ft_mono_font_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_mono_font_20); return; }
+    if(strcmp(name, "ft_mono_font_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_mono_font_40); return; }
+    if(strcmp(name, "ft_mono_generic_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_mono_generic_18); return; }
+    if(strcmp(name, "ft_mono_generic_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_mono_generic_20); return; }
+    if(strcmp(name, "ft_mono_generic_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_mono_generic_40); return; }
+    if(strcmp(name, "ft_mono_image_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_mono_image_18); return; }
+    if(strcmp(name, "ft_mono_image_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_mono_image_20); return; }
+    if(strcmp(name, "ft_mono_image_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_mono_image_40); return; }
+    if(strcmp(name, "ft_mono_markdown_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_mono_markdown_18); return; }
+    if(strcmp(name, "ft_mono_markdown_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_mono_markdown_20); return; }
+    if(strcmp(name, "ft_mono_markdown_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_mono_markdown_40); return; }
+    if(strcmp(name, "ft_mono_pdf_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_mono_pdf_18); return; }
+    if(strcmp(name, "ft_mono_pdf_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_mono_pdf_20); return; }
+    if(strcmp(name, "ft_mono_pdf_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_mono_pdf_40); return; }
+    if(strcmp(name, "ft_mono_powerpoint_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_mono_powerpoint_18); return; }
+    if(strcmp(name, "ft_mono_powerpoint_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_mono_powerpoint_20); return; }
+    if(strcmp(name, "ft_mono_powerpoint_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_mono_powerpoint_40); return; }
+    if(strcmp(name, "ft_mono_text_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_mono_text_18); return; }
+    if(strcmp(name, "ft_mono_text_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_mono_text_20); return; }
+    if(strcmp(name, "ft_mono_text_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_mono_text_40); return; }
+    if(strcmp(name, "ft_mono_video_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_mono_video_18); return; }
+    if(strcmp(name, "ft_mono_video_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_mono_video_20); return; }
+    if(strcmp(name, "ft_mono_video_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_mono_video_40); return; }
+    if(strcmp(name, "ft_mono_word_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_mono_word_18); return; }
+    if(strcmp(name, "ft_mono_word_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_mono_word_20); return; }
+    if(strcmp(name, "ft_mono_word_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_mono_word_40); return; }
+    if(strcmp(name, "ft_neon_archive_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_neon_archive_18); return; }
+    if(strcmp(name, "ft_neon_archive_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_neon_archive_20); return; }
+    if(strcmp(name, "ft_neon_archive_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_neon_archive_40); return; }
+    if(strcmp(name, "ft_neon_audio_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_neon_audio_18); return; }
+    if(strcmp(name, "ft_neon_audio_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_neon_audio_20); return; }
+    if(strcmp(name, "ft_neon_audio_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_neon_audio_40); return; }
+    if(strcmp(name, "ft_neon_code_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_neon_code_18); return; }
+    if(strcmp(name, "ft_neon_code_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_neon_code_20); return; }
+    if(strcmp(name, "ft_neon_code_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_neon_code_40); return; }
+    if(strcmp(name, "ft_neon_database_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_neon_database_18); return; }
+    if(strcmp(name, "ft_neon_database_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_neon_database_20); return; }
+    if(strcmp(name, "ft_neon_database_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_neon_database_40); return; }
+    if(strcmp(name, "ft_neon_disc_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_neon_disc_18); return; }
+    if(strcmp(name, "ft_neon_disc_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_neon_disc_20); return; }
+    if(strcmp(name, "ft_neon_disc_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_neon_disc_40); return; }
+    if(strcmp(name, "ft_neon_excel_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_neon_excel_18); return; }
+    if(strcmp(name, "ft_neon_excel_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_neon_excel_20); return; }
+    if(strcmp(name, "ft_neon_excel_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_neon_excel_40); return; }
+    if(strcmp(name, "ft_neon_exec_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_neon_exec_18); return; }
+    if(strcmp(name, "ft_neon_exec_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_neon_exec_20); return; }
+    if(strcmp(name, "ft_neon_exec_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_neon_exec_40); return; }
+    if(strcmp(name, "ft_neon_folder_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_neon_folder_18); return; }
+    if(strcmp(name, "ft_neon_folder_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_neon_folder_20); return; }
+    if(strcmp(name, "ft_neon_folder_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_neon_folder_40); return; }
+    if(strcmp(name, "ft_neon_font_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_neon_font_18); return; }
+    if(strcmp(name, "ft_neon_font_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_neon_font_20); return; }
+    if(strcmp(name, "ft_neon_font_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_neon_font_40); return; }
+    if(strcmp(name, "ft_neon_generic_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_neon_generic_18); return; }
+    if(strcmp(name, "ft_neon_generic_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_neon_generic_20); return; }
+    if(strcmp(name, "ft_neon_generic_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_neon_generic_40); return; }
+    if(strcmp(name, "ft_neon_image_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_neon_image_18); return; }
+    if(strcmp(name, "ft_neon_image_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_neon_image_20); return; }
+    if(strcmp(name, "ft_neon_image_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_neon_image_40); return; }
+    if(strcmp(name, "ft_neon_markdown_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_neon_markdown_18); return; }
+    if(strcmp(name, "ft_neon_markdown_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_neon_markdown_20); return; }
+    if(strcmp(name, "ft_neon_markdown_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_neon_markdown_40); return; }
+    if(strcmp(name, "ft_neon_pdf_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_neon_pdf_18); return; }
+    if(strcmp(name, "ft_neon_pdf_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_neon_pdf_20); return; }
+    if(strcmp(name, "ft_neon_pdf_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_neon_pdf_40); return; }
+    if(strcmp(name, "ft_neon_powerpoint_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_neon_powerpoint_18); return; }
+    if(strcmp(name, "ft_neon_powerpoint_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_neon_powerpoint_20); return; }
+    if(strcmp(name, "ft_neon_powerpoint_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_neon_powerpoint_40); return; }
+    if(strcmp(name, "ft_neon_text_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_neon_text_18); return; }
+    if(strcmp(name, "ft_neon_text_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_neon_text_20); return; }
+    if(strcmp(name, "ft_neon_text_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_neon_text_40); return; }
+    if(strcmp(name, "ft_neon_video_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_neon_video_18); return; }
+    if(strcmp(name, "ft_neon_video_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_neon_video_20); return; }
+    if(strcmp(name, "ft_neon_video_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_neon_video_40); return; }
+    if(strcmp(name, "ft_neon_word_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_neon_word_18); return; }
+    if(strcmp(name, "ft_neon_word_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_neon_word_20); return; }
+    if(strcmp(name, "ft_neon_word_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_neon_word_40); return; }
+    if(strcmp(name, "ft_ocean_archive_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ocean_archive_18); return; }
+    if(strcmp(name, "ft_ocean_archive_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ocean_archive_20); return; }
+    if(strcmp(name, "ft_ocean_archive_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ocean_archive_40); return; }
+    if(strcmp(name, "ft_ocean_audio_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ocean_audio_18); return; }
+    if(strcmp(name, "ft_ocean_audio_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ocean_audio_20); return; }
+    if(strcmp(name, "ft_ocean_audio_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ocean_audio_40); return; }
+    if(strcmp(name, "ft_ocean_code_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ocean_code_18); return; }
+    if(strcmp(name, "ft_ocean_code_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ocean_code_20); return; }
+    if(strcmp(name, "ft_ocean_code_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ocean_code_40); return; }
+    if(strcmp(name, "ft_ocean_database_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ocean_database_18); return; }
+    if(strcmp(name, "ft_ocean_database_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ocean_database_20); return; }
+    if(strcmp(name, "ft_ocean_database_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ocean_database_40); return; }
+    if(strcmp(name, "ft_ocean_disc_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ocean_disc_18); return; }
+    if(strcmp(name, "ft_ocean_disc_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ocean_disc_20); return; }
+    if(strcmp(name, "ft_ocean_disc_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ocean_disc_40); return; }
+    if(strcmp(name, "ft_ocean_excel_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ocean_excel_18); return; }
+    if(strcmp(name, "ft_ocean_excel_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ocean_excel_20); return; }
+    if(strcmp(name, "ft_ocean_excel_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ocean_excel_40); return; }
+    if(strcmp(name, "ft_ocean_exec_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ocean_exec_18); return; }
+    if(strcmp(name, "ft_ocean_exec_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ocean_exec_20); return; }
+    if(strcmp(name, "ft_ocean_exec_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ocean_exec_40); return; }
+    if(strcmp(name, "ft_ocean_folder_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ocean_folder_18); return; }
+    if(strcmp(name, "ft_ocean_folder_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ocean_folder_20); return; }
+    if(strcmp(name, "ft_ocean_folder_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ocean_folder_40); return; }
+    if(strcmp(name, "ft_ocean_font_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ocean_font_18); return; }
+    if(strcmp(name, "ft_ocean_font_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ocean_font_20); return; }
+    if(strcmp(name, "ft_ocean_font_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ocean_font_40); return; }
+    if(strcmp(name, "ft_ocean_generic_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ocean_generic_18); return; }
+    if(strcmp(name, "ft_ocean_generic_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ocean_generic_20); return; }
+    if(strcmp(name, "ft_ocean_generic_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ocean_generic_40); return; }
+    if(strcmp(name, "ft_ocean_image_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ocean_image_18); return; }
+    if(strcmp(name, "ft_ocean_image_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ocean_image_20); return; }
+    if(strcmp(name, "ft_ocean_image_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ocean_image_40); return; }
+    if(strcmp(name, "ft_ocean_markdown_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ocean_markdown_18); return; }
+    if(strcmp(name, "ft_ocean_markdown_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ocean_markdown_20); return; }
+    if(strcmp(name, "ft_ocean_markdown_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ocean_markdown_40); return; }
+    if(strcmp(name, "ft_ocean_pdf_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ocean_pdf_18); return; }
+    if(strcmp(name, "ft_ocean_pdf_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ocean_pdf_20); return; }
+    if(strcmp(name, "ft_ocean_pdf_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ocean_pdf_40); return; }
+    if(strcmp(name, "ft_ocean_powerpoint_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ocean_powerpoint_18); return; }
+    if(strcmp(name, "ft_ocean_powerpoint_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ocean_powerpoint_20); return; }
+    if(strcmp(name, "ft_ocean_powerpoint_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ocean_powerpoint_40); return; }
+    if(strcmp(name, "ft_ocean_text_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ocean_text_18); return; }
+    if(strcmp(name, "ft_ocean_text_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ocean_text_20); return; }
+    if(strcmp(name, "ft_ocean_text_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ocean_text_40); return; }
+    if(strcmp(name, "ft_ocean_video_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ocean_video_18); return; }
+    if(strcmp(name, "ft_ocean_video_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ocean_video_20); return; }
+    if(strcmp(name, "ft_ocean_video_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ocean_video_40); return; }
+    if(strcmp(name, "ft_ocean_word_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ocean_word_18); return; }
+    if(strcmp(name, "ft_ocean_word_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ocean_word_20); return; }
+    if(strcmp(name, "ft_ocean_word_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_ocean_word_40); return; }
     if(strcmp(name, "ft_pdf_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_pdf_18); return; }
     if(strcmp(name, "ft_pdf_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_pdf_20); return; }
     if(strcmp(name, "ft_pdf_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_pdf_40); return; }
@@ -459,6 +920,24 @@ void sucuri_image_set_asset(void *obj, const char *name)
     if(strcmp(name, "ft_word_18") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_word_18); return; }
     if(strcmp(name, "ft_word_20") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_word_20); return; }
     if(strcmp(name, "ft_word_40") == 0) { lv_image_set_src((lv_obj_t *)obj, &ft_word_40); return; }
+}
+int sucuri_dropdown_is_open(void *obj)
+{
+    if(obj == NULL) return 0;
+    return lv_dropdown_is_open((lv_obj_t *)obj) ? 1 : 0;
+}
+
+void *sucuri_dropdown_get_list(void *obj)
+{
+    if(obj == NULL) return NULL;
+    return (void *)lv_dropdown_get_list((lv_obj_t *)obj);
+}
+
+void sucuri_obj_set_image_tint(void *obj, unsigned int rgb, int opa)
+{
+    if(obj == NULL) return;
+    lv_obj_set_style_image_recolor((lv_obj_t *)obj, lv_color_hex(rgb), LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_image_recolor_opa((lv_obj_t *)obj, (lv_opa_t)opa, LV_PART_MAIN | LV_STATE_DEFAULT);
 }
 
 void sucuri_obj_set_icon_text(void *obj, const char *text)

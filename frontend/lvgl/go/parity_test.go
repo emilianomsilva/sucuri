@@ -1,6 +1,11 @@
 package main
 
-import "testing"
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"testing"
+)
 
 func TestQtParityIconMappings(t *testing.T) {
 	commands := map[string]string{
@@ -110,6 +115,7 @@ func TestQtParityPaneAppearance(t *testing.T) {
 	wantOrder := []string{
 		"catppuccin_mocha", "catppuccin_latte", "nord", "dracula",
 		"tokyo_night", "gruvbox", "solarized_light", "rose_pine",
+		"one_dark", "kanagawa", "github_light", "gruvbox_light",
 	}
 	if len(themeOrder) != len(wantOrder) {
 		t.Fatalf("themeOrder len = %d, want %d", len(themeOrder), len(wantOrder))
@@ -122,11 +128,105 @@ func TestQtParityPaneAppearance(t *testing.T) {
 	wantSettingsTheme := []string{
 		"catppuccin-mocha", "catppuccin-latte", "nord", "dracula",
 		"tokyo-night", "gruvbox", "solarized-light", "rose-pine",
+		"one-dark", "kanagawa", "github-light", "gruvbox-light",
 	}
 	gotSettingsTheme := settingsDropdownDefs["set_theme"].Values
 	for i := range wantSettingsTheme {
 		if gotSettingsTheme[i] != wantSettingsTheme[i] {
 			t.Errorf("settings theme[%d] = %q, want %q", i, gotSettingsTheme[i], wantSettingsTheme[i])
 		}
+	}
+}
+
+func TestThemePalettesMatchBuiltinJSON(t *testing.T) {
+	path := filepath.Join("..", "ui", "themes", "builtins.json")
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("read %s: %v", path, err)
+	}
+	var doc struct {
+		Themes map[string]map[string]any `json:"themes"`
+	}
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		t.Fatalf("parse %s: %v", path, err)
+	}
+	if len(doc.Themes) != len(themePalettes) {
+		t.Fatalf("builtins themes = %d, Go themePalettes = %d", len(doc.Themes), len(themePalettes))
+	}
+	for id, rawTheme := range doc.Themes {
+		pal, ok := themePalettes[id]
+		if !ok {
+			t.Fatalf("Go themePalettes missing %q", id)
+		}
+		want := themePalette{
+			asString(rawTheme["bg_base"], ""), asString(rawTheme["bg_surface"], ""),
+			asString(rawTheme["bg_elevated"], ""), asString(rawTheme["bg_hover"], ""),
+			asString(rawTheme["bg_selected"], ""), asString(rawTheme["border_subtle"], ""),
+			asString(rawTheme["border_strong"], ""), asString(rawTheme["text_primary"], ""),
+			asString(rawTheme["text_secondary"], ""), asString(rawTheme["text_muted"], ""),
+			asString(rawTheme["accent"], ""), asString(rawTheme["accent_fg"], ""),
+			asString(rawTheme["success"], ""), asString(rawTheme["warning"], ""),
+			asString(rawTheme["danger"], ""), asString(rawTheme["scheme"], ""),
+			asString(rawTheme["name"], ""),
+		}
+		if pal != want {
+			t.Errorf("theme %s palette mismatch:\n got %#v\nwant %#v", id, pal, want)
+		}
+	}
+	if len(themeOrder) != len(doc.Themes) {
+		t.Fatalf("themeOrder = %d, builtins = %d", len(themeOrder), len(doc.Themes))
+	}
+	for _, id := range themeOrder {
+		if _, ok := doc.Themes[id]; !ok {
+			t.Errorf("themeOrder contains unknown theme %q", id)
+		}
+	}
+	for _, id := range themeOrder {
+		if _, ok := themePalettes[id]; !ok {
+			t.Errorf("themeOrder theme %q missing from themePalettes", id)
+		}
+	}
+}
+
+func TestIconPacksUse3DAssets(t *testing.T) {
+	cases := []struct {
+		pack string
+		name string
+		dir  bool
+		want string
+	}{
+		{"auto", "photo.png", false, "ft_image_20"},
+		{"material", "photo.png", false, "ft_image_20"},
+		{"neon", "photo.png", false, "ft_neon_image_20"},
+		{"candy", "notes.txt", false, "ft_candy_text_20"},
+		{"ocean", "subdir", true, "ft_ocean_folder_20"},
+		{"mono", "photo.png", false, "ft_mono_image_20"},
+		{"custom", "photo.png", false, "ft_mono_image_20"},
+	}
+	for _, tc := range cases {
+		e := Entry{Name: tc.name, IsDir: tc.dir}
+		if got := typeAssetForEntryPack(e, 20, tc.pack); got != tc.want {
+			t.Errorf("typeAssetForEntryPack(%q, %q) = %q, want %q", tc.name, tc.pack, got, tc.want)
+		}
+	}
+	app := &App{themeID: "catppuccin_mocha"}
+	app.settings = map[string]any{"appearance": map[string]any{"iconPack": "neon"}}
+	icon, _, asset, typical := app.entryIconFields(Entry{Name: "photo.png"}, 20)
+	if !typical || asset != "ft_neon_image_20" || icon != "file_image" {
+		t.Fatalf("neon icon fields = icon %q asset %q typical %v", icon, asset, typical)
+	}
+	if tint, opa := app.entryIconTint(Entry{Name: "photo.png"}); tint != "" || opa != 0 {
+		t.Fatalf("neon tint = %q/%d, want none", tint, opa)
+	}
+	app.settings = map[string]any{"appearance": map[string]any{
+		"iconPack": "custom", "iconColors": map[string]any{"image": "#123456"},
+		"typicalFileIcons": true,
+	}}
+	_, _, asset, typical = app.entryIconFields(Entry{Name: "photo.png"}, 20)
+	if !typical || asset != "ft_mono_image_20" {
+		t.Fatalf("custom icon fields asset=%q typical=%v", asset, typical)
+	}
+	if tint, opa := app.entryIconTint(Entry{Name: "photo.png"}); tint != "#123456" || opa <= 0 {
+		t.Fatalf("custom tint = %q/%d, want #123456", tint, opa)
 	}
 }

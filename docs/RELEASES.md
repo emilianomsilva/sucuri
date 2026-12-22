@@ -1,5 +1,7 @@
 # Releases and GitHub Actions
 
+Current version baseline: **0.1.0** (stable tag `v0.1.0`).
+
 [`.github/workflows/release.yml`](../.github/workflows/release.yml) runs on:
 
 - pushes to `main` → builds and publishes a rolling **nightly** prerelease

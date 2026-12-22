@@ -44,30 +44,121 @@ func (a *App) normalizePaneAppearance(ap PaneAppearance) PaneAppearance {
 	return ap
 }
 
+func (a *App) explicitAppearance(ap PaneAppearance) (PaneAppearance, bool) {
+	switch strings.ToLower(strings.TrimSpace(ap.Mode)) {
+	case "accent", "theme":
+		return a.normalizePaneAppearance(ap), true
+	}
+	return PaneAppearance{}, false
+}
+
 func (a *App) effectivePaneAppearance(p *Pane) PaneAppearance {
 	if p != nil {
-		switch strings.ToLower(p.Appearance.Mode) {
-		case "accent", "theme":
-			return a.normalizePaneAppearance(p.Appearance)
-		default:
-			base := a.defaultPaneAppearance
-			if base.Mode == "" {
-				base = PaneAppearance{Mode: a.paneMode, Accent: a.paneAccent, Tint: a.paneTint, ThemeID: a.paneThemeID}
-			}
-			return a.normalizePaneAppearance(base)
+		if ap, ok := a.explicitAppearance(p.Appearance); ok {
+			return ap
 		}
+		base := a.defaultPaneAppearance
+		if base.Mode == "" {
+			base = PaneAppearance{Mode: a.paneMode, Accent: a.paneAccent, Tint: a.paneTint, ThemeID: a.paneThemeID}
+		}
+		return a.normalizePaneAppearance(base)
 	}
 	return a.normalizePaneAppearance(PaneAppearance{
 		Mode: a.paneMode, Accent: a.paneAccent, Tint: a.paneTint, ThemeID: a.paneThemeID,
 	})
 }
 
+// effectiveTabAppearance resolves a tab's own accent/theme override first and
+// otherwise inherits the effective appearance of its parent pane.
+func (a *App) effectiveTabAppearance(p *Pane, t *Tab) PaneAppearance {
+	if t != nil {
+		if ap, ok := a.explicitAppearance(t.Appearance); ok {
+			return ap
+		}
+	}
+	return a.effectivePaneAppearance(p)
+}
+
+func (a *App) effectiveActiveAppearance(p *Pane) PaneAppearance {
+	if p == nil {
+		return a.effectivePaneAppearance(nil)
+	}
+	return a.effectiveTabAppearance(p, p.activeTab())
+}
+
 func (a *App) syncActivePaneAppearanceFields() {
-	ap := a.effectivePaneAppearance(a.activePane())
+	ap := a.effectiveActiveAppearance(a.activePane())
 	a.paneMode = ap.Mode
 	a.paneAccent = ap.Accent
 	a.paneTint = ap.Tint
 	a.paneThemeID = ap.ThemeID
+}
+
+func (a *App) activeNamedThemeKey() string {
+	eff := a.effectiveActiveAppearance(a.activePane())
+	if eff.Mode == "theme" {
+		if _, ok := themePalettes[eff.ThemeID]; ok {
+			return eff.ThemeID
+		}
+	}
+	return a.themeID
+}
+
+// applyUIThemeForActiveAppearance keeps the generated style table aligned with
+// the active tab's named theme override (or the global app theme when the tab
+// inherits), so light/dark overrides remain readable across the whole pane.
+func (a *App) applyUIThemeForActiveAppearance() {
+	key := a.activeNamedThemeKey()
+	if key == "" {
+		key = "catppuccin_mocha"
+	}
+	if a.uiThemeKey == key {
+		return
+	}
+	a.uiThemeKey = key
+	SetTheme(key)
+}
+
+func (a *App) appearanceTargetIsTab() bool {
+	return a.appearanceTarget == "tab"
+}
+
+func (a *App) effectiveTargetAppearance() PaneAppearance {
+	pane := a.activePane()
+	if a.appearanceTargetIsTab() {
+		if pane != nil {
+			return a.effectiveTabAppearance(pane, pane.activeTab())
+		}
+		return a.effectivePaneAppearance(nil)
+	}
+	return a.effectivePaneAppearance(pane)
+}
+
+func (a *App) targetStoredAppearance() PaneAppearance {
+	pane := a.activePane()
+	if pane == nil {
+		return PaneAppearance{Mode: "inherit"}
+	}
+	if a.appearanceTargetIsTab() {
+		if t := pane.activeTab(); t != nil {
+			return t.Appearance
+		}
+	}
+	return pane.Appearance
+}
+
+func (a *App) setTargetAppearance(ap PaneAppearance) {
+	pane := a.activePane()
+	if pane == nil {
+		return
+	}
+	if a.appearanceTargetIsTab() {
+		if t := pane.activeTab(); t != nil {
+			t.Appearance = a.normalizePaneAppearance(ap)
+		}
+		return
+	}
+	pane.Appearance = a.normalizePaneAppearance(ap)
 }
 
 func (a *App) applyActiveTabModeSubjects() {

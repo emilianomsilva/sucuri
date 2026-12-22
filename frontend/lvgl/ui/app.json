@@ -44,6 +44,210 @@
       "path": "assets/filetypes/audio_40.png",
       "format": "argb8888"
     },
+    "ft_candy_archive_18": {
+      "path": "assets/filetypes/packs/candy/archive_18.png",
+      "format": "argb8888"
+    },
+    "ft_candy_archive_20": {
+      "path": "assets/filetypes/packs/candy/archive_20.png",
+      "format": "argb8888"
+    },
+    "ft_candy_archive_40": {
+      "path": "assets/filetypes/packs/candy/archive_40.png",
+      "format": "argb8888"
+    },
+    "ft_candy_audio_18": {
+      "path": "assets/filetypes/packs/candy/audio_18.png",
+      "format": "argb8888"
+    },
+    "ft_candy_audio_20": {
+      "path": "assets/filetypes/packs/candy/audio_20.png",
+      "format": "argb8888"
+    },
+    "ft_candy_audio_40": {
+      "path": "assets/filetypes/packs/candy/audio_40.png",
+      "format": "argb8888"
+    },
+    "ft_candy_code_18": {
+      "path": "assets/filetypes/packs/candy/code_18.png",
+      "format": "argb8888"
+    },
+    "ft_candy_code_20": {
+      "path": "assets/filetypes/packs/candy/code_20.png",
+      "format": "argb8888"
+    },
+    "ft_candy_code_40": {
+      "path": "assets/filetypes/packs/candy/code_40.png",
+      "format": "argb8888"
+    },
+    "ft_candy_database_18": {
+      "path": "assets/filetypes/packs/candy/database_18.png",
+      "format": "argb8888"
+    },
+    "ft_candy_database_20": {
+      "path": "assets/filetypes/packs/candy/database_20.png",
+      "format": "argb8888"
+    },
+    "ft_candy_database_40": {
+      "path": "assets/filetypes/packs/candy/database_40.png",
+      "format": "argb8888"
+    },
+    "ft_candy_disc_18": {
+      "path": "assets/filetypes/packs/candy/disc_18.png",
+      "format": "argb8888"
+    },
+    "ft_candy_disc_20": {
+      "path": "assets/filetypes/packs/candy/disc_20.png",
+      "format": "argb8888"
+    },
+    "ft_candy_disc_40": {
+      "path": "assets/filetypes/packs/candy/disc_40.png",
+      "format": "argb8888"
+    },
+    "ft_candy_excel_18": {
+      "path": "assets/filetypes/packs/candy/excel_18.png",
+      "format": "argb8888"
+    },
+    "ft_candy_excel_20": {
+      "path": "assets/filetypes/packs/candy/excel_20.png",
+      "format": "argb8888"
+    },
+    "ft_candy_excel_40": {
+      "path": "assets/filetypes/packs/candy/excel_40.png",
+      "format": "argb8888"
+    },
+    "ft_candy_exec_18": {
+      "path": "assets/filetypes/packs/candy/exec_18.png",
+      "format": "argb8888"
+    },
+    "ft_candy_exec_20": {
+      "path": "assets/filetypes/packs/candy/exec_20.png",
+      "format": "argb8888"
+    },
+    "ft_candy_exec_40": {
+      "path": "assets/filetypes/packs/candy/exec_40.png",
+      "format": "argb8888"
+    },
+    "ft_candy_folder_18": {
+      "path": "assets/filetypes/packs/candy/folder_18.png",
+      "format": "argb8888"
+    },
+    "ft_candy_folder_20": {
+      "path": "assets/filetypes/packs/candy/folder_20.png",
+      "format": "argb8888"
+    },
+    "ft_candy_folder_40": {
+      "path": "assets/filetypes/packs/candy/folder_40.png",
+      "format": "argb8888"
+    },
+    "ft_candy_font_18": {
+      "path": "assets/filetypes/packs/candy/font_18.png",
+      "format": "argb8888"
+    },
+    "ft_candy_font_20": {
+      "path": "assets/filetypes/packs/candy/font_20.png",
+      "format": "argb8888"
+    },
+    "ft_candy_font_40": {
+      "path": "assets/filetypes/packs/candy/font_40.png",
+      "format": "argb8888"
+    },
+    "ft_candy_generic_18": {
+      "path": "assets/filetypes/packs/candy/generic_18.png",
+      "format": "argb8888"
+    },
+    "ft_candy_generic_20": {
+      "path": "assets/filetypes/packs/candy/generic_20.png",
+      "format": "argb8888"
+    },
+    "ft_candy_generic_40": {
+      "path": "assets/filetypes/packs/candy/generic_40.png",
+      "format": "argb8888"
+    },
+    "ft_candy_image_18": {
+      "path": "assets/filetypes/packs/candy/image_18.png",
+      "format": "argb8888"
+    },
+    "ft_candy_image_20": {
+      "path": "assets/filetypes/packs/candy/image_20.png",
+      "format": "argb8888"
+    },
+    "ft_candy_image_40": {
+      "path": "assets/filetypes/packs/candy/image_40.png",
+      "format": "argb8888"
+    },
+    "ft_candy_markdown_18": {
+      "path": "assets/filetypes/packs/candy/markdown_18.png",
+      "format": "argb8888"
+    },
+    "ft_candy_markdown_20": {
+      "path": "assets/filetypes/packs/candy/markdown_20.png",
+      "format": "argb8888"
+    },
+    "ft_candy_markdown_40": {
+      "path": "assets/filetypes/packs/candy/markdown_40.png",
+      "format": "argb8888"
+    },
+    "ft_candy_pdf_18": {
+      "path": "assets/filetypes/packs/candy/pdf_18.png",
+      "format": "argb8888"
+    },
+    "ft_candy_pdf_20": {
+      "path": "assets/filetypes/packs/candy/pdf_20.png",
+      "format": "argb8888"
+    },
+    "ft_candy_pdf_40": {
+      "path": "assets/filetypes/packs/candy/pdf_40.png",
+      "format": "argb8888"
+    },
+    "ft_candy_powerpoint_18": {
+      "path": "assets/filetypes/packs/candy/powerpoint_18.png",
+      "format": "argb8888"
+    },
+    "ft_candy_powerpoint_20": {
+      "path": "assets/filetypes/packs/candy/powerpoint_20.png",
+      "format": "argb8888"
+    },
+    "ft_candy_powerpoint_40": {
+      "path": "assets/filetypes/packs/candy/powerpoint_40.png",
+      "format": "argb8888"
+    },
+    "ft_candy_text_18": {
+      "path": "assets/filetypes/packs/candy/text_18.png",
+      "format": "argb8888"
+    },
+    "ft_candy_text_20": {
+      "path": "assets/filetypes/packs/candy/text_20.png",
+      "format": "argb8888"
+    },
+    "ft_candy_text_40": {
+      "path": "assets/filetypes/packs/candy/text_40.png",
+      "format": "argb8888"
+    },
+    "ft_candy_video_18": {
+      "path": "assets/filetypes/packs/candy/video_18.png",
+      "format": "argb8888"
+    },
+    "ft_candy_video_20": {
+      "path": "assets/filetypes/packs/candy/video_20.png",
+      "format": "argb8888"
+    },
+    "ft_candy_video_40": {
+      "path": "assets/filetypes/packs/candy/video_40.png",
+      "format": "argb8888"
+    },
+    "ft_candy_word_18": {
+      "path": "assets/filetypes/packs/candy/word_18.png",
+      "format": "argb8888"
+    },
+    "ft_candy_word_20": {
+      "path": "assets/filetypes/packs/candy/word_20.png",
+      "format": "argb8888"
+    },
+    "ft_candy_word_40": {
+      "path": "assets/filetypes/packs/candy/word_40.png",
+      "format": "argb8888"
+    },
     "ft_code_18": {
       "path": "assets/filetypes/code_18.png",
       "format": "argb8888"
@@ -54,6 +258,210 @@
     },
     "ft_code_40": {
       "path": "assets/filetypes/code_40.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_archive_18": {
+      "path": "assets/filetypes/packs/crimson/archive_18.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_archive_20": {
+      "path": "assets/filetypes/packs/crimson/archive_20.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_archive_40": {
+      "path": "assets/filetypes/packs/crimson/archive_40.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_audio_18": {
+      "path": "assets/filetypes/packs/crimson/audio_18.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_audio_20": {
+      "path": "assets/filetypes/packs/crimson/audio_20.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_audio_40": {
+      "path": "assets/filetypes/packs/crimson/audio_40.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_code_18": {
+      "path": "assets/filetypes/packs/crimson/code_18.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_code_20": {
+      "path": "assets/filetypes/packs/crimson/code_20.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_code_40": {
+      "path": "assets/filetypes/packs/crimson/code_40.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_database_18": {
+      "path": "assets/filetypes/packs/crimson/database_18.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_database_20": {
+      "path": "assets/filetypes/packs/crimson/database_20.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_database_40": {
+      "path": "assets/filetypes/packs/crimson/database_40.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_disc_18": {
+      "path": "assets/filetypes/packs/crimson/disc_18.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_disc_20": {
+      "path": "assets/filetypes/packs/crimson/disc_20.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_disc_40": {
+      "path": "assets/filetypes/packs/crimson/disc_40.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_excel_18": {
+      "path": "assets/filetypes/packs/crimson/excel_18.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_excel_20": {
+      "path": "assets/filetypes/packs/crimson/excel_20.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_excel_40": {
+      "path": "assets/filetypes/packs/crimson/excel_40.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_exec_18": {
+      "path": "assets/filetypes/packs/crimson/exec_18.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_exec_20": {
+      "path": "assets/filetypes/packs/crimson/exec_20.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_exec_40": {
+      "path": "assets/filetypes/packs/crimson/exec_40.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_folder_18": {
+      "path": "assets/filetypes/packs/crimson/folder_18.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_folder_20": {
+      "path": "assets/filetypes/packs/crimson/folder_20.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_folder_40": {
+      "path": "assets/filetypes/packs/crimson/folder_40.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_font_18": {
+      "path": "assets/filetypes/packs/crimson/font_18.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_font_20": {
+      "path": "assets/filetypes/packs/crimson/font_20.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_font_40": {
+      "path": "assets/filetypes/packs/crimson/font_40.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_generic_18": {
+      "path": "assets/filetypes/packs/crimson/generic_18.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_generic_20": {
+      "path": "assets/filetypes/packs/crimson/generic_20.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_generic_40": {
+      "path": "assets/filetypes/packs/crimson/generic_40.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_image_18": {
+      "path": "assets/filetypes/packs/crimson/image_18.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_image_20": {
+      "path": "assets/filetypes/packs/crimson/image_20.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_image_40": {
+      "path": "assets/filetypes/packs/crimson/image_40.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_markdown_18": {
+      "path": "assets/filetypes/packs/crimson/markdown_18.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_markdown_20": {
+      "path": "assets/filetypes/packs/crimson/markdown_20.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_markdown_40": {
+      "path": "assets/filetypes/packs/crimson/markdown_40.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_pdf_18": {
+      "path": "assets/filetypes/packs/crimson/pdf_18.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_pdf_20": {
+      "path": "assets/filetypes/packs/crimson/pdf_20.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_pdf_40": {
+      "path": "assets/filetypes/packs/crimson/pdf_40.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_powerpoint_18": {
+      "path": "assets/filetypes/packs/crimson/powerpoint_18.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_powerpoint_20": {
+      "path": "assets/filetypes/packs/crimson/powerpoint_20.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_powerpoint_40": {
+      "path": "assets/filetypes/packs/crimson/powerpoint_40.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_text_18": {
+      "path": "assets/filetypes/packs/crimson/text_18.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_text_20": {
+      "path": "assets/filetypes/packs/crimson/text_20.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_text_40": {
+      "path": "assets/filetypes/packs/crimson/text_40.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_video_18": {
+      "path": "assets/filetypes/packs/crimson/video_18.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_video_20": {
+      "path": "assets/filetypes/packs/crimson/video_20.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_video_40": {
+      "path": "assets/filetypes/packs/crimson/video_40.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_word_18": {
+      "path": "assets/filetypes/packs/crimson/word_18.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_word_20": {
+      "path": "assets/filetypes/packs/crimson/word_20.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_word_40": {
+      "path": "assets/filetypes/packs/crimson/word_40.png",
       "format": "argb8888"
     },
     "ft_database_18": {
@@ -78,6 +486,414 @@
     },
     "ft_disc_40": {
       "path": "assets/filetypes/disc_40.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_archive_18": {
+      "path": "assets/filetypes/packs/dusk/archive_18.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_archive_20": {
+      "path": "assets/filetypes/packs/dusk/archive_20.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_archive_40": {
+      "path": "assets/filetypes/packs/dusk/archive_40.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_audio_18": {
+      "path": "assets/filetypes/packs/dusk/audio_18.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_audio_20": {
+      "path": "assets/filetypes/packs/dusk/audio_20.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_audio_40": {
+      "path": "assets/filetypes/packs/dusk/audio_40.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_code_18": {
+      "path": "assets/filetypes/packs/dusk/code_18.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_code_20": {
+      "path": "assets/filetypes/packs/dusk/code_20.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_code_40": {
+      "path": "assets/filetypes/packs/dusk/code_40.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_database_18": {
+      "path": "assets/filetypes/packs/dusk/database_18.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_database_20": {
+      "path": "assets/filetypes/packs/dusk/database_20.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_database_40": {
+      "path": "assets/filetypes/packs/dusk/database_40.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_disc_18": {
+      "path": "assets/filetypes/packs/dusk/disc_18.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_disc_20": {
+      "path": "assets/filetypes/packs/dusk/disc_20.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_disc_40": {
+      "path": "assets/filetypes/packs/dusk/disc_40.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_excel_18": {
+      "path": "assets/filetypes/packs/dusk/excel_18.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_excel_20": {
+      "path": "assets/filetypes/packs/dusk/excel_20.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_excel_40": {
+      "path": "assets/filetypes/packs/dusk/excel_40.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_exec_18": {
+      "path": "assets/filetypes/packs/dusk/exec_18.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_exec_20": {
+      "path": "assets/filetypes/packs/dusk/exec_20.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_exec_40": {
+      "path": "assets/filetypes/packs/dusk/exec_40.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_folder_18": {
+      "path": "assets/filetypes/packs/dusk/folder_18.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_folder_20": {
+      "path": "assets/filetypes/packs/dusk/folder_20.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_folder_40": {
+      "path": "assets/filetypes/packs/dusk/folder_40.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_font_18": {
+      "path": "assets/filetypes/packs/dusk/font_18.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_font_20": {
+      "path": "assets/filetypes/packs/dusk/font_20.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_font_40": {
+      "path": "assets/filetypes/packs/dusk/font_40.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_generic_18": {
+      "path": "assets/filetypes/packs/dusk/generic_18.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_generic_20": {
+      "path": "assets/filetypes/packs/dusk/generic_20.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_generic_40": {
+      "path": "assets/filetypes/packs/dusk/generic_40.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_image_18": {
+      "path": "assets/filetypes/packs/dusk/image_18.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_image_20": {
+      "path": "assets/filetypes/packs/dusk/image_20.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_image_40": {
+      "path": "assets/filetypes/packs/dusk/image_40.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_markdown_18": {
+      "path": "assets/filetypes/packs/dusk/markdown_18.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_markdown_20": {
+      "path": "assets/filetypes/packs/dusk/markdown_20.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_markdown_40": {
+      "path": "assets/filetypes/packs/dusk/markdown_40.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_pdf_18": {
+      "path": "assets/filetypes/packs/dusk/pdf_18.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_pdf_20": {
+      "path": "assets/filetypes/packs/dusk/pdf_20.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_pdf_40": {
+      "path": "assets/filetypes/packs/dusk/pdf_40.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_powerpoint_18": {
+      "path": "assets/filetypes/packs/dusk/powerpoint_18.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_powerpoint_20": {
+      "path": "assets/filetypes/packs/dusk/powerpoint_20.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_powerpoint_40": {
+      "path": "assets/filetypes/packs/dusk/powerpoint_40.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_text_18": {
+      "path": "assets/filetypes/packs/dusk/text_18.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_text_20": {
+      "path": "assets/filetypes/packs/dusk/text_20.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_text_40": {
+      "path": "assets/filetypes/packs/dusk/text_40.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_video_18": {
+      "path": "assets/filetypes/packs/dusk/video_18.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_video_20": {
+      "path": "assets/filetypes/packs/dusk/video_20.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_video_40": {
+      "path": "assets/filetypes/packs/dusk/video_40.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_word_18": {
+      "path": "assets/filetypes/packs/dusk/word_18.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_word_20": {
+      "path": "assets/filetypes/packs/dusk/word_20.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_word_40": {
+      "path": "assets/filetypes/packs/dusk/word_40.png",
+      "format": "argb8888"
+    },
+    "ft_ember_archive_18": {
+      "path": "assets/filetypes/packs/ember/archive_18.png",
+      "format": "argb8888"
+    },
+    "ft_ember_archive_20": {
+      "path": "assets/filetypes/packs/ember/archive_20.png",
+      "format": "argb8888"
+    },
+    "ft_ember_archive_40": {
+      "path": "assets/filetypes/packs/ember/archive_40.png",
+      "format": "argb8888"
+    },
+    "ft_ember_audio_18": {
+      "path": "assets/filetypes/packs/ember/audio_18.png",
+      "format": "argb8888"
+    },
+    "ft_ember_audio_20": {
+      "path": "assets/filetypes/packs/ember/audio_20.png",
+      "format": "argb8888"
+    },
+    "ft_ember_audio_40": {
+      "path": "assets/filetypes/packs/ember/audio_40.png",
+      "format": "argb8888"
+    },
+    "ft_ember_code_18": {
+      "path": "assets/filetypes/packs/ember/code_18.png",
+      "format": "argb8888"
+    },
+    "ft_ember_code_20": {
+      "path": "assets/filetypes/packs/ember/code_20.png",
+      "format": "argb8888"
+    },
+    "ft_ember_code_40": {
+      "path": "assets/filetypes/packs/ember/code_40.png",
+      "format": "argb8888"
+    },
+    "ft_ember_database_18": {
+      "path": "assets/filetypes/packs/ember/database_18.png",
+      "format": "argb8888"
+    },
+    "ft_ember_database_20": {
+      "path": "assets/filetypes/packs/ember/database_20.png",
+      "format": "argb8888"
+    },
+    "ft_ember_database_40": {
+      "path": "assets/filetypes/packs/ember/database_40.png",
+      "format": "argb8888"
+    },
+    "ft_ember_disc_18": {
+      "path": "assets/filetypes/packs/ember/disc_18.png",
+      "format": "argb8888"
+    },
+    "ft_ember_disc_20": {
+      "path": "assets/filetypes/packs/ember/disc_20.png",
+      "format": "argb8888"
+    },
+    "ft_ember_disc_40": {
+      "path": "assets/filetypes/packs/ember/disc_40.png",
+      "format": "argb8888"
+    },
+    "ft_ember_excel_18": {
+      "path": "assets/filetypes/packs/ember/excel_18.png",
+      "format": "argb8888"
+    },
+    "ft_ember_excel_20": {
+      "path": "assets/filetypes/packs/ember/excel_20.png",
+      "format": "argb8888"
+    },
+    "ft_ember_excel_40": {
+      "path": "assets/filetypes/packs/ember/excel_40.png",
+      "format": "argb8888"
+    },
+    "ft_ember_exec_18": {
+      "path": "assets/filetypes/packs/ember/exec_18.png",
+      "format": "argb8888"
+    },
+    "ft_ember_exec_20": {
+      "path": "assets/filetypes/packs/ember/exec_20.png",
+      "format": "argb8888"
+    },
+    "ft_ember_exec_40": {
+      "path": "assets/filetypes/packs/ember/exec_40.png",
+      "format": "argb8888"
+    },
+    "ft_ember_folder_18": {
+      "path": "assets/filetypes/packs/ember/folder_18.png",
+      "format": "argb8888"
+    },
+    "ft_ember_folder_20": {
+      "path": "assets/filetypes/packs/ember/folder_20.png",
+      "format": "argb8888"
+    },
+    "ft_ember_folder_40": {
+      "path": "assets/filetypes/packs/ember/folder_40.png",
+      "format": "argb8888"
+    },
+    "ft_ember_font_18": {
+      "path": "assets/filetypes/packs/ember/font_18.png",
+      "format": "argb8888"
+    },
+    "ft_ember_font_20": {
+      "path": "assets/filetypes/packs/ember/font_20.png",
+      "format": "argb8888"
+    },
+    "ft_ember_font_40": {
+      "path": "assets/filetypes/packs/ember/font_40.png",
+      "format": "argb8888"
+    },
+    "ft_ember_generic_18": {
+      "path": "assets/filetypes/packs/ember/generic_18.png",
+      "format": "argb8888"
+    },
+    "ft_ember_generic_20": {
+      "path": "assets/filetypes/packs/ember/generic_20.png",
+      "format": "argb8888"
+    },
+    "ft_ember_generic_40": {
+      "path": "assets/filetypes/packs/ember/generic_40.png",
+      "format": "argb8888"
+    },
+    "ft_ember_image_18": {
+      "path": "assets/filetypes/packs/ember/image_18.png",
+      "format": "argb8888"
+    },
+    "ft_ember_image_20": {
+      "path": "assets/filetypes/packs/ember/image_20.png",
+      "format": "argb8888"
+    },
+    "ft_ember_image_40": {
+      "path": "assets/filetypes/packs/ember/image_40.png",
+      "format": "argb8888"
+    },
+    "ft_ember_markdown_18": {
+      "path": "assets/filetypes/packs/ember/markdown_18.png",
+      "format": "argb8888"
+    },
+    "ft_ember_markdown_20": {
+      "path": "assets/filetypes/packs/ember/markdown_20.png",
+      "format": "argb8888"
+    },
+    "ft_ember_markdown_40": {
+      "path": "assets/filetypes/packs/ember/markdown_40.png",
+      "format": "argb8888"
+    },
+    "ft_ember_pdf_18": {
+      "path": "assets/filetypes/packs/ember/pdf_18.png",
+      "format": "argb8888"
+    },
+    "ft_ember_pdf_20": {
+      "path": "assets/filetypes/packs/ember/pdf_20.png",
+      "format": "argb8888"
+    },
+    "ft_ember_pdf_40": {
+      "path": "assets/filetypes/packs/ember/pdf_40.png",
+      "format": "argb8888"
+    },
+    "ft_ember_powerpoint_18": {
+      "path": "assets/filetypes/packs/ember/powerpoint_18.png",
+      "format": "argb8888"
+    },
+    "ft_ember_powerpoint_20": {
+      "path": "assets/filetypes/packs/ember/powerpoint_20.png",
+      "format": "argb8888"
+    },
+    "ft_ember_powerpoint_40": {
+      "path": "assets/filetypes/packs/ember/powerpoint_40.png",
+      "format": "argb8888"
+    },
+    "ft_ember_text_18": {
+      "path": "assets/filetypes/packs/ember/text_18.png",
+      "format": "argb8888"
+    },
+    "ft_ember_text_20": {
+      "path": "assets/filetypes/packs/ember/text_20.png",
+      "format": "argb8888"
+    },
+    "ft_ember_text_40": {
+      "path": "assets/filetypes/packs/ember/text_40.png",
+      "format": "argb8888"
+    },
+    "ft_ember_video_18": {
+      "path": "assets/filetypes/packs/ember/video_18.png",
+      "format": "argb8888"
+    },
+    "ft_ember_video_20": {
+      "path": "assets/filetypes/packs/ember/video_20.png",
+      "format": "argb8888"
+    },
+    "ft_ember_video_40": {
+      "path": "assets/filetypes/packs/ember/video_40.png",
+      "format": "argb8888"
+    },
+    "ft_ember_word_18": {
+      "path": "assets/filetypes/packs/ember/word_18.png",
+      "format": "argb8888"
+    },
+    "ft_ember_word_20": {
+      "path": "assets/filetypes/packs/ember/word_20.png",
+      "format": "argb8888"
+    },
+    "ft_ember_word_40": {
+      "path": "assets/filetypes/packs/ember/word_40.png",
       "format": "argb8888"
     },
     "ft_excel_18": {
@@ -140,6 +956,210 @@
       "path": "assets/filetypes/font_40.png",
       "format": "argb8888"
     },
+    "ft_forest_archive_18": {
+      "path": "assets/filetypes/packs/forest/archive_18.png",
+      "format": "argb8888"
+    },
+    "ft_forest_archive_20": {
+      "path": "assets/filetypes/packs/forest/archive_20.png",
+      "format": "argb8888"
+    },
+    "ft_forest_archive_40": {
+      "path": "assets/filetypes/packs/forest/archive_40.png",
+      "format": "argb8888"
+    },
+    "ft_forest_audio_18": {
+      "path": "assets/filetypes/packs/forest/audio_18.png",
+      "format": "argb8888"
+    },
+    "ft_forest_audio_20": {
+      "path": "assets/filetypes/packs/forest/audio_20.png",
+      "format": "argb8888"
+    },
+    "ft_forest_audio_40": {
+      "path": "assets/filetypes/packs/forest/audio_40.png",
+      "format": "argb8888"
+    },
+    "ft_forest_code_18": {
+      "path": "assets/filetypes/packs/forest/code_18.png",
+      "format": "argb8888"
+    },
+    "ft_forest_code_20": {
+      "path": "assets/filetypes/packs/forest/code_20.png",
+      "format": "argb8888"
+    },
+    "ft_forest_code_40": {
+      "path": "assets/filetypes/packs/forest/code_40.png",
+      "format": "argb8888"
+    },
+    "ft_forest_database_18": {
+      "path": "assets/filetypes/packs/forest/database_18.png",
+      "format": "argb8888"
+    },
+    "ft_forest_database_20": {
+      "path": "assets/filetypes/packs/forest/database_20.png",
+      "format": "argb8888"
+    },
+    "ft_forest_database_40": {
+      "path": "assets/filetypes/packs/forest/database_40.png",
+      "format": "argb8888"
+    },
+    "ft_forest_disc_18": {
+      "path": "assets/filetypes/packs/forest/disc_18.png",
+      "format": "argb8888"
+    },
+    "ft_forest_disc_20": {
+      "path": "assets/filetypes/packs/forest/disc_20.png",
+      "format": "argb8888"
+    },
+    "ft_forest_disc_40": {
+      "path": "assets/filetypes/packs/forest/disc_40.png",
+      "format": "argb8888"
+    },
+    "ft_forest_excel_18": {
+      "path": "assets/filetypes/packs/forest/excel_18.png",
+      "format": "argb8888"
+    },
+    "ft_forest_excel_20": {
+      "path": "assets/filetypes/packs/forest/excel_20.png",
+      "format": "argb8888"
+    },
+    "ft_forest_excel_40": {
+      "path": "assets/filetypes/packs/forest/excel_40.png",
+      "format": "argb8888"
+    },
+    "ft_forest_exec_18": {
+      "path": "assets/filetypes/packs/forest/exec_18.png",
+      "format": "argb8888"
+    },
+    "ft_forest_exec_20": {
+      "path": "assets/filetypes/packs/forest/exec_20.png",
+      "format": "argb8888"
+    },
+    "ft_forest_exec_40": {
+      "path": "assets/filetypes/packs/forest/exec_40.png",
+      "format": "argb8888"
+    },
+    "ft_forest_folder_18": {
+      "path": "assets/filetypes/packs/forest/folder_18.png",
+      "format": "argb8888"
+    },
+    "ft_forest_folder_20": {
+      "path": "assets/filetypes/packs/forest/folder_20.png",
+      "format": "argb8888"
+    },
+    "ft_forest_folder_40": {
+      "path": "assets/filetypes/packs/forest/folder_40.png",
+      "format": "argb8888"
+    },
+    "ft_forest_font_18": {
+      "path": "assets/filetypes/packs/forest/font_18.png",
+      "format": "argb8888"
+    },
+    "ft_forest_font_20": {
+      "path": "assets/filetypes/packs/forest/font_20.png",
+      "format": "argb8888"
+    },
+    "ft_forest_font_40": {
+      "path": "assets/filetypes/packs/forest/font_40.png",
+      "format": "argb8888"
+    },
+    "ft_forest_generic_18": {
+      "path": "assets/filetypes/packs/forest/generic_18.png",
+      "format": "argb8888"
+    },
+    "ft_forest_generic_20": {
+      "path": "assets/filetypes/packs/forest/generic_20.png",
+      "format": "argb8888"
+    },
+    "ft_forest_generic_40": {
+      "path": "assets/filetypes/packs/forest/generic_40.png",
+      "format": "argb8888"
+    },
+    "ft_forest_image_18": {
+      "path": "assets/filetypes/packs/forest/image_18.png",
+      "format": "argb8888"
+    },
+    "ft_forest_image_20": {
+      "path": "assets/filetypes/packs/forest/image_20.png",
+      "format": "argb8888"
+    },
+    "ft_forest_image_40": {
+      "path": "assets/filetypes/packs/forest/image_40.png",
+      "format": "argb8888"
+    },
+    "ft_forest_markdown_18": {
+      "path": "assets/filetypes/packs/forest/markdown_18.png",
+      "format": "argb8888"
+    },
+    "ft_forest_markdown_20": {
+      "path": "assets/filetypes/packs/forest/markdown_20.png",
+      "format": "argb8888"
+    },
+    "ft_forest_markdown_40": {
+      "path": "assets/filetypes/packs/forest/markdown_40.png",
+      "format": "argb8888"
+    },
+    "ft_forest_pdf_18": {
+      "path": "assets/filetypes/packs/forest/pdf_18.png",
+      "format": "argb8888"
+    },
+    "ft_forest_pdf_20": {
+      "path": "assets/filetypes/packs/forest/pdf_20.png",
+      "format": "argb8888"
+    },
+    "ft_forest_pdf_40": {
+      "path": "assets/filetypes/packs/forest/pdf_40.png",
+      "format": "argb8888"
+    },
+    "ft_forest_powerpoint_18": {
+      "path": "assets/filetypes/packs/forest/powerpoint_18.png",
+      "format": "argb8888"
+    },
+    "ft_forest_powerpoint_20": {
+      "path": "assets/filetypes/packs/forest/powerpoint_20.png",
+      "format": "argb8888"
+    },
+    "ft_forest_powerpoint_40": {
+      "path": "assets/filetypes/packs/forest/powerpoint_40.png",
+      "format": "argb8888"
+    },
+    "ft_forest_text_18": {
+      "path": "assets/filetypes/packs/forest/text_18.png",
+      "format": "argb8888"
+    },
+    "ft_forest_text_20": {
+      "path": "assets/filetypes/packs/forest/text_20.png",
+      "format": "argb8888"
+    },
+    "ft_forest_text_40": {
+      "path": "assets/filetypes/packs/forest/text_40.png",
+      "format": "argb8888"
+    },
+    "ft_forest_video_18": {
+      "path": "assets/filetypes/packs/forest/video_18.png",
+      "format": "argb8888"
+    },
+    "ft_forest_video_20": {
+      "path": "assets/filetypes/packs/forest/video_20.png",
+      "format": "argb8888"
+    },
+    "ft_forest_video_40": {
+      "path": "assets/filetypes/packs/forest/video_40.png",
+      "format": "argb8888"
+    },
+    "ft_forest_word_18": {
+      "path": "assets/filetypes/packs/forest/word_18.png",
+      "format": "argb8888"
+    },
+    "ft_forest_word_20": {
+      "path": "assets/filetypes/packs/forest/word_20.png",
+      "format": "argb8888"
+    },
+    "ft_forest_word_40": {
+      "path": "assets/filetypes/packs/forest/word_40.png",
+      "format": "argb8888"
+    },
     "ft_generic_18": {
       "path": "assets/filetypes/generic_18.png",
       "format": "argb8888"
@@ -150,6 +1170,210 @@
     },
     "ft_generic_40": {
       "path": "assets/filetypes/generic_40.png",
+      "format": "argb8888"
+    },
+    "ft_grape_archive_18": {
+      "path": "assets/filetypes/packs/grape/archive_18.png",
+      "format": "argb8888"
+    },
+    "ft_grape_archive_20": {
+      "path": "assets/filetypes/packs/grape/archive_20.png",
+      "format": "argb8888"
+    },
+    "ft_grape_archive_40": {
+      "path": "assets/filetypes/packs/grape/archive_40.png",
+      "format": "argb8888"
+    },
+    "ft_grape_audio_18": {
+      "path": "assets/filetypes/packs/grape/audio_18.png",
+      "format": "argb8888"
+    },
+    "ft_grape_audio_20": {
+      "path": "assets/filetypes/packs/grape/audio_20.png",
+      "format": "argb8888"
+    },
+    "ft_grape_audio_40": {
+      "path": "assets/filetypes/packs/grape/audio_40.png",
+      "format": "argb8888"
+    },
+    "ft_grape_code_18": {
+      "path": "assets/filetypes/packs/grape/code_18.png",
+      "format": "argb8888"
+    },
+    "ft_grape_code_20": {
+      "path": "assets/filetypes/packs/grape/code_20.png",
+      "format": "argb8888"
+    },
+    "ft_grape_code_40": {
+      "path": "assets/filetypes/packs/grape/code_40.png",
+      "format": "argb8888"
+    },
+    "ft_grape_database_18": {
+      "path": "assets/filetypes/packs/grape/database_18.png",
+      "format": "argb8888"
+    },
+    "ft_grape_database_20": {
+      "path": "assets/filetypes/packs/grape/database_20.png",
+      "format": "argb8888"
+    },
+    "ft_grape_database_40": {
+      "path": "assets/filetypes/packs/grape/database_40.png",
+      "format": "argb8888"
+    },
+    "ft_grape_disc_18": {
+      "path": "assets/filetypes/packs/grape/disc_18.png",
+      "format": "argb8888"
+    },
+    "ft_grape_disc_20": {
+      "path": "assets/filetypes/packs/grape/disc_20.png",
+      "format": "argb8888"
+    },
+    "ft_grape_disc_40": {
+      "path": "assets/filetypes/packs/grape/disc_40.png",
+      "format": "argb8888"
+    },
+    "ft_grape_excel_18": {
+      "path": "assets/filetypes/packs/grape/excel_18.png",
+      "format": "argb8888"
+    },
+    "ft_grape_excel_20": {
+      "path": "assets/filetypes/packs/grape/excel_20.png",
+      "format": "argb8888"
+    },
+    "ft_grape_excel_40": {
+      "path": "assets/filetypes/packs/grape/excel_40.png",
+      "format": "argb8888"
+    },
+    "ft_grape_exec_18": {
+      "path": "assets/filetypes/packs/grape/exec_18.png",
+      "format": "argb8888"
+    },
+    "ft_grape_exec_20": {
+      "path": "assets/filetypes/packs/grape/exec_20.png",
+      "format": "argb8888"
+    },
+    "ft_grape_exec_40": {
+      "path": "assets/filetypes/packs/grape/exec_40.png",
+      "format": "argb8888"
+    },
+    "ft_grape_folder_18": {
+      "path": "assets/filetypes/packs/grape/folder_18.png",
+      "format": "argb8888"
+    },
+    "ft_grape_folder_20": {
+      "path": "assets/filetypes/packs/grape/folder_20.png",
+      "format": "argb8888"
+    },
+    "ft_grape_folder_40": {
+      "path": "assets/filetypes/packs/grape/folder_40.png",
+      "format": "argb8888"
+    },
+    "ft_grape_font_18": {
+      "path": "assets/filetypes/packs/grape/font_18.png",
+      "format": "argb8888"
+    },
+    "ft_grape_font_20": {
+      "path": "assets/filetypes/packs/grape/font_20.png",
+      "format": "argb8888"
+    },
+    "ft_grape_font_40": {
+      "path": "assets/filetypes/packs/grape/font_40.png",
+      "format": "argb8888"
+    },
+    "ft_grape_generic_18": {
+      "path": "assets/filetypes/packs/grape/generic_18.png",
+      "format": "argb8888"
+    },
+    "ft_grape_generic_20": {
+      "path": "assets/filetypes/packs/grape/generic_20.png",
+      "format": "argb8888"
+    },
+    "ft_grape_generic_40": {
+      "path": "assets/filetypes/packs/grape/generic_40.png",
+      "format": "argb8888"
+    },
+    "ft_grape_image_18": {
+      "path": "assets/filetypes/packs/grape/image_18.png",
+      "format": "argb8888"
+    },
+    "ft_grape_image_20": {
+      "path": "assets/filetypes/packs/grape/image_20.png",
+      "format": "argb8888"
+    },
+    "ft_grape_image_40": {
+      "path": "assets/filetypes/packs/grape/image_40.png",
+      "format": "argb8888"
+    },
+    "ft_grape_markdown_18": {
+      "path": "assets/filetypes/packs/grape/markdown_18.png",
+      "format": "argb8888"
+    },
+    "ft_grape_markdown_20": {
+      "path": "assets/filetypes/packs/grape/markdown_20.png",
+      "format": "argb8888"
+    },
+    "ft_grape_markdown_40": {
+      "path": "assets/filetypes/packs/grape/markdown_40.png",
+      "format": "argb8888"
+    },
+    "ft_grape_pdf_18": {
+      "path": "assets/filetypes/packs/grape/pdf_18.png",
+      "format": "argb8888"
+    },
+    "ft_grape_pdf_20": {
+      "path": "assets/filetypes/packs/grape/pdf_20.png",
+      "format": "argb8888"
+    },
+    "ft_grape_pdf_40": {
+      "path": "assets/filetypes/packs/grape/pdf_40.png",
+      "format": "argb8888"
+    },
+    "ft_grape_powerpoint_18": {
+      "path": "assets/filetypes/packs/grape/powerpoint_18.png",
+      "format": "argb8888"
+    },
+    "ft_grape_powerpoint_20": {
+      "path": "assets/filetypes/packs/grape/powerpoint_20.png",
+      "format": "argb8888"
+    },
+    "ft_grape_powerpoint_40": {
+      "path": "assets/filetypes/packs/grape/powerpoint_40.png",
+      "format": "argb8888"
+    },
+    "ft_grape_text_18": {
+      "path": "assets/filetypes/packs/grape/text_18.png",
+      "format": "argb8888"
+    },
+    "ft_grape_text_20": {
+      "path": "assets/filetypes/packs/grape/text_20.png",
+      "format": "argb8888"
+    },
+    "ft_grape_text_40": {
+      "path": "assets/filetypes/packs/grape/text_40.png",
+      "format": "argb8888"
+    },
+    "ft_grape_video_18": {
+      "path": "assets/filetypes/packs/grape/video_18.png",
+      "format": "argb8888"
+    },
+    "ft_grape_video_20": {
+      "path": "assets/filetypes/packs/grape/video_20.png",
+      "format": "argb8888"
+    },
+    "ft_grape_video_40": {
+      "path": "assets/filetypes/packs/grape/video_40.png",
+      "format": "argb8888"
+    },
+    "ft_grape_word_18": {
+      "path": "assets/filetypes/packs/grape/word_18.png",
+      "format": "argb8888"
+    },
+    "ft_grape_word_20": {
+      "path": "assets/filetypes/packs/grape/word_20.png",
+      "format": "argb8888"
+    },
+    "ft_grape_word_40": {
+      "path": "assets/filetypes/packs/grape/word_40.png",
       "format": "argb8888"
     },
     "ft_image_18": {
@@ -174,6 +1398,618 @@
     },
     "ft_markdown_40": {
       "path": "assets/filetypes/markdown_40.png",
+      "format": "argb8888"
+    },
+    "ft_mono_archive_18": {
+      "path": "assets/filetypes/packs/mono/archive_18.png",
+      "format": "argb8888"
+    },
+    "ft_mono_archive_20": {
+      "path": "assets/filetypes/packs/mono/archive_20.png",
+      "format": "argb8888"
+    },
+    "ft_mono_archive_40": {
+      "path": "assets/filetypes/packs/mono/archive_40.png",
+      "format": "argb8888"
+    },
+    "ft_mono_audio_18": {
+      "path": "assets/filetypes/packs/mono/audio_18.png",
+      "format": "argb8888"
+    },
+    "ft_mono_audio_20": {
+      "path": "assets/filetypes/packs/mono/audio_20.png",
+      "format": "argb8888"
+    },
+    "ft_mono_audio_40": {
+      "path": "assets/filetypes/packs/mono/audio_40.png",
+      "format": "argb8888"
+    },
+    "ft_mono_code_18": {
+      "path": "assets/filetypes/packs/mono/code_18.png",
+      "format": "argb8888"
+    },
+    "ft_mono_code_20": {
+      "path": "assets/filetypes/packs/mono/code_20.png",
+      "format": "argb8888"
+    },
+    "ft_mono_code_40": {
+      "path": "assets/filetypes/packs/mono/code_40.png",
+      "format": "argb8888"
+    },
+    "ft_mono_database_18": {
+      "path": "assets/filetypes/packs/mono/database_18.png",
+      "format": "argb8888"
+    },
+    "ft_mono_database_20": {
+      "path": "assets/filetypes/packs/mono/database_20.png",
+      "format": "argb8888"
+    },
+    "ft_mono_database_40": {
+      "path": "assets/filetypes/packs/mono/database_40.png",
+      "format": "argb8888"
+    },
+    "ft_mono_disc_18": {
+      "path": "assets/filetypes/packs/mono/disc_18.png",
+      "format": "argb8888"
+    },
+    "ft_mono_disc_20": {
+      "path": "assets/filetypes/packs/mono/disc_20.png",
+      "format": "argb8888"
+    },
+    "ft_mono_disc_40": {
+      "path": "assets/filetypes/packs/mono/disc_40.png",
+      "format": "argb8888"
+    },
+    "ft_mono_excel_18": {
+      "path": "assets/filetypes/packs/mono/excel_18.png",
+      "format": "argb8888"
+    },
+    "ft_mono_excel_20": {
+      "path": "assets/filetypes/packs/mono/excel_20.png",
+      "format": "argb8888"
+    },
+    "ft_mono_excel_40": {
+      "path": "assets/filetypes/packs/mono/excel_40.png",
+      "format": "argb8888"
+    },
+    "ft_mono_exec_18": {
+      "path": "assets/filetypes/packs/mono/exec_18.png",
+      "format": "argb8888"
+    },
+    "ft_mono_exec_20": {
+      "path": "assets/filetypes/packs/mono/exec_20.png",
+      "format": "argb8888"
+    },
+    "ft_mono_exec_40": {
+      "path": "assets/filetypes/packs/mono/exec_40.png",
+      "format": "argb8888"
+    },
+    "ft_mono_folder_18": {
+      "path": "assets/filetypes/packs/mono/folder_18.png",
+      "format": "argb8888"
+    },
+    "ft_mono_folder_20": {
+      "path": "assets/filetypes/packs/mono/folder_20.png",
+      "format": "argb8888"
+    },
+    "ft_mono_folder_40": {
+      "path": "assets/filetypes/packs/mono/folder_40.png",
+      "format": "argb8888"
+    },
+    "ft_mono_font_18": {
+      "path": "assets/filetypes/packs/mono/font_18.png",
+      "format": "argb8888"
+    },
+    "ft_mono_font_20": {
+      "path": "assets/filetypes/packs/mono/font_20.png",
+      "format": "argb8888"
+    },
+    "ft_mono_font_40": {
+      "path": "assets/filetypes/packs/mono/font_40.png",
+      "format": "argb8888"
+    },
+    "ft_mono_generic_18": {
+      "path": "assets/filetypes/packs/mono/generic_18.png",
+      "format": "argb8888"
+    },
+    "ft_mono_generic_20": {
+      "path": "assets/filetypes/packs/mono/generic_20.png",
+      "format": "argb8888"
+    },
+    "ft_mono_generic_40": {
+      "path": "assets/filetypes/packs/mono/generic_40.png",
+      "format": "argb8888"
+    },
+    "ft_mono_image_18": {
+      "path": "assets/filetypes/packs/mono/image_18.png",
+      "format": "argb8888"
+    },
+    "ft_mono_image_20": {
+      "path": "assets/filetypes/packs/mono/image_20.png",
+      "format": "argb8888"
+    },
+    "ft_mono_image_40": {
+      "path": "assets/filetypes/packs/mono/image_40.png",
+      "format": "argb8888"
+    },
+    "ft_mono_markdown_18": {
+      "path": "assets/filetypes/packs/mono/markdown_18.png",
+      "format": "argb8888"
+    },
+    "ft_mono_markdown_20": {
+      "path": "assets/filetypes/packs/mono/markdown_20.png",
+      "format": "argb8888"
+    },
+    "ft_mono_markdown_40": {
+      "path": "assets/filetypes/packs/mono/markdown_40.png",
+      "format": "argb8888"
+    },
+    "ft_mono_pdf_18": {
+      "path": "assets/filetypes/packs/mono/pdf_18.png",
+      "format": "argb8888"
+    },
+    "ft_mono_pdf_20": {
+      "path": "assets/filetypes/packs/mono/pdf_20.png",
+      "format": "argb8888"
+    },
+    "ft_mono_pdf_40": {
+      "path": "assets/filetypes/packs/mono/pdf_40.png",
+      "format": "argb8888"
+    },
+    "ft_mono_powerpoint_18": {
+      "path": "assets/filetypes/packs/mono/powerpoint_18.png",
+      "format": "argb8888"
+    },
+    "ft_mono_powerpoint_20": {
+      "path": "assets/filetypes/packs/mono/powerpoint_20.png",
+      "format": "argb8888"
+    },
+    "ft_mono_powerpoint_40": {
+      "path": "assets/filetypes/packs/mono/powerpoint_40.png",
+      "format": "argb8888"
+    },
+    "ft_mono_text_18": {
+      "path": "assets/filetypes/packs/mono/text_18.png",
+      "format": "argb8888"
+    },
+    "ft_mono_text_20": {
+      "path": "assets/filetypes/packs/mono/text_20.png",
+      "format": "argb8888"
+    },
+    "ft_mono_text_40": {
+      "path": "assets/filetypes/packs/mono/text_40.png",
+      "format": "argb8888"
+    },
+    "ft_mono_video_18": {
+      "path": "assets/filetypes/packs/mono/video_18.png",
+      "format": "argb8888"
+    },
+    "ft_mono_video_20": {
+      "path": "assets/filetypes/packs/mono/video_20.png",
+      "format": "argb8888"
+    },
+    "ft_mono_video_40": {
+      "path": "assets/filetypes/packs/mono/video_40.png",
+      "format": "argb8888"
+    },
+    "ft_mono_word_18": {
+      "path": "assets/filetypes/packs/mono/word_18.png",
+      "format": "argb8888"
+    },
+    "ft_mono_word_20": {
+      "path": "assets/filetypes/packs/mono/word_20.png",
+      "format": "argb8888"
+    },
+    "ft_mono_word_40": {
+      "path": "assets/filetypes/packs/mono/word_40.png",
+      "format": "argb8888"
+    },
+    "ft_neon_archive_18": {
+      "path": "assets/filetypes/packs/neon/archive_18.png",
+      "format": "argb8888"
+    },
+    "ft_neon_archive_20": {
+      "path": "assets/filetypes/packs/neon/archive_20.png",
+      "format": "argb8888"
+    },
+    "ft_neon_archive_40": {
+      "path": "assets/filetypes/packs/neon/archive_40.png",
+      "format": "argb8888"
+    },
+    "ft_neon_audio_18": {
+      "path": "assets/filetypes/packs/neon/audio_18.png",
+      "format": "argb8888"
+    },
+    "ft_neon_audio_20": {
+      "path": "assets/filetypes/packs/neon/audio_20.png",
+      "format": "argb8888"
+    },
+    "ft_neon_audio_40": {
+      "path": "assets/filetypes/packs/neon/audio_40.png",
+      "format": "argb8888"
+    },
+    "ft_neon_code_18": {
+      "path": "assets/filetypes/packs/neon/code_18.png",
+      "format": "argb8888"
+    },
+    "ft_neon_code_20": {
+      "path": "assets/filetypes/packs/neon/code_20.png",
+      "format": "argb8888"
+    },
+    "ft_neon_code_40": {
+      "path": "assets/filetypes/packs/neon/code_40.png",
+      "format": "argb8888"
+    },
+    "ft_neon_database_18": {
+      "path": "assets/filetypes/packs/neon/database_18.png",
+      "format": "argb8888"
+    },
+    "ft_neon_database_20": {
+      "path": "assets/filetypes/packs/neon/database_20.png",
+      "format": "argb8888"
+    },
+    "ft_neon_database_40": {
+      "path": "assets/filetypes/packs/neon/database_40.png",
+      "format": "argb8888"
+    },
+    "ft_neon_disc_18": {
+      "path": "assets/filetypes/packs/neon/disc_18.png",
+      "format": "argb8888"
+    },
+    "ft_neon_disc_20": {
+      "path": "assets/filetypes/packs/neon/disc_20.png",
+      "format": "argb8888"
+    },
+    "ft_neon_disc_40": {
+      "path": "assets/filetypes/packs/neon/disc_40.png",
+      "format": "argb8888"
+    },
+    "ft_neon_excel_18": {
+      "path": "assets/filetypes/packs/neon/excel_18.png",
+      "format": "argb8888"
+    },
+    "ft_neon_excel_20": {
+      "path": "assets/filetypes/packs/neon/excel_20.png",
+      "format": "argb8888"
+    },
+    "ft_neon_excel_40": {
+      "path": "assets/filetypes/packs/neon/excel_40.png",
+      "format": "argb8888"
+    },
+    "ft_neon_exec_18": {
+      "path": "assets/filetypes/packs/neon/exec_18.png",
+      "format": "argb8888"
+    },
+    "ft_neon_exec_20": {
+      "path": "assets/filetypes/packs/neon/exec_20.png",
+      "format": "argb8888"
+    },
+    "ft_neon_exec_40": {
+      "path": "assets/filetypes/packs/neon/exec_40.png",
+      "format": "argb8888"
+    },
+    "ft_neon_folder_18": {
+      "path": "assets/filetypes/packs/neon/folder_18.png",
+      "format": "argb8888"
+    },
+    "ft_neon_folder_20": {
+      "path": "assets/filetypes/packs/neon/folder_20.png",
+      "format": "argb8888"
+    },
+    "ft_neon_folder_40": {
+      "path": "assets/filetypes/packs/neon/folder_40.png",
+      "format": "argb8888"
+    },
+    "ft_neon_font_18": {
+      "path": "assets/filetypes/packs/neon/font_18.png",
+      "format": "argb8888"
+    },
+    "ft_neon_font_20": {
+      "path": "assets/filetypes/packs/neon/font_20.png",
+      "format": "argb8888"
+    },
+    "ft_neon_font_40": {
+      "path": "assets/filetypes/packs/neon/font_40.png",
+      "format": "argb8888"
+    },
+    "ft_neon_generic_18": {
+      "path": "assets/filetypes/packs/neon/generic_18.png",
+      "format": "argb8888"
+    },
+    "ft_neon_generic_20": {
+      "path": "assets/filetypes/packs/neon/generic_20.png",
+      "format": "argb8888"
+    },
+    "ft_neon_generic_40": {
+      "path": "assets/filetypes/packs/neon/generic_40.png",
+      "format": "argb8888"
+    },
+    "ft_neon_image_18": {
+      "path": "assets/filetypes/packs/neon/image_18.png",
+      "format": "argb8888"
+    },
+    "ft_neon_image_20": {
+      "path": "assets/filetypes/packs/neon/image_20.png",
+      "format": "argb8888"
+    },
+    "ft_neon_image_40": {
+      "path": "assets/filetypes/packs/neon/image_40.png",
+      "format": "argb8888"
+    },
+    "ft_neon_markdown_18": {
+      "path": "assets/filetypes/packs/neon/markdown_18.png",
+      "format": "argb8888"
+    },
+    "ft_neon_markdown_20": {
+      "path": "assets/filetypes/packs/neon/markdown_20.png",
+      "format": "argb8888"
+    },
+    "ft_neon_markdown_40": {
+      "path": "assets/filetypes/packs/neon/markdown_40.png",
+      "format": "argb8888"
+    },
+    "ft_neon_pdf_18": {
+      "path": "assets/filetypes/packs/neon/pdf_18.png",
+      "format": "argb8888"
+    },
+    "ft_neon_pdf_20": {
+      "path": "assets/filetypes/packs/neon/pdf_20.png",
+      "format": "argb8888"
+    },
+    "ft_neon_pdf_40": {
+      "path": "assets/filetypes/packs/neon/pdf_40.png",
+      "format": "argb8888"
+    },
+    "ft_neon_powerpoint_18": {
+      "path": "assets/filetypes/packs/neon/powerpoint_18.png",
+      "format": "argb8888"
+    },
+    "ft_neon_powerpoint_20": {
+      "path": "assets/filetypes/packs/neon/powerpoint_20.png",
+      "format": "argb8888"
+    },
+    "ft_neon_powerpoint_40": {
+      "path": "assets/filetypes/packs/neon/powerpoint_40.png",
+      "format": "argb8888"
+    },
+    "ft_neon_text_18": {
+      "path": "assets/filetypes/packs/neon/text_18.png",
+      "format": "argb8888"
+    },
+    "ft_neon_text_20": {
+      "path": "assets/filetypes/packs/neon/text_20.png",
+      "format": "argb8888"
+    },
+    "ft_neon_text_40": {
+      "path": "assets/filetypes/packs/neon/text_40.png",
+      "format": "argb8888"
+    },
+    "ft_neon_video_18": {
+      "path": "assets/filetypes/packs/neon/video_18.png",
+      "format": "argb8888"
+    },
+    "ft_neon_video_20": {
+      "path": "assets/filetypes/packs/neon/video_20.png",
+      "format": "argb8888"
+    },
+    "ft_neon_video_40": {
+      "path": "assets/filetypes/packs/neon/video_40.png",
+      "format": "argb8888"
+    },
+    "ft_neon_word_18": {
+      "path": "assets/filetypes/packs/neon/word_18.png",
+      "format": "argb8888"
+    },
+    "ft_neon_word_20": {
+      "path": "assets/filetypes/packs/neon/word_20.png",
+      "format": "argb8888"
+    },
+    "ft_neon_word_40": {
+      "path": "assets/filetypes/packs/neon/word_40.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_archive_18": {
+      "path": "assets/filetypes/packs/ocean/archive_18.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_archive_20": {
+      "path": "assets/filetypes/packs/ocean/archive_20.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_archive_40": {
+      "path": "assets/filetypes/packs/ocean/archive_40.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_audio_18": {
+      "path": "assets/filetypes/packs/ocean/audio_18.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_audio_20": {
+      "path": "assets/filetypes/packs/ocean/audio_20.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_audio_40": {
+      "path": "assets/filetypes/packs/ocean/audio_40.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_code_18": {
+      "path": "assets/filetypes/packs/ocean/code_18.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_code_20": {
+      "path": "assets/filetypes/packs/ocean/code_20.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_code_40": {
+      "path": "assets/filetypes/packs/ocean/code_40.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_database_18": {
+      "path": "assets/filetypes/packs/ocean/database_18.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_database_20": {
+      "path": "assets/filetypes/packs/ocean/database_20.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_database_40": {
+      "path": "assets/filetypes/packs/ocean/database_40.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_disc_18": {
+      "path": "assets/filetypes/packs/ocean/disc_18.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_disc_20": {
+      "path": "assets/filetypes/packs/ocean/disc_20.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_disc_40": {
+      "path": "assets/filetypes/packs/ocean/disc_40.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_excel_18": {
+      "path": "assets/filetypes/packs/ocean/excel_18.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_excel_20": {
+      "path": "assets/filetypes/packs/ocean/excel_20.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_excel_40": {
+      "path": "assets/filetypes/packs/ocean/excel_40.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_exec_18": {
+      "path": "assets/filetypes/packs/ocean/exec_18.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_exec_20": {
+      "path": "assets/filetypes/packs/ocean/exec_20.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_exec_40": {
+      "path": "assets/filetypes/packs/ocean/exec_40.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_folder_18": {
+      "path": "assets/filetypes/packs/ocean/folder_18.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_folder_20": {
+      "path": "assets/filetypes/packs/ocean/folder_20.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_folder_40": {
+      "path": "assets/filetypes/packs/ocean/folder_40.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_font_18": {
+      "path": "assets/filetypes/packs/ocean/font_18.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_font_20": {
+      "path": "assets/filetypes/packs/ocean/font_20.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_font_40": {
+      "path": "assets/filetypes/packs/ocean/font_40.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_generic_18": {
+      "path": "assets/filetypes/packs/ocean/generic_18.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_generic_20": {
+      "path": "assets/filetypes/packs/ocean/generic_20.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_generic_40": {
+      "path": "assets/filetypes/packs/ocean/generic_40.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_image_18": {
+      "path": "assets/filetypes/packs/ocean/image_18.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_image_20": {
+      "path": "assets/filetypes/packs/ocean/image_20.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_image_40": {
+      "path": "assets/filetypes/packs/ocean/image_40.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_markdown_18": {
+      "path": "assets/filetypes/packs/ocean/markdown_18.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_markdown_20": {
+      "path": "assets/filetypes/packs/ocean/markdown_20.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_markdown_40": {
+      "path": "assets/filetypes/packs/ocean/markdown_40.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_pdf_18": {
+      "path": "assets/filetypes/packs/ocean/pdf_18.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_pdf_20": {
+      "path": "assets/filetypes/packs/ocean/pdf_20.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_pdf_40": {
+      "path": "assets/filetypes/packs/ocean/pdf_40.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_powerpoint_18": {
+      "path": "assets/filetypes/packs/ocean/powerpoint_18.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_powerpoint_20": {
+      "path": "assets/filetypes/packs/ocean/powerpoint_20.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_powerpoint_40": {
+      "path": "assets/filetypes/packs/ocean/powerpoint_40.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_text_18": {
+      "path": "assets/filetypes/packs/ocean/text_18.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_text_20": {
+      "path": "assets/filetypes/packs/ocean/text_20.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_text_40": {
+      "path": "assets/filetypes/packs/ocean/text_40.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_video_18": {
+      "path": "assets/filetypes/packs/ocean/video_18.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_video_20": {
+      "path": "assets/filetypes/packs/ocean/video_20.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_video_40": {
+      "path": "assets/filetypes/packs/ocean/video_40.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_word_18": {
+      "path": "assets/filetypes/packs/ocean/word_18.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_word_20": {
+      "path": "assets/filetypes/packs/ocean/word_20.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_word_40": {
+      "path": "assets/filetypes/packs/ocean/word_40.png",
       "format": "argb8888"
     },
     "ft_pdf_18": {

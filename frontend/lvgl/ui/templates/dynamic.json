@@ -308,7 +308,8 @@
           "${active:checked}"
         ],
         "events": {
-          "clicked": "on_tab_click"
+          "clicked": "on_tab_click",
+          "long_pressed": "on_tab_long"
         },
         "children": [
           {

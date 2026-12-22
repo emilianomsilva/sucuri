@@ -356,20 +356,22 @@ func (o *Overlay) Close() {
 // ---------- template renderers ----------
 
 type FileRowItem struct {
-	Name      string
-	Icon      string
-	IconColor string
-	TypeAsset string
-	Typical   bool
-	Details   bool
-	Kind      string
-	Size      string
-	Modified  string
-	Selected  bool
-	Starred   bool
-	Emoji     string
-	Badges    []string
-	Thumb     ImageDsc
+	Name        string
+	Icon        string
+	IconColor   string
+	TypeAsset   string
+	Typical     bool
+	IconTint    string
+	IconTintOpa int
+	Details     bool
+	Kind        string
+	Size        string
+	Modified    string
+	Selected    bool
+	Starred     bool
+	Emoji       string
+	Badges      []string
+	Thumb       ImageDsc
 }
 
 type FileRows struct {
@@ -426,6 +428,7 @@ func RenderFileRows(parent Obj, items []FileRowItem) *FileRows {
 			C.lv_obj_set_hidden(out.hs[i].root_icon, true)
 		} else if it.Typical && it.TypeAsset != "" {
 			SetImageAsset(unsafe.Pointer(out.hs[i].file_row_type_img), it.TypeAsset)
+			SetImageTint(unsafe.Pointer(out.hs[i].file_row_type_img), it.IconTint, it.IconTintOpa)
 			C.lv_obj_set_hidden(out.hs[i].root_icon, true)
 		} else {
 			C.lv_obj_set_hidden(out.hs[i].file_row_type_img, true)
@@ -794,16 +797,18 @@ func (r *EmojiRows) Root(i int) Obj {
 // ---------- additional explorer templates ----------
 
 type GridItem struct {
-	Name      string
-	Icon      string
-	IconColor string
-	TypeAsset string
-	Typical   bool
-	Detail    string
-	Selected  bool
-	Starred   bool
-	Emoji     string
-	Thumb     ImageDsc
+	Name        string
+	Icon        string
+	IconColor   string
+	TypeAsset   string
+	Typical     bool
+	IconTint    string
+	IconTintOpa int
+	Detail      string
+	Selected    bool
+	Starred     bool
+	Emoji       string
+	Thumb       ImageDsc
 }
 
 type GridRows struct {
@@ -846,6 +851,7 @@ func RenderGridItems(parent Obj, items []GridItem) *GridRows {
 			C.lv_obj_set_hidden(out.hs[i].root_icon, true)
 		} else if it.Typical && it.TypeAsset != "" {
 			SetImageAsset(unsafe.Pointer(out.hs[i].grid_item_type_img), it.TypeAsset)
+			SetImageTint(unsafe.Pointer(out.hs[i].grid_item_type_img), it.IconTint, it.IconTintOpa)
 			C.lv_obj_set_hidden(out.hs[i].root_icon, true)
 		} else {
 			C.lv_obj_set_hidden(out.hs[i].grid_item_type_img, true)
@@ -874,14 +880,16 @@ func (r *GridRows) Root(i int) Obj {
 }
 
 type TreeRowItem struct {
-	Label     string
-	Icon      string
-	IconColor string
-	TypeAsset string
-	Typical   bool
-	Arrow     string
-	Detail    string
-	Selected  bool
+	Label       string
+	Icon        string
+	IconColor   string
+	TypeAsset   string
+	Typical     bool
+	IconTint    string
+	IconTintOpa int
+	Arrow       string
+	Detail      string
+	Selected    bool
 }
 
 type FileTreeRows struct {
@@ -917,6 +925,7 @@ func RenderFileTreeRows(parent Obj, items []TreeRowItem) *FileTreeRows {
 	for i, it := range items {
 		if it.Typical && it.TypeAsset != "" {
 			SetImageAsset(unsafe.Pointer(out.hs[i].tree_row_type_img), it.TypeAsset)
+			SetImageTint(unsafe.Pointer(out.hs[i].tree_row_type_img), it.IconTint, it.IconTintOpa)
 			C.lv_obj_set_hidden(out.hs[i].root_icon, true)
 		} else {
 			C.lv_obj_set_hidden(out.hs[i].tree_row_type_img, true)
@@ -1013,12 +1022,14 @@ func (r *ColumnPanels) List(i int) Obj {
 }
 
 type ColumnEntryItem struct {
-	Label     string
-	Icon      string
-	IconColor string
-	TypeAsset string
-	Typical   bool
-	Selected  bool
+	Label       string
+	Icon        string
+	IconColor   string
+	TypeAsset   string
+	Typical     bool
+	IconTint    string
+	IconTintOpa int
+	Selected    bool
 }
 type ColumnEntries struct {
 	hs []C.ui_template_column_entry_t
@@ -1051,6 +1062,7 @@ func RenderColumnEntries(parent Obj, items []ColumnEntryItem) *ColumnEntries {
 	for i, it := range items {
 		if it.Typical && it.TypeAsset != "" {
 			SetImageAsset(unsafe.Pointer(out.hs[i].column_entry_type_img), it.TypeAsset)
+			SetImageTint(unsafe.Pointer(out.hs[i].column_entry_type_img), it.IconTint, it.IconTintOpa)
 			C.lv_obj_set_hidden(out.hs[i].root_icon, true)
 		} else {
 			C.lv_obj_set_hidden(out.hs[i].column_entry_type_img, true)
@@ -1327,6 +1339,20 @@ func GetDropdownSelected(o Obj) int {
 	return int(C.lv_dropdown_get_selected(asLvObj(o)))
 }
 
+func IsDropdownOpen(o Obj) bool {
+	if o == nil {
+		return false
+	}
+	return C.sucuri_dropdown_is_open(o) != 0
+}
+
+func DropdownList(o Obj) Obj {
+	if o == nil {
+		return nil
+	}
+	return unsafe.Pointer(C.sucuri_dropdown_get_list(o))
+}
+
 func SetBarValue(o Obj, value int) {
 	if o == nil {
 		return
@@ -1443,6 +1469,17 @@ func SetImageAsset(o Obj, name string) {
 	cs := cString(name)
 	defer freeC(cs)
 	C.sucuri_image_set_asset(o, cs)
+}
+
+func SetImageTint(o Obj, hex string, opa int) {
+	if o == nil || hex == "" || opa <= 0 {
+		return
+	}
+	rgb, ok := parseHexColor(hex)
+	if !ok {
+		return
+	}
+	C.sucuri_obj_set_image_tint(o, C.uint(rgb), C.int(opa))
 }
 
 func SetIconText(o Obj, text string) {
@@ -1574,10 +1611,18 @@ func SetTheme(id string) {
 		C.ui_set_theme(C.UI_THEME_CATPPUCCIN_LATTE)
 	case "dracula":
 		C.ui_set_theme(C.UI_THEME_DRACULA)
+	case "github_light", "github-light":
+		C.ui_set_theme(C.UI_THEME_GITHUB_LIGHT)
 	case "gruvbox":
 		C.ui_set_theme(C.UI_THEME_GRUVBOX)
+	case "gruvbox_light", "gruvbox-light":
+		C.ui_set_theme(C.UI_THEME_GRUVBOX_LIGHT)
+	case "kanagawa":
+		C.ui_set_theme(C.UI_THEME_KANAGAWA)
 	case "nord":
 		C.ui_set_theme(C.UI_THEME_NORD)
+	case "one_dark", "one-dark":
+		C.ui_set_theme(C.UI_THEME_ONE_DARK)
 	case "rose_pine", "rose-pine":
 		C.ui_set_theme(C.UI_THEME_ROSE_PINE)
 	case "solarized_light", "solarized-light":

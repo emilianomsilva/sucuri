@@ -29,10 +29,11 @@ JSON→LVGL generator; Sucuri's build and runtime never invoke the generator.
   dropdowns, sliders and detail pages.
 - `overlays/dialogs.json`, `overlays/pane_appearance.json`,
   `overlays/context_menu.json` and `overlays/tooltip.json` — modal dialogs
-  (including properties permission grid/emoji picker), pane accent/tint/theme
-  overlay, runtime context menu panels, and the non-interactive hover tooltip
-  overlay. `close_overlay` buttons dispatch `on_close_overlay` so Go keeps
-  overlay state in sync.
+  (including properties permission grid/emoji picker), target-aware pane/tab
+  accent/tint/theme overlay (spaced swatch grid and Pane/Tab target buttons),
+  runtime context menu panels, and the non-interactive hover tooltip overlay.
+  `close_overlay` buttons dispatch `on_close_overlay` so Go keeps overlay
+  state in sync.
 - `styles/chrome.json` — Qt QSS-parity token-bound `style_classes`: borderless
   flat `icon_btn`/`app_bar_tab`/`ribbon_item`/sidebar/list/grid states, rounded
   `combo_box` (Lucide chevron indicator), themed slider/toggle/progress,
@@ -41,7 +42,7 @@ JSON→LVGL generator; Sucuri's build and runtime never invoke the generator.
   `r_lg=8`) and padding/margins use a standardized 2px scale
   (0/2/4/6/8/12/16/20).
 - `components/chrome.json` — statically expanded reusable components.
-- `themes/builtins.json` — 8 Sucuri palettes.
+- `themes/builtins.json` — 12 Sucuri palettes (8 refined originals plus One Dark, Kanagawa, GitHub Light and Gruvbox Light).
 - `i18n/messages.json` — `en_US` / `pt_BR` translations.
 - `fonts/DejaVuSans*.ttf` and `fonts/DejaVuSansMono.ttf` — embedded TTF sources
   (LICENSE-DejaVu.txt included) with glyph subsets covering all UI strings,
@@ -69,8 +70,10 @@ transfer conflict merge disable, folder-size placeholders, metadata poster
 visibility, settings state and hidden/system signals; per-pane view-mode
 containers are toggled through generated pane handles so split panes can show
 independent views. Pane accent/theme/tint overrides are stored per split pane
-and applied locally to the generated pane widgets; global theme/appearance
-remains the inherited default. Menu anchoring below the pressed button/row,
+and per tab (tab overrides inherit the pane/global default when unset) and
+applied locally to the generated pane widgets; global theme/appearance
+remains the inherited default. Right-click or long-press a tab for its theme
+actions. Menu anchoring below the pressed button/row,
 keyboard focus traversal, inline text editing, keyboard menu/file navigation,
 terminal PTY input/focus/resize, window icon, and dialog submissions are
 handled by Go calling generated handles/templates and the minimal generic C
@@ -81,7 +84,7 @@ border, child label text). No UI widgets are constructed in Go or C.
 
 The session layout JSON (`ui.close` / `ui.layout_changed`) persists split
 panes and ratios, per-pane appearance and tabs (path, view, sort, selection,
-filter, history, active tab), active pane, toolbar/ribbon mode and tab, panel
+filter, history, active tab, per-tab appearance), active pane, toolbar/ribbon mode and tab, panel
 visibility, sidebar/preview widths, sidebar sections and theme. Window geometry
 is written to `window.json`; settings (theme, shortcuts, hidden files, etc.)
 are saved to `settings.json` synchronously on close and on changes.

@@ -2,7 +2,7 @@
 # Install a Sucuri GitHub release for the current user (Linux x86_64).
 # Usage:
 #   curl -fsSL https://github.com/emilianomsilva/sucuri/releases/latest/download/install.sh | sh
-#   SUCURI_VERSION=v1.0.0 sh scripts/install-release.sh
+#   SUCURI_VERSION=v0.1.0 sh scripts/install-release.sh
 set -euo pipefail
 
 VERSION="${SUCURI_VERSION:-latest}"

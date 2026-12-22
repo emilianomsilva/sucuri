@@ -2,7 +2,7 @@
   "overlays": [
     {
       "id": "pane_appearance",
-      "title": "Pane Theme & Accent",
+      "title": "Theme & Accent",
       "modal": true,
       "scrim_color": "#000000",
       "scrim_opa": 0,
@@ -13,7 +13,7 @@
           "pane_appearance_card"
         ],
         "size": {
-          "width": 220,
+          "width": 236,
           "height": "content"
         },
         "layout": {
@@ -41,10 +41,96 @@
             }
           },
           {
+            "id": "pa_target_row",
+            "kind": "obj",
+            "size": {
+              "width": "100%",
+              "height": "content"
+            },
+            "layout": {
+              "type": "flex",
+              "flex": {
+                "flow": "row",
+                "cross_place": "center"
+              }
+            },
+            "styles": {
+              "main": {
+                "default": {
+                  "pad_column": 6
+                }
+              }
+            },
+            "children": [
+              {
+                "id": "pa_target_pane_btn",
+                "kind": "button",
+                "classes": [
+                  "appearance_target_btn"
+                ],
+                "size": {
+                  "width": "content",
+                  "height": 26
+                },
+                "layout": {
+                  "item": {
+                    "flex_grow": 1
+                  }
+                },
+                "events": {
+                  "clicked": "on_pane_theme_target_pane"
+                },
+                "input": {
+                  "focusable": true,
+                  "accessible_label": "Edit pane appearance"
+                },
+                "children": [
+                  {
+                    "kind": "label",
+                    "properties": {
+                      "text": "Pane"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "pa_target_tab_btn",
+                "kind": "button",
+                "classes": [
+                  "appearance_target_btn"
+                ],
+                "size": {
+                  "width": "content",
+                  "height": 26
+                },
+                "layout": {
+                  "item": {
+                    "flex_grow": 1
+                  }
+                },
+                "events": {
+                  "clicked": "on_pane_theme_target_tab"
+                },
+                "input": {
+                  "focusable": true,
+                  "accessible_label": "Edit active tab appearance"
+                },
+                "children": [
+                  {
+                    "kind": "label",
+                    "properties": {
+                      "text": "Tab"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
             "id": "pa_inherit_btn",
             "kind": "button",
             "classes": [
-              "chrome_btn"
+              "appearance_target_btn"
             ],
             "events": {
               "clicked": "on_pane_theme_inherit"
@@ -56,7 +142,11 @@
                   "text": "Inherit global theme"
                 }
               }
-            ]
+            ],
+            "size": {
+              "width": "100%",
+              "height": 26
+            }
           },
           {
             "id": "pa_swatch_grid",
@@ -90,7 +180,7 @@
               "main": {
                 "default": {
                   "pad_all": 0,
-                  "pad_row": 0,
+                  "pad_row": 6,
                   "pad_column": 0
                 }
               }
@@ -950,7 +1040,7 @@
               "height": 30
             },
             "properties": {
-              "options": "Inherit global theme\nCatppuccin Mocha\nCatppuccin Latte\nNord\nDracula\nTokyo Night\nGruvbox Dark\nSolarized Light\nRosé Pine",
+              "options": "Inherit global theme\nCatppuccin Mocha\nCatppuccin Latte\nNord\nDracula\nTokyo Night\nGruvbox Dark\nSolarized Light\nRosé Pine\nOne Dark\nKanagawa\nGitHub Light\nGruvbox Light",
               "selected": 0
             },
             "events": {
@@ -967,7 +1057,7 @@
             "kind": "button",
             "id": "pa_close_btn",
             "classes": [
-              "chrome_btn"
+              "appearance_target_btn"
             ],
             "events": {
               "clicked": "on_close_overlay"
@@ -982,7 +1072,11 @@
                   "text": "Close"
                 }
               }
-            ]
+            ],
+            "size": {
+              "width": "100%",
+              "height": 26
+            }
           }
         ],
         "styles": {

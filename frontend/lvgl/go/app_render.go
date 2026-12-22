@@ -600,25 +600,28 @@ func (a *App) requestThumbnailFor(e Entry) {
 func (a *App) fileRowFor(e Entry, selected bool) FileRowItem {
 	a.requestThumbnailFor(e)
 	icon, color, asset, typical := a.entryIconFields(e, 20)
+	tint, tintOpa := a.entryIconTint(e)
 	var thumb ImageDsc
 	if a.settingsBool("appearance", "showThumbnails", true) {
 		thumb = a.thumbnails[e.Path]
 	}
 	item := FileRowItem{
-		Name:      e.Name,
-		Icon:      icon,
-		IconColor: color,
-		TypeAsset: asset,
-		Typical:   typical,
-		Details:   a.detailsMode,
-		Kind:      entryKind(e),
-		Size:      a.entryDetail(e),
-		Modified:  a.formatEntryDate(e.Modified),
-		Selected:  selected,
-		Starred:   e.Starred,
-		Emoji:     e.Emoji,
-		Badges:    entryBadges(e),
-		Thumb:     thumb,
+		Name:        e.Name,
+		Icon:        icon,
+		IconColor:   color,
+		TypeAsset:   asset,
+		Typical:     typical,
+		IconTint:    tint,
+		IconTintOpa: tintOpa,
+		Details:     a.detailsMode,
+		Kind:        entryKind(e),
+		Size:        a.entryDetail(e),
+		Modified:    a.formatEntryDate(e.Modified),
+		Selected:    selected,
+		Starred:     e.Starred,
+		Emoji:       e.Emoji,
+		Badges:      entryBadges(e),
+		Thumb:       thumb,
 	}
 	return item
 }
@@ -715,21 +718,24 @@ func (a *App) renderPaneGridRows(ps *paneState, t *Tab) {
 		a.requestThumbnailFor(e)
 		detail := a.entryDetail(e)
 		icon, color, asset, typical := a.entryIconFields(e, 40)
+		tint, tintOpa := a.entryIconTint(e)
 		var thumb ImageDsc
 		if a.settingsBool("appearance", "showThumbnails", true) {
 			thumb = a.thumbnails[e.Path]
 		}
 		items = append(items, GridItem{
-			Name:      e.Name,
-			Icon:      icon,
-			IconColor: color,
-			TypeAsset: asset,
-			Typical:   typical,
-			Detail:    detail,
-			Selected:  t.Selected[e.Path],
-			Starred:   e.Starred,
-			Emoji:     e.Emoji,
-			Thumb:     thumb,
+			Name:        e.Name,
+			Icon:        icon,
+			IconColor:   color,
+			TypeAsset:   asset,
+			Typical:     typical,
+			IconTint:    tint,
+			IconTintOpa: tintOpa,
+			Detail:      detail,
+			Selected:    t.Selected[e.Path],
+			Starred:     e.Starred,
+			Emoji:       e.Emoji,
+			Thumb:       thumb,
 		})
 	}
 	ps.grid = RenderGridItems(parent, items)
@@ -774,6 +780,7 @@ func (a *App) renderPaneFileTree(ps *paneState, t *Tab) {
 		e := ref.Entry
 		arrow := ""
 		icon, color, asset, typical := a.entryIconFields(e, 18)
+		tint, tintOpa := a.entryIconTint(e)
 		if e.IsDir {
 			if a.fileTreeExpand[e.Path] {
 				arrow = "▾"
@@ -782,14 +789,16 @@ func (a *App) renderPaneFileTree(ps *paneState, t *Tab) {
 			}
 		}
 		items = append(items, TreeRowItem{
-			Label:     e.Name,
-			Icon:      icon,
-			IconColor: color,
-			TypeAsset: asset,
-			Typical:   typical,
-			Arrow:     arrow,
-			Detail:    a.entryDetail(e),
-			Selected:  t.Selected[e.Path],
+			Label:       e.Name,
+			Icon:        icon,
+			IconColor:   color,
+			TypeAsset:   asset,
+			Typical:     typical,
+			IconTint:    tint,
+			IconTintOpa: tintOpa,
+			Arrow:       arrow,
+			Detail:      a.entryDetail(e),
+			Selected:    t.Selected[e.Path],
 		})
 	}
 	ps.fileTree = RenderFileTreeRows(parent, items)
@@ -870,7 +879,8 @@ func (a *App) renderPaneColumns(ps *paneState, t *Tab) {
 				sel = true
 			}
 			icon, color, asset, typical := a.entryIconFields(e, 18)
-			items = append(items, ColumnEntryItem{Label: e.Name, Icon: icon, IconColor: color, TypeAsset: asset, Typical: typical, Selected: sel})
+			tint, tintOpa := a.entryIconTint(e)
+			items = append(items, ColumnEntryItem{Label: e.Name, Icon: icon, IconColor: color, TypeAsset: asset, Typical: typical, IconTint: tint, IconTintOpa: tintOpa, Selected: sel})
 		}
 		listParent := ps.columns.List(j)
 		rowSet := RenderColumnEntries(listParent, items)

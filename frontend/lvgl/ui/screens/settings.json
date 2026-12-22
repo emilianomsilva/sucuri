@@ -620,7 +620,7 @@
                                   "height": 28
                                 },
                                 "properties": {
-                                  "options": "Catppuccin Mocha\nCatppuccin Latte\nNord\nDracula\nTokyo Night\nGruvbox Dark\nSolarized Light\nRosé Pine",
+                                  "options": "Catppuccin Mocha\nCatppuccin Latte\nNord\nDracula\nTokyo Night\nGruvbox Dark\nSolarized Light\nRosé Pine\nOne Dark\nKanagawa\nGitHub Light\nGruvbox Light",
                                   "selected": 0
                                 },
                                 "events": {
@@ -1613,7 +1613,7 @@
                               "height": 28
                             },
                             "properties": {
-                              "options": "Follow app theme\nCatppuccin Mocha\nCatppuccin Latte\nNord\nDracula\nTokyo Night\nGruvbox Dark\nSolarized Light\nRosé Pine",
+                              "options": "Follow app theme\nCatppuccin Mocha\nCatppuccin Latte\nNord\nDracula\nTokyo Night\nGruvbox Dark\nSolarized Light\nRosé Pine\nOne Dark\nKanagawa\nGitHub Light\nGruvbox Light",
                               "selected": 0
                             },
                             "events": {

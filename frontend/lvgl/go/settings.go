@@ -43,11 +43,11 @@ var settingsDropdownDefs = map[string]struct {
 	Values  []string
 }{
 	"set_language":         {"", "language", []string{"en-US", "pt-BR"}},
-	"set_theme":            {"appearance", "themeId", []string{"catppuccin-mocha", "catppuccin-latte", "nord", "dracula", "tokyo-night", "gruvbox", "solarized-light", "rose-pine"}},
+	"set_theme":            {"appearance", "themeId", []string{"catppuccin-mocha", "catppuccin-latte", "nord", "dracula", "tokyo-night", "gruvbox", "solarized-light", "rose-pine", "one-dark", "kanagawa", "github-light", "gruvbox-light"}},
 	"set_density":          {"appearance", "density", []string{"compact", "comfortable", "spacious"}},
 	"set_app_icon":         {"appearance", "appIcon", []string{"auto", "light", "dark"}},
 	"set_icon_pack":        {"appearance", "iconPack", []string{"auto", "material", "mono", "neon", "candy", "ocean", "forest", "ember", "grape", "crimson", "dusk", "custom"}},
-	"set_terminal_theme":   {"appearance", "terminalTheme", []string{"auto", "catppuccin-mocha", "catppuccin-latte", "nord", "dracula", "tokyo-night", "gruvbox", "solarized-light", "rose-pine"}},
+	"set_terminal_theme":   {"appearance", "terminalTheme", []string{"auto", "catppuccin-mocha", "catppuccin-latte", "nord", "dracula", "tokyo-night", "gruvbox", "solarized-light", "rose-pine", "one-dark", "kanagawa", "github-light", "gruvbox-light"}},
 	"set_sidebar_pos":      {"layout", "sidebarPosition", []string{"left", "right"}},
 	"set_default_view":     {"layout", "defaultViewMode", []string{"list", "details", "grid", "columns", "tree"}},
 	"set_toolbar_mode":     {"layout", "toolbarMode", []string{"ribbon", "minimal"}},
@@ -363,16 +363,11 @@ func (a *App) handleSettingsDropdown(name string, target Obj) {
 	case "set_app_icon":
 		a.updateAppIcon()
 	case "set_icon_pack":
-		if val == "auto" {
-			a.setSettingsChoice("appearance", "typicalFileIcons", true)
-			if cb := a.settingsView.Obj("set_typical_icons"); cb != nil {
-				SetChecked(cb, true)
-			}
-		} else if val != "material" {
-			a.setSettingsChoice("appearance", "typicalFileIcons", false)
-			if cb := a.settingsView.Obj("set_typical_icons"); cb != nil {
-				SetChecked(cb, false)
-			}
+		// Icon packs keep the cohesive 3D icon set; the separate typical-icons
+		// switch can still turn file icons into monochrome Lucide glyphs.
+		a.setSettingsChoice("appearance", "typicalFileIcons", true)
+		if cb := a.settingsView.Obj("set_typical_icons"); cb != nil {
+			SetChecked(cb, true)
 		}
 		a.renderRows()
 	case "set_toolbar_mode":
@@ -602,6 +597,11 @@ func (a *App) resetSettingsDefaults() {
 	for _, p := range a.panes {
 		if p != nil {
 			p.Appearance = PaneAppearance{Mode: "inherit"}
+			for _, t := range p.Tabs {
+				if t != nil {
+					t.Appearance = PaneAppearance{Mode: "inherit"}
+				}
+			}
 		}
 	}
 	a.defaultPaneAppearance = PaneAppearance{Mode: "inherit", Accent: "#3b82f6", Tint: 8}
@@ -609,6 +609,7 @@ func (a *App) resetSettingsDefaults() {
 	a.paneTint = 8
 	a.paneMode = "inherit"
 	a.paneThemeID = ""
+	a.uiThemeKey = "catppuccin_mocha"
 	SetTheme("catppuccin_mocha")
 	SetSubjectBool("show_hidden", false)
 	SetSubjectBool("show_system", false)

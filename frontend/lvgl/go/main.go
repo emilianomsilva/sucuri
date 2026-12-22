@@ -25,7 +25,7 @@ func main() {
 			bridgePath = args[i+1]
 			i++
 		case a == "--version":
-			fmt.Println("sucuri 1.0.0 (Go + C/LVGL 9.6.1)")
+			fmt.Println("sucuri 0.1.0 (Go + C/LVGL 9.6.1)")
 			return
 		case a == "-h" || a == "--help":
 			fmt.Println("Usage: sucuri [--bridge PATH] [--select PATH] [PATH]")

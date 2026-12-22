@@ -448,13 +448,14 @@ func (a *App) parseLayoutNode(v any) *PaneLayout {
 			id = a.nextTabID()
 		}
 		tab := &Tab{
-			ID:        id,
-			Path:      asString(tm["path"], ""),
-			ViewMode:  asString(tm["view_mode"], "list"),
-			SortBy:    asString(tm["sort_by"], "name"),
-			SortOrder: asString(tm["sort_order"], "asc"),
-			Selected:  map[string]bool{},
-			Filter:    asString(tm["filter"], ""),
+			ID:         id,
+			Path:       asString(tm["path"], ""),
+			ViewMode:   asString(tm["view_mode"], "list"),
+			SortBy:     asString(tm["sort_by"], "name"),
+			SortOrder:  asString(tm["sort_order"], "asc"),
+			Selected:   map[string]bool{},
+			Filter:     asString(tm["filter"], ""),
+			Appearance: parsePaneAppearance(tm["appearance"]),
 		}
 		if tab.ViewMode == "" {
 			tab.ViewMode = "list"

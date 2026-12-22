@@ -12,11 +12,13 @@ Updated: 2026-12-22
 | Shortcuts | 58 catalog shortcuts listed/recordable/clearable in Settings; conflict markers and profile/custom precedence implemented |
 | Hover tooltips | Every button has hover info via accessible label or translated visible label; non-interactive tooltip overlay raised above dialogs |
 | Selection | Ctrl+click toggles selection without clearing others across list, grid, tree and columns views; folders don't open on Ctrl+click |
+| Theming | 12 coherent palettes (8 refined originals + One Dark, Kanagawa, GitHub Light, Gruvbox Light); per-pane and per-tab accent/tint/theme overrides persisted in layout state; target-aware color picker with spaced swatch grid and tab context menu actions |
+| Icons | Cohesive 3D-style file-type icons plus 3D variants for all named icon packs and monochrome/custom tint base; color-picker palette glyph redrawn with thinner strokes |
 | Naming | Product, binary, launcher, desktop entry, icons and docs use **Sucuri** only; no legacy suffixed naming remains |
 | Linux install | `scripts/install.sh` installs to `~/.local/lib/sucuri`, one `~/.local/bin/sucuri` launcher, `sucuri.desktop` and icons |
 | Windows portability | Backend cross-compiles for Windows; platform pty helper, Windows state dirs, Win32 drives/statfs, explorer/clipboard integration, `.exe` bridge lookup, Win32 headless tick, CMake SDL2 fallback and MSYS2 workflow added |
-| Releases | `.github/workflows/release.yml` is green on Linux and Windows; publishes stable `v*` releases and a rolling `nightly` prerelease with installers/checksums and both archives |
-| Tests | Linux `ctest` 4/4 passed (`backend_protocol`, `bridge_protocol`, `backend_go_unit`, `sucuri_go`); Go vet clean; Shapeshifter generator tests unaffected |
+| Releases | `.github/workflows/release.yml` is green on Linux and Windows; publishes stable `v*` releases and a rolling `nightly` prerelease with installers/checksums and both archives; version baseline is `0.1.0` (`v0.1.0` tag) |
+| Tests | Linux `ctest` 4/4 passed (`backend_protocol`, `bridge_protocol`, `backend_go_unit`, `sucuri_go`); Go vet clean; Shapeshifter regeneration check passes |
 | JSON UI sync | `UI_CODEGEN=... tools/regen_ui.sh --check` passes |
 
 ## Known follow-ups

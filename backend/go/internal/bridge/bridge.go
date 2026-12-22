@@ -310,7 +310,7 @@ func (s *Server) Dispatch(method string, params map[string]any) (result map[stri
 		return map[string]any{
 			"protocol_version": ProtocolVersion,
 			"bridge":           "in-process",
-			"bridge_version":   "1.0.0",
+			"bridge_version":   "0.1.0",
 			"capabilities": map[string]any{
 				"methods": bridgeMethods(),
 				"events":  bridgeEvents(),
@@ -414,7 +414,7 @@ func (s *Server) handleHello(req protocol.Request) {
 	s.respond(req.ID, map[string]any{
 		"protocol_version": ProtocolVersion,
 		"bridge":           "sucuri-bridge",
-		"bridge_version":   "1.0.0",
+		"bridge_version":   "0.1.0",
 		"capabilities": map[string]any{
 			"methods": bridgeMethods(),
 			"events":  bridgeEvents(),

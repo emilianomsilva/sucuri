@@ -716,6 +716,13 @@ func (a *App) handleUIEvent(ev uiEvent) {
 			a.closeTabAtPane(hit.PaneID, hit.Index)
 		}
 		return
+	case "on_tab_long":
+		if hit, ok := a.tabHits[targetKey]; ok {
+			a.focusPane(hit.PaneID)
+			a.selectTabIndex(hit.Index)
+			a.openTabContextMenu(hit.PaneID, hit.Index, a.tabRootObj(hit.PaneID, hit.Index))
+		}
+		return
 	case "on_breadcrumb_click":
 		if hit, ok := a.crumbHits[targetKey]; ok {
 			a.focusPane(hit.PaneID)
@@ -935,19 +942,28 @@ func (a *App) handleUIEvent(ev uiEvent) {
 		a.openViewMenu(ev.Target)
 	case "on_open_pane_theme":
 		a.openPaneAppearance(ev.Target)
+	case "on_open_tab_theme":
+		a.openTabAppearance(ev.Target)
+	case "on_pane_theme_target_pane":
+		if a.overlayID == "pane_appearance" && a.overlay != nil {
+			a.appearanceTarget = "pane"
+			a.refreshAppearanceOverlay()
+		}
+	case "on_pane_theme_target_tab":
+		if a.overlayID == "pane_appearance" && a.overlay != nil {
+			a.appearanceTarget = "tab"
+			a.refreshAppearanceOverlay()
+		}
 	case "on_pane_swatch_click":
 		if hex, ok := a.swatchHits[targetKey]; ok {
-			pane := a.activePane()
-			ap := a.effectivePaneAppearance(pane)
+			ap := a.effectiveTargetAppearance()
 			ap.Mode = "accent"
 			ap.Accent = strings.ToLower(hex)
 			if ap.Tint <= 0 {
 				ap.Tint = 8
 			}
 			ap.ThemeID = ""
-			if pane != nil {
-				pane.Appearance = a.normalizePaneAppearance(ap)
-			}
+			a.setTargetAppearance(ap)
 			a.syncActivePaneAppearanceFields()
 			a.applyPaneAppearance()
 			a.notifyLayout()
@@ -956,8 +972,7 @@ func (a *App) handleUIEvent(ev uiEvent) {
 	case "on_pane_tint_changed":
 		if a.overlayID == "pane_appearance" && a.overlay != nil {
 			v := GetSliderValue(a.overlay.Obj("pa_tint_slider"))
-			pane := a.activePane()
-			ap := a.effectivePaneAppearance(pane)
+			ap := a.effectiveTargetAppearance()
 			ap.Mode = "accent"
 			if !isHexColor(ap.Accent) {
 				if isHexColor(a.paneAccent) {
@@ -968,18 +983,14 @@ func (a *App) handleUIEvent(ev uiEvent) {
 			}
 			ap.Tint = v
 			ap.ThemeID = ""
-			if pane != nil {
-				pane.Appearance = a.normalizePaneAppearance(ap)
-			}
+			a.setTargetAppearance(ap)
 			a.syncActivePaneAppearanceFields()
 			SetLabelText(a.overlay.Obj("pa_tint_value"), fmt.Sprintf("%d%%", v))
 			a.applyPaneAppearance()
 			a.notifyLayout()
 		}
 	case "on_pane_theme_inherit":
-		if pane := a.activePane(); pane != nil {
-			pane.Appearance = PaneAppearance{Mode: "inherit"}
-		}
+		a.setTargetAppearance(PaneAppearance{Mode: "inherit"})
 		a.syncActivePaneAppearanceFields()
 		a.applyPaneAppearance()
 		a.notifyLayout()
@@ -987,14 +998,17 @@ func (a *App) handleUIEvent(ev uiEvent) {
 	case "on_pane_theme_changed":
 		if a.overlayID == "pane_appearance" && a.overlay != nil {
 			idx := GetDropdownSelected(a.overlay.Obj("pa_theme_combo"))
-			if idx > 0 && idx-1 < len(themeOrder) {
-				if pane := a.activePane(); pane != nil {
-					pane.Appearance = a.normalizePaneAppearance(PaneAppearance{Mode: "theme", ThemeID: themeOrder[idx-1]})
-				}
-				a.syncActivePaneAppearanceFields()
-				a.applyPaneAppearance()
-				a.notifyLayout()
+			switch {
+			case idx <= 0:
+				a.setTargetAppearance(PaneAppearance{Mode: "inherit"})
+			case idx-1 < len(themeOrder):
+				a.setTargetAppearance(PaneAppearance{Mode: "theme", ThemeID: themeOrder[idx-1]})
+			default:
+				return
 			}
+			a.syncActivePaneAppearanceFields()
+			a.applyPaneAppearance()
+			a.notifyLayout()
 		}
 	case "on_view_list":
 		a.setViewMode("list")
@@ -1738,6 +1752,16 @@ func (a *App) handleMouseButtonMods(button, down, x, y, mods int) {
 					return
 				}
 			}
+			if a.overlayID == "pane_appearance" && a.overlay != nil {
+				if combo := a.overlay.Obj("pa_theme_combo"); combo != nil && IsDropdownOpen(combo) {
+					if list := DropdownList(combo); list != nil {
+						lx, ly, lw, lh := ObjCoords(list)
+						if x >= lx && x < lx+lw && y >= ly && y < ly+lh {
+							return
+						}
+					}
+				}
+			}
 			if time.Since(a.overlayOpenedAt) < 250*time.Millisecond {
 				return
 			}
@@ -2041,6 +2065,7 @@ func (a *App) handleRightClick(x, y int) {
 		if hit, ok := a.tabHits[key]; ok {
 			a.focusPane(hit.PaneID)
 			a.selectTabIndex(hit.Index)
+			a.openTabContextMenu(hit.PaneID, hit.Index, a.tabRootObj(hit.PaneID, hit.Index))
 			return
 		}
 		if hit, ok := a.crumbHits[key]; ok {
@@ -2125,6 +2150,7 @@ var paneSwatchColors = []string{
 var themeOrder = []string{
 	"catppuccin_mocha", "catppuccin_latte", "nord", "dracula",
 	"tokyo_night", "gruvbox", "solarized_light", "rose_pine",
+	"one_dark", "kanagawa", "github_light", "gruvbox_light",
 }
 
 func parseHexRGB(hex string) (int, int, int, bool) {
@@ -2163,13 +2189,12 @@ func blendHex(base, tint string, ratio float64) string {
 	return fmt.Sprintf("#%02x%02x%02x", mix(br, tr), mix(bg, tg), mix(bb, tb))
 }
 
-func (a *App) paneAppearanceColorsFor(pane *Pane) (base, surface, border, accent string, borderWidth int) {
+func (a *App) appearanceColorsFor(eff PaneAppearance) (base, surface, border, accent string, borderWidth int) {
 	pal := a.globalPalette()
 	base = pal.BgBase
 	surface = pal.BgSurface
 	border = pal.BorderSubtle
 	accent = pal.Accent
-	eff := a.effectivePaneAppearance(pane)
 	switch eff.Mode {
 	case "accent":
 		acc := eff.Accent
@@ -2200,11 +2225,20 @@ func (a *App) paneAppearanceColorsFor(pane *Pane) (base, surface, border, accent
 	return
 }
 
+func (a *App) paneAppearanceColorsFor(pane *Pane) (base, surface, border, accent string, borderWidth int) {
+	return a.appearanceColorsFor(a.effectiveActiveAppearance(pane))
+}
+
+func (a *App) tabAppearanceColorsFor(pane *Pane, tab *Tab) (base, surface, border, accent string, borderWidth int) {
+	return a.appearanceColorsFor(a.effectiveTabAppearance(pane, tab))
+}
+
 func (a *App) paneAppearanceColors() (base, surface, border, accent string, borderWidth int) {
 	return a.paneAppearanceColorsFor(a.activePane())
 }
 
 func (a *App) applyPaneAppearance() {
+	a.applyUIThemeForActiveAppearance()
 	base, surface, border, accent, borderWidth := a.paneAppearanceColors()
 	// Keep inherited/global subjects in sync with the active pane for tests and
 	// for any template widget created later; every existing pane then gets its
@@ -2239,7 +2273,7 @@ func (a *App) applyPaneAppearance() {
 			SetBorderColor(status, pborder)
 		}
 		if cb := ps.leaf.Obj("pane_color_btn"); cb != nil {
-			eff := a.effectivePaneAppearance(ps.pane)
+			eff := a.effectiveActiveAppearance(ps.pane)
 			if eff.Mode == "accent" {
 				SetIconColor(cb, paccent)
 			} else {
@@ -2256,6 +2290,18 @@ func (a *App) applyPaneAppearance() {
 }
 
 func (a *App) openPaneAppearance(anchor Obj) {
+	a.openAppearanceOverlay(anchor, "pane")
+}
+
+func (a *App) openTabAppearance(anchor Obj) {
+	a.openAppearanceOverlay(anchor, "tab")
+}
+
+func (a *App) openAppearanceOverlay(anchor Obj, target string) {
+	if target != "tab" {
+		target = "pane"
+	}
+	a.appearanceTarget = target
 	a.syncActivePaneAppearanceFields()
 	o := a.openOverlay("pane_appearance")
 	if o == nil {
@@ -2267,13 +2313,79 @@ func (a *App) openPaneAppearance(anchor Obj) {
 			a.swatchHits[objKey(obj)] = hexv
 		}
 	}
-	SetSliderValue(o.Obj("pa_tint_slider"), a.paneTint)
-	SetLabelText(o.Obj("pa_tint_value"), fmt.Sprintf("%d%%", a.paneTint))
+	a.refreshAppearanceOverlay()
+	if card := o.Obj("pane_appearance_card"); card != nil {
+		if anchor == nil {
+			if target == "tab" {
+				anchor = a.w("pane_color_btn")
+			} else {
+				anchor = a.w("pane_color_btn")
+			}
+		}
+		a.positionMenuPanel(card, anchor, 180, 120)
+	}
+	a.syncInputFocus()
+}
+
+func (a *App) refreshAppearanceOverlay() {
+	if a.overlayID != "pane_appearance" || a.overlay == nil {
+		return
+	}
+	o := a.overlay
+	tabTarget := a.appearanceTargetIsTab()
+	if lbl := o.Obj("pa_title"); lbl != nil {
+		if tabTarget {
+			SetLabelText(lbl, "Tab Theme & Accent")
+		} else {
+			SetLabelText(lbl, "Pane Theme & Accent")
+		}
+	}
+	if btn := o.Obj("pa_inherit_btn"); btn != nil {
+		if tabTarget {
+			SetChildLabelText(btn, "Use pane theme")
+		} else {
+			SetChildLabelText(btn, "Inherit global theme")
+		}
+	}
+	SetChecked(o.Obj("pa_target_pane_btn"), !tabTarget)
+	SetChecked(o.Obj("pa_target_tab_btn"), tabTarget)
+	eff := a.effectiveTargetAppearance()
+	tint := eff.Tint
+	if tint <= 0 {
+		tint = 8
+	}
+	if tint > 20 {
+		tint = 20
+	}
+	SetSliderValue(o.Obj("pa_tint_slider"), tint)
+	SetLabelText(o.Obj("pa_tint_value"), fmt.Sprintf("%d%%", tint))
 	if combo := o.Obj("pa_theme_combo"); combo != nil {
+		options := make([]string, 0, len(themeOrder)+1)
+		if tabTarget {
+			options = append(options, "Use pane theme")
+		} else {
+			options = append(options, "Inherit global theme")
+		}
+		for _, tid := range themeOrder {
+			name := tid
+			if pal, ok := themePalettes[tid]; ok && pal.Name != "" {
+				name = pal.Name
+			}
+			options = append(options, name)
+		}
+		SetDropdownOptions(combo, options)
+		stored := a.targetStoredAppearance()
 		idx := 0
-		if a.paneMode == "theme" {
+		if strings.EqualFold(strings.TrimSpace(stored.Mode), "theme") {
 			for i, tid := range themeOrder {
-				if tid == a.paneThemeID {
+				if tid == stored.ThemeID {
+					idx = i + 1
+					break
+				}
+			}
+		} else if !tabTarget && strings.EqualFold(strings.TrimSpace(eff.Mode), "theme") {
+			for i, tid := range themeOrder {
+				if tid == eff.ThemeID {
 					idx = i + 1
 					break
 				}
@@ -2281,13 +2393,44 @@ func (a *App) openPaneAppearance(anchor Obj) {
 		}
 		SetDropdownSelected(combo, idx)
 	}
-	if card := o.Obj("pane_appearance_card"); card != nil {
-		if anchor == nil {
-			anchor = a.w("pane_color_btn")
-		}
-		a.positionMenuPanel(card, anchor, 180, 120)
+}
+
+func (a *App) tabRootObj(paneID string, idx int) Obj {
+	ps := a.paneUI[paneID]
+	if ps == nil || ps.tabs == nil || idx < 0 || idx >= ps.tabs.Len() {
+		return nil
 	}
-	a.syncInputFocus()
+	return ps.tabs.Root(idx)
+}
+
+func (a *App) openTabContextMenu(paneID string, idx int, anchor Obj) {
+	pane := a.findPane(paneID)
+	if pane == nil || idx < 0 || idx >= len(pane.Tabs) || pane.Tabs[idx] == nil {
+		return
+	}
+	tab := pane.Tabs[idx]
+	items := []ActionRowItem{{Label: "Tab theme & accent…", Icon: "palette"}}
+	actions := []func(){
+		func() {
+			a.activePaneID = paneID
+			a.selectTabIndex(idx)
+			a.openTabAppearance(a.tabRootObj(paneID, idx))
+		},
+	}
+	if _, explicit := a.explicitAppearance(tab.Appearance); explicit {
+		items = append(items, ActionRowItem{Label: "Use pane theme", Icon: "layers"})
+		actions = append(actions, func() {
+			tab.Appearance = PaneAppearance{Mode: "inherit"}
+			a.activePaneID = paneID
+			a.selectTabIndex(idx)
+			a.syncActivePaneAppearanceFields()
+			a.applyPaneAppearance()
+			a.notifyLayout()
+		})
+	}
+	items = append(items, ActionRowItem{Label: "Duplicate tab", Icon: "copy"})
+	actions = append(actions, func() { a.duplicateTab(paneID, idx) })
+	a.openMenuBelow(anchor, items, actions)
 }
 
 func (a *App) openToolbarModeMenu(anchor Obj) {
@@ -2349,7 +2492,6 @@ func (a *App) applyThemeID(id string) {
 	if pal, ok := themePalettes[a.themeID]; ok {
 		a.setSettingsChoice("appearance", "colorScheme", pal.Scheme)
 	}
-	SetTheme(a.themeID)
 	a.syncActivePaneAppearanceFields()
 	a.applyPaneAppearance()
 	a.applyTerminalTheme()

@@ -128,11 +128,37 @@ func fileTypeForName(name string) string {
 	return "generic"
 }
 
-func typeAssetForEntry(e Entry, px int) string {
-	if e.IsDir {
-		return fmt.Sprintf("ft_folder_%d", px)
+var named3DIconPacks = map[string]bool{
+	"neon": true, "candy": true, "ocean": true, "forest": true,
+	"ember": true, "grape": true, "crimson": true, "dusk": true, "mono": true,
+}
+
+func assetPackFor(pack string) string {
+	switch pack {
+	case "", "auto", "material":
+		return ""
+	case "custom":
+		return "mono"
 	}
-	return fmt.Sprintf("ft_%s_%d", fileTypeForName(e.Name), px)
+	if named3DIconPacks[pack] {
+		return pack
+	}
+	return ""
+}
+
+func typeAssetForEntryPack(e Entry, px int, pack string) string {
+	name := fileTypeForName(e.Name)
+	if e.IsDir {
+		name = "folder"
+	}
+	if p := assetPackFor(pack); p != "" {
+		return fmt.Sprintf("ft_%s_%s_%d", p, name, px)
+	}
+	return fmt.Sprintf("ft_%s_%d", name, px)
+}
+
+func typeAssetForEntry(e Entry, px int) string {
+	return typeAssetForEntryPack(e, px, "auto")
 }
 
 func formatTypeLabel(e Entry) string {
@@ -308,25 +334,34 @@ func isHexColor(v string) bool {
 
 func (a *App) entryIconFields(e Entry, px int) (icon, color, asset string, typical bool) {
 	icon = iconForEntry(e)
-	kind := kindForEntry(e)
 	pack := a.iconPack()
 	color = a.iconColorForEntry(e)
-	useImage := false
-	if e.IsDir {
-		// Qt keeps the filled folder glyph for auto/material icon packs; custom
-		// pack colors fall back to the monochrome Lucide glyph so color applies.
-		if pack == "auto" || pack == "material" || pack == "" {
-			useImage = true
-		}
-	} else {
-		useImage = a.typicalFileIcons()
-	}
+	// All icon packs render the cohesive 3D asset set. The typical-file-icons
+	// switch only controls files; folders always keep their 3D icon.
+	useImage := e.IsDir || a.typicalFileIcons()
 	if useImage {
-		asset = typeAssetForEntry(e, px)
+		asset = typeAssetForEntryPack(e, px, pack)
 		typical = true
 	}
-	_ = kind
 	return icon, color, asset, typical
+}
+
+func (a *App) entryIconTint(e Entry) (string, int) {
+	if a.iconPack() != "custom" {
+		return "", 0
+	}
+	if !e.IsDir && !a.typicalFileIcons() {
+		return "", 0
+	}
+	kind := kindForEntry(e)
+	hex := a.iconColors()[kind]
+	if hex == "" || !isHexColor(hex) {
+		hex = a.iconColorForEntry(e)
+	}
+	if !isHexColor(hex) {
+		return "", 0
+	}
+	return strings.ToLower(hex), 150
 }
 
 func formatSizeUnit(bytes uint64, unit string) string {
