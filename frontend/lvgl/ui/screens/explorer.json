@@ -4249,7 +4249,8 @@
                         "clicked": "on_toggle_places"
                       },
                       "input": {
-                        "focusable": true
+                        "focusable": true,
+                        "accessible_label": "Toggle Places section"
                       },
                       "children": [
                         {
@@ -4337,7 +4338,8 @@
                         "clicked": "on_toggle_bookmarks"
                       },
                       "input": {
-                        "focusable": true
+                        "focusable": true,
+                        "accessible_label": "Toggle Bookmarks section"
                       },
                       "children": [
                         {
@@ -4425,7 +4427,8 @@
                         "clicked": "on_toggle_drives"
                       },
                       "input": {
-                        "focusable": true
+                        "focusable": true,
+                        "accessible_label": "Toggle Drives section"
                       },
                       "children": [
                         {
@@ -4973,7 +4976,8 @@
                                 "clicked": "on_pdf_prev"
                               },
                               "input": {
-                                "focusable": true
+                                "focusable": true,
+                                "accessible_label": "Previous PDF page"
                               },
                               "children": [
                                 {
@@ -5007,7 +5011,8 @@
                                 "clicked": "on_pdf_next"
                               },
                               "input": {
-                                "focusable": true
+                                "focusable": true,
+                                "accessible_label": "Next PDF page"
                               },
                               "children": [
                                 {

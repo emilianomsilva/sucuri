@@ -69,6 +69,12 @@ int sucuri_textarea_cursor_pos(void *obj);
 void sucuri_textarea_set_cursor_pos(void *obj, int pos);
 void sucuri_textarea_set_visual_selection(void *obj, int start, int end);
 int sucuri_obj_get_scroll_y(void *obj);
+const char *sucuri_obj_name(void *obj);
+int sucuri_obj_is_button(void *obj);
+const char *sucuri_obj_label_text(void *obj);
+const char *sucuri_translate_text(const char *text);
+void sucuri_obj_set_clickable(void *obj, int enabled);
+void sucuri_obj_set_scrollable(void *obj, int enabled);
 
 #ifdef __cplusplus
 }

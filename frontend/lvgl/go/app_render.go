@@ -102,21 +102,10 @@ func (a *App) clearPaneHits(paneID string) {
 			delete(a.columnHits, k)
 		}
 	}
-	for k, v := range a.tabHits {
-		if v.PaneID == paneID {
-			delete(a.tabHits, k)
-		}
-	}
-	for k, v := range a.tabCloseHits {
-		if v.PaneID == paneID {
-			delete(a.tabCloseHits, k)
-		}
-	}
-	for k, v := range a.crumbHits {
-		if v.PaneID == paneID {
-			delete(a.crumbHits, k)
-		}
-	}
+	/* tabHits/tabCloseHits/crumbHits are owned by renderPaneTabs and
+	 * renderPaneBreadcrumbs: clearing them here (from renderPaneRows) used to
+	 * wipe the hit maps right after the tabs/breadcrumbs were rendered, making
+	 * tab switch/close and breadcrumb clicks dead. */
 }
 
 func (a *App) syncActiveWidgets() {
@@ -345,6 +334,16 @@ func (a *App) closePane(paneID string) {
 	leaf := a.findPaneNode(a.layout, paneID)
 	if leaf == nil {
 		return
+	}
+	if leaf.Pane != nil {
+		if a.closedTabIDs == nil {
+			a.closedTabIDs = make(map[string]bool)
+		}
+		for _, t := range leaf.Pane.Tabs {
+			if t != nil && t.ID != "" {
+				a.closedTabIDs[t.ID] = true
+			}
+		}
 	}
 	a.layout = a.removePaneNode(a.layout, leaf)
 	a.rebuildPaneOrder()

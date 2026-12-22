@@ -1213,7 +1213,8 @@
                                   "clicked": "on_pick_kind_color"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Folder icon color"
                                 },
                                 "children": [
                                   {
@@ -1234,7 +1235,8 @@
                                   "clicked": "on_pick_kind_color"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Image icon color"
                                 },
                                 "children": [
                                   {
@@ -1255,7 +1257,8 @@
                                   "clicked": "on_pick_kind_color"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Video icon color"
                                 },
                                 "children": [
                                   {
@@ -1276,7 +1279,8 @@
                                   "clicked": "on_pick_kind_color"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Audio icon color"
                                 },
                                 "children": [
                                   {
@@ -1297,7 +1301,8 @@
                                   "clicked": "on_pick_kind_color"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Code icon color"
                                 },
                                 "children": [
                                   {
@@ -1318,7 +1323,8 @@
                                   "clicked": "on_pick_kind_color"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Text icon color"
                                 },
                                 "children": [
                                   {
@@ -1339,7 +1345,8 @@
                                   "clicked": "on_pick_kind_color"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Archive icon color"
                                 },
                                 "children": [
                                   {
@@ -1360,7 +1367,8 @@
                                   "clicked": "on_pick_kind_color"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Pdf icon color"
                                 },
                                 "children": [
                                   {
@@ -1381,7 +1389,8 @@
                                   "clicked": "on_pick_kind_color"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Doc icon color"
                                 },
                                 "children": [
                                   {
@@ -1402,7 +1411,8 @@
                                   "clicked": "on_pick_kind_color"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Sheet icon color"
                                 },
                                 "children": [
                                   {
@@ -1423,7 +1433,8 @@
                                   "clicked": "on_pick_kind_color"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Exec icon color"
                                 },
                                 "children": [
                                   {
@@ -1444,7 +1455,8 @@
                                   "clicked": "on_pick_kind_color"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "File icon color"
                                 },
                                 "children": [
                                   {
@@ -5287,7 +5299,8 @@
                                   "clicked": "on_shortcut_record"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: Go Up"
                                 },
                                 "children": [
                                   {
@@ -5312,7 +5325,8 @@
                                   "clicked": "on_shortcut_clear"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: Go Up"
                                 },
                                 "flags": [
                                   "hidden"
@@ -5403,7 +5417,8 @@
                                   "clicked": "on_shortcut_record"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: Back"
                                 },
                                 "children": [
                                   {
@@ -5428,7 +5443,8 @@
                                   "clicked": "on_shortcut_clear"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: Back"
                                 },
                                 "flags": [
                                   "hidden"
@@ -5519,7 +5535,8 @@
                                   "clicked": "on_shortcut_record"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: Forward"
                                 },
                                 "children": [
                                   {
@@ -5544,7 +5561,8 @@
                                   "clicked": "on_shortcut_clear"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: Forward"
                                 },
                                 "flags": [
                                   "hidden"
@@ -5635,7 +5653,8 @@
                                   "clicked": "on_shortcut_record"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: Go Home"
                                 },
                                 "children": [
                                   {
@@ -5660,7 +5679,8 @@
                                   "clicked": "on_shortcut_clear"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: Go Home"
                                 },
                                 "flags": [
                                   "hidden"
@@ -5751,7 +5771,8 @@
                                   "clicked": "on_shortcut_record"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: Focus Address Bar"
                                 },
                                 "children": [
                                   {
@@ -5776,7 +5797,8 @@
                                   "clicked": "on_shortcut_clear"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: Focus Address Bar"
                                 },
                                 "flags": [
                                   "hidden"
@@ -5867,7 +5889,8 @@
                                   "clicked": "on_shortcut_record"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: Bookmark Current Folder"
                                 },
                                 "children": [
                                   {
@@ -5892,7 +5915,126 @@
                                   "clicked": "on_shortcut_clear"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: Bookmark Current Folder"
+                                },
+                                "flags": [
+                                  "hidden"
+                                ],
+                                "children": [
+                                  {
+                                    "kind": "label",
+                                    "properties": {
+                                      "text": "×"
+                                    }
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "obj",
+                            "classes": [
+                              "shortcut_row"
+                            ],
+                            "size": {
+                              "width": "100%",
+                              "height": "content"
+                            },
+                            "layout": {
+                              "type": "flex",
+                              "flex": {
+                                "flow": "row",
+                                "cross_place": "center"
+                              }
+                            },
+                            "children": [
+                              {
+                                "kind": "obj",
+                                "classes": [
+                                  "filter_icon",
+                                  "txt_primary"
+                                ],
+                                "size": {
+                                  "width": 14,
+                                  "height": 14
+                                },
+                                "layout": {
+                                  "type": "flex",
+                                  "flex": {
+                                    "flow": "row",
+                                    "main_place": "center",
+                                    "cross_place": "center"
+                                  }
+                                },
+                                "icon": "search",
+                                "icon_size": 14
+                              },
+                              {
+                                "kind": "label",
+                                "classes": [
+                                  "txt_primary"
+                                ],
+                                "layout": {
+                                  "item": {
+                                    "flex_grow": 1
+                                  }
+                                },
+                                "properties": {
+                                  "text": "Filter Files"
+                                }
+                              },
+                              {
+                                "kind": "label",
+                                "id": "sc_nav_filter_conflict",
+                                "classes": [
+                                  "shortcut_conflict"
+                                ],
+                                "properties": {
+                                  "text": "!"
+                                },
+                                "flags": [
+                                  "hidden"
+                                ]
+                              },
+                              {
+                                "kind": "button",
+                                "id": "sc_nav_filter_btn",
+                                "classes": [
+                                  "settings_shortcut_key"
+                                ],
+                                "events": {
+                                  "clicked": "on_shortcut_record"
+                                },
+                                "input": {
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: Filter Files"
+                                },
+                                "children": [
+                                  {
+                                    "kind": "label",
+                                    "properties": {
+                                      "text": "/"
+                                    }
+                                  }
+                                ]
+                              },
+                              {
+                                "kind": "button",
+                                "id": "sc_nav_filter_clear",
+                                "classes": [
+                                  "flat_btn"
+                                ],
+                                "size": {
+                                  "width": 22,
+                                  "height": 22
+                                },
+                                "events": {
+                                  "clicked": "on_shortcut_clear"
+                                },
+                                "input": {
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: Filter Files"
                                 },
                                 "flags": [
                                   "hidden"
@@ -5983,7 +6125,8 @@
                                   "clicked": "on_shortcut_record"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: New Tab"
                                 },
                                 "children": [
                                   {
@@ -6008,7 +6151,8 @@
                                   "clicked": "on_shortcut_clear"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: New Tab"
                                 },
                                 "flags": [
                                   "hidden"
@@ -6099,7 +6243,8 @@
                                   "clicked": "on_shortcut_record"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: Close Tab"
                                 },
                                 "children": [
                                   {
@@ -6124,7 +6269,8 @@
                                   "clicked": "on_shortcut_clear"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: Close Tab"
                                 },
                                 "flags": [
                                   "hidden"
@@ -6215,7 +6361,8 @@
                                   "clicked": "on_shortcut_record"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: Restore Closed Tab"
                                 },
                                 "children": [
                                   {
@@ -6240,7 +6387,8 @@
                                   "clicked": "on_shortcut_clear"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: Restore Closed Tab"
                                 },
                                 "flags": [
                                   "hidden"
@@ -6331,7 +6479,8 @@
                                   "clicked": "on_shortcut_record"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: Next Tab"
                                 },
                                 "children": [
                                   {
@@ -6356,7 +6505,8 @@
                                   "clicked": "on_shortcut_clear"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: Next Tab"
                                 },
                                 "flags": [
                                   "hidden"
@@ -6447,7 +6597,8 @@
                                   "clicked": "on_shortcut_record"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: Previous Tab"
                                 },
                                 "children": [
                                   {
@@ -6472,7 +6623,8 @@
                                   "clicked": "on_shortcut_clear"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: Previous Tab"
                                 },
                                 "flags": [
                                   "hidden"
@@ -6563,7 +6715,8 @@
                                   "clicked": "on_shortcut_record"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: Toggle Hidden Files"
                                 },
                                 "children": [
                                   {
@@ -6588,7 +6741,8 @@
                                   "clicked": "on_shortcut_clear"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: Toggle Hidden Files"
                                 },
                                 "flags": [
                                   "hidden"
@@ -6679,7 +6833,8 @@
                                   "clicked": "on_shortcut_record"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: List View"
                                 },
                                 "children": [
                                   {
@@ -6704,7 +6859,8 @@
                                   "clicked": "on_shortcut_clear"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: List View"
                                 },
                                 "flags": [
                                   "hidden"
@@ -6795,7 +6951,8 @@
                                   "clicked": "on_shortcut_record"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: Grid View"
                                 },
                                 "children": [
                                   {
@@ -6820,7 +6977,8 @@
                                   "clicked": "on_shortcut_clear"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: Grid View"
                                 },
                                 "flags": [
                                   "hidden"
@@ -6911,7 +7069,8 @@
                                   "clicked": "on_shortcut_record"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: Details View"
                                 },
                                 "children": [
                                   {
@@ -6936,7 +7095,8 @@
                                   "clicked": "on_shortcut_clear"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: Details View"
                                 },
                                 "flags": [
                                   "hidden"
@@ -7027,7 +7187,8 @@
                                   "clicked": "on_shortcut_record"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: New Folder"
                                 },
                                 "children": [
                                   {
@@ -7052,7 +7213,8 @@
                                   "clicked": "on_shortcut_clear"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: New Folder"
                                 },
                                 "flags": [
                                   "hidden"
@@ -7143,7 +7305,8 @@
                                   "clicked": "on_shortcut_record"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: New File"
                                 },
                                 "children": [
                                   {
@@ -7168,7 +7331,8 @@
                                   "clicked": "on_shortcut_clear"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: New File"
                                 },
                                 "flags": [
                                   "hidden"
@@ -7259,7 +7423,8 @@
                                   "clicked": "on_shortcut_record"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: New Window"
                                 },
                                 "children": [
                                   {
@@ -7284,7 +7449,8 @@
                                   "clicked": "on_shortcut_clear"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: New Window"
                                 },
                                 "flags": [
                                   "hidden"
@@ -7375,7 +7541,8 @@
                                   "clicked": "on_shortcut_record"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: Select All"
                                 },
                                 "children": [
                                   {
@@ -7400,7 +7567,8 @@
                                   "clicked": "on_shortcut_clear"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: Select All"
                                 },
                                 "flags": [
                                   "hidden"
@@ -7491,7 +7659,8 @@
                                   "clicked": "on_shortcut_record"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: Invert Selection"
                                 },
                                 "children": [
                                   {
@@ -7516,7 +7685,8 @@
                                   "clicked": "on_shortcut_clear"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: Invert Selection"
                                 },
                                 "flags": [
                                   "hidden"
@@ -7607,7 +7777,8 @@
                                   "clicked": "on_shortcut_record"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: Rename"
                                 },
                                 "children": [
                                   {
@@ -7632,7 +7803,8 @@
                                   "clicked": "on_shortcut_clear"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: Rename"
                                 },
                                 "flags": [
                                   "hidden"
@@ -7723,7 +7895,8 @@
                                   "clicked": "on_shortcut_record"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: Move to Trash"
                                 },
                                 "children": [
                                   {
@@ -7748,7 +7921,8 @@
                                   "clicked": "on_shortcut_clear"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: Move to Trash"
                                 },
                                 "flags": [
                                   "hidden"
@@ -7839,7 +8013,8 @@
                                   "clicked": "on_shortcut_record"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: Delete Permanently"
                                 },
                                 "children": [
                                   {
@@ -7864,7 +8039,8 @@
                                   "clicked": "on_shortcut_clear"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: Delete Permanently"
                                 },
                                 "flags": [
                                   "hidden"
@@ -7955,7 +8131,8 @@
                                   "clicked": "on_shortcut_record"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: Copy"
                                 },
                                 "children": [
                                   {
@@ -7980,7 +8157,8 @@
                                   "clicked": "on_shortcut_clear"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: Copy"
                                 },
                                 "flags": [
                                   "hidden"
@@ -8071,7 +8249,8 @@
                                   "clicked": "on_shortcut_record"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: Cut"
                                 },
                                 "children": [
                                   {
@@ -8096,7 +8275,8 @@
                                   "clicked": "on_shortcut_clear"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: Cut"
                                 },
                                 "flags": [
                                   "hidden"
@@ -8187,7 +8367,8 @@
                                   "clicked": "on_shortcut_record"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: Paste"
                                 },
                                 "children": [
                                   {
@@ -8212,7 +8393,8 @@
                                   "clicked": "on_shortcut_clear"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: Paste"
                                 },
                                 "flags": [
                                   "hidden"
@@ -8303,7 +8485,8 @@
                                   "clicked": "on_shortcut_record"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: Copy Path"
                                 },
                                 "children": [
                                   {
@@ -8328,7 +8511,8 @@
                                   "clicked": "on_shortcut_clear"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: Copy Path"
                                 },
                                 "flags": [
                                   "hidden"
@@ -8419,7 +8603,8 @@
                                   "clicked": "on_shortcut_record"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: Undo"
                                 },
                                 "children": [
                                   {
@@ -8444,7 +8629,8 @@
                                   "clicked": "on_shortcut_clear"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: Undo"
                                 },
                                 "flags": [
                                   "hidden"
@@ -8535,7 +8721,8 @@
                                   "clicked": "on_shortcut_record"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: Redo"
                                 },
                                 "children": [
                                   {
@@ -8560,7 +8747,126 @@
                                   "clicked": "on_shortcut_clear"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: Redo"
+                                },
+                                "flags": [
+                                  "hidden"
+                                ],
+                                "children": [
+                                  {
+                                    "kind": "label",
+                                    "properties": {
+                                      "text": "×"
+                                    }
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "obj",
+                            "classes": [
+                              "shortcut_row"
+                            ],
+                            "size": {
+                              "width": "100%",
+                              "height": "content"
+                            },
+                            "layout": {
+                              "type": "flex",
+                              "flex": {
+                                "flow": "row",
+                                "cross_place": "center"
+                              }
+                            },
+                            "children": [
+                              {
+                                "kind": "obj",
+                                "classes": [
+                                  "filter_icon",
+                                  "txt_primary"
+                                ],
+                                "size": {
+                                  "width": 14,
+                                  "height": 14
+                                },
+                                "layout": {
+                                  "type": "flex",
+                                  "flex": {
+                                    "flow": "row",
+                                    "main_place": "center",
+                                    "cross_place": "center"
+                                  }
+                                },
+                                "icon": "redo",
+                                "icon_size": 14
+                              },
+                              {
+                                "kind": "label",
+                                "classes": [
+                                  "txt_primary"
+                                ],
+                                "layout": {
+                                  "item": {
+                                    "flex_grow": 1
+                                  }
+                                },
+                                "properties": {
+                                  "text": "Redo (alternate)"
+                                }
+                              },
+                              {
+                                "kind": "label",
+                                "id": "sc_file_redoAlt_conflict",
+                                "classes": [
+                                  "shortcut_conflict"
+                                ],
+                                "properties": {
+                                  "text": "!"
+                                },
+                                "flags": [
+                                  "hidden"
+                                ]
+                              },
+                              {
+                                "kind": "button",
+                                "id": "sc_file_redoAlt_btn",
+                                "classes": [
+                                  "settings_shortcut_key"
+                                ],
+                                "events": {
+                                  "clicked": "on_shortcut_record"
+                                },
+                                "input": {
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: Redo (alternate)"
+                                },
+                                "children": [
+                                  {
+                                    "kind": "label",
+                                    "properties": {
+                                      "text": "Ctrl+Y"
+                                    }
+                                  }
+                                ]
+                              },
+                              {
+                                "kind": "button",
+                                "id": "sc_file_redoAlt_clear",
+                                "classes": [
+                                  "flat_btn"
+                                ],
+                                "size": {
+                                  "width": 22,
+                                  "height": 22
+                                },
+                                "events": {
+                                  "clicked": "on_shortcut_clear"
+                                },
+                                "input": {
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: Redo (alternate)"
                                 },
                                 "flags": [
                                   "hidden"
@@ -8651,7 +8957,8 @@
                                   "clicked": "on_shortcut_record"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: Properties"
                                 },
                                 "children": [
                                   {
@@ -8676,7 +8983,8 @@
                                   "clicked": "on_shortcut_clear"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: Properties"
                                 },
                                 "flags": [
                                   "hidden"
@@ -8767,7 +9075,8 @@
                                   "clicked": "on_shortcut_record"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: Next Pane"
                                 },
                                 "children": [
                                   {
@@ -8792,7 +9101,8 @@
                                   "clicked": "on_shortcut_clear"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: Next Pane"
                                 },
                                 "flags": [
                                   "hidden"
@@ -8883,7 +9193,8 @@
                                   "clicked": "on_shortcut_record"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: Previous Pane"
                                 },
                                 "children": [
                                   {
@@ -8908,7 +9219,8 @@
                                   "clicked": "on_shortcut_clear"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: Previous Pane"
                                 },
                                 "flags": [
                                   "hidden"
@@ -8999,7 +9311,8 @@
                                   "clicked": "on_shortcut_record"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: Search"
                                 },
                                 "children": [
                                   {
@@ -9024,7 +9337,8 @@
                                   "clicked": "on_shortcut_clear"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: Search"
                                 },
                                 "flags": [
                                   "hidden"
@@ -9115,7 +9429,8 @@
                                   "clicked": "on_shortcut_record"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: Toggle Sidebar"
                                 },
                                 "children": [
                                   {
@@ -9140,7 +9455,8 @@
                                   "clicked": "on_shortcut_clear"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: Toggle Sidebar"
                                 },
                                 "flags": [
                                   "hidden"
@@ -9231,13 +9547,14 @@
                                   "clicked": "on_shortcut_record"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: Settings"
                                 },
                                 "children": [
                                   {
                                     "kind": "label",
                                     "properties": {
-                                      "text": "Ctrl+,"
+                                      "text": "Ctrl+Comma"
                                     }
                                   }
                                 ]
@@ -9256,7 +9573,8 @@
                                   "clicked": "on_shortcut_clear"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: Settings"
                                 },
                                 "flags": [
                                   "hidden"
@@ -9347,7 +9665,8 @@
                                   "clicked": "on_shortcut_record"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: Quick Look / Preview"
                                 },
                                 "children": [
                                   {
@@ -9372,7 +9691,8 @@
                                   "clicked": "on_shortcut_clear"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: Quick Look / Preview"
                                 },
                                 "flags": [
                                   "hidden"
@@ -9463,7 +9783,8 @@
                                   "clicked": "on_shortcut_record"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: Fullscreen"
                                 },
                                 "children": [
                                   {
@@ -9488,7 +9809,8 @@
                                   "clicked": "on_shortcut_clear"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: Fullscreen"
                                 },
                                 "flags": [
                                   "hidden"
@@ -9579,7 +9901,8 @@
                                   "clicked": "on_shortcut_record"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: Refresh"
                                 },
                                 "children": [
                                   {
@@ -9604,7 +9927,126 @@
                                   "clicked": "on_shortcut_clear"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: Refresh"
+                                },
+                                "flags": [
+                                  "hidden"
+                                ],
+                                "children": [
+                                  {
+                                    "kind": "label",
+                                    "properties": {
+                                      "text": "×"
+                                    }
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "kind": "obj",
+                            "classes": [
+                              "shortcut_row"
+                            ],
+                            "size": {
+                              "width": "100%",
+                              "height": "content"
+                            },
+                            "layout": {
+                              "type": "flex",
+                              "flex": {
+                                "flow": "row",
+                                "cross_place": "center"
+                              }
+                            },
+                            "children": [
+                              {
+                                "kind": "obj",
+                                "classes": [
+                                  "filter_icon",
+                                  "txt_primary"
+                                ],
+                                "size": {
+                                  "width": 14,
+                                  "height": 14
+                                },
+                                "layout": {
+                                  "type": "flex",
+                                  "flex": {
+                                    "flow": "row",
+                                    "main_place": "center",
+                                    "cross_place": "center"
+                                  }
+                                },
+                                "icon": "refresh",
+                                "icon_size": 14
+                              },
+                              {
+                                "kind": "label",
+                                "classes": [
+                                  "txt_primary"
+                                ],
+                                "layout": {
+                                  "item": {
+                                    "flex_grow": 1
+                                  }
+                                },
+                                "properties": {
+                                  "text": "Refresh (alternate)"
+                                }
+                              },
+                              {
+                                "kind": "label",
+                                "id": "sc_refresh_alt_conflict",
+                                "classes": [
+                                  "shortcut_conflict"
+                                ],
+                                "properties": {
+                                  "text": "!"
+                                },
+                                "flags": [
+                                  "hidden"
+                                ]
+                              },
+                              {
+                                "kind": "button",
+                                "id": "sc_refresh_alt_btn",
+                                "classes": [
+                                  "settings_shortcut_key"
+                                ],
+                                "events": {
+                                  "clicked": "on_shortcut_record"
+                                },
+                                "input": {
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: Refresh (alternate)"
+                                },
+                                "children": [
+                                  {
+                                    "kind": "label",
+                                    "properties": {
+                                      "text": "Ctrl+R"
+                                    }
+                                  }
+                                ]
+                              },
+                              {
+                                "kind": "button",
+                                "id": "sc_refresh_alt_clear",
+                                "classes": [
+                                  "flat_btn"
+                                ],
+                                "size": {
+                                  "width": 22,
+                                  "height": 22
+                                },
+                                "events": {
+                                  "clicked": "on_shortcut_clear"
+                                },
+                                "input": {
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: Refresh (alternate)"
                                 },
                                 "flags": [
                                   "hidden"
@@ -9695,7 +10137,8 @@
                                   "clicked": "on_shortcut_record"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: Transfers"
                                 },
                                 "children": [
                                   {
@@ -9720,7 +10163,8 @@
                                   "clicked": "on_shortcut_clear"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: Transfers"
                                 },
                                 "flags": [
                                   "hidden"
@@ -9846,7 +10290,8 @@
                                   "clicked": "on_shortcut_record"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: Columns View"
                                 },
                                 "children": [
                                   {
@@ -9871,7 +10316,8 @@
                                   "clicked": "on_shortcut_clear"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: Columns View"
                                 },
                                 "flags": [
                                   "hidden"
@@ -9962,7 +10408,8 @@
                                   "clicked": "on_shortcut_record"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: Tree View"
                                 },
                                 "children": [
                                   {
@@ -9987,7 +10434,8 @@
                                   "clicked": "on_shortcut_clear"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: Tree View"
                                 },
                                 "flags": [
                                   "hidden"
@@ -10078,7 +10526,8 @@
                                   "clicked": "on_shortcut_record"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: Batch Rename"
                                 },
                                 "children": [
                                   {
@@ -10103,7 +10552,8 @@
                                   "clicked": "on_shortcut_clear"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: Batch Rename"
                                 },
                                 "flags": [
                                   "hidden"
@@ -10194,13 +10644,14 @@
                                   "clicked": "on_shortcut_record"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: Split Right"
                                 },
                                 "children": [
                                   {
                                     "kind": "label",
                                     "properties": {
-                                      "text": "Ctrl+\\"
+                                      "text": "Ctrl+Backslash"
                                     }
                                   }
                                 ]
@@ -10219,7 +10670,8 @@
                                   "clicked": "on_shortcut_clear"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: Split Right"
                                 },
                                 "flags": [
                                   "hidden"
@@ -10310,13 +10762,14 @@
                                   "clicked": "on_shortcut_record"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: Split Down"
                                 },
                                 "children": [
                                   {
                                     "kind": "label",
                                     "properties": {
-                                      "text": "Ctrl+Shift+\\"
+                                      "text": "Ctrl+Shift+Backslash"
                                     }
                                   }
                                 ]
@@ -10335,7 +10788,8 @@
                                   "clicked": "on_shortcut_clear"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: Split Down"
                                 },
                                 "flags": [
                                   "hidden"
@@ -10426,7 +10880,8 @@
                                   "clicked": "on_shortcut_record"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: Close Pane"
                                 },
                                 "children": [
                                   {
@@ -10451,7 +10906,8 @@
                                   "clicked": "on_shortcut_clear"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: Close Pane"
                                 },
                                 "flags": [
                                   "hidden"
@@ -10542,7 +10998,8 @@
                                   "clicked": "on_shortcut_record"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: Focus Left Pane"
                                 },
                                 "children": [
                                   {
@@ -10567,7 +11024,8 @@
                                   "clicked": "on_shortcut_clear"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: Focus Left Pane"
                                 },
                                 "flags": [
                                   "hidden"
@@ -10658,7 +11116,8 @@
                                   "clicked": "on_shortcut_record"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: Focus Right Pane"
                                 },
                                 "children": [
                                   {
@@ -10683,7 +11142,8 @@
                                   "clicked": "on_shortcut_clear"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: Focus Right Pane"
                                 },
                                 "flags": [
                                   "hidden"
@@ -10774,7 +11234,8 @@
                                   "clicked": "on_shortcut_record"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: Focus Upper Pane"
                                 },
                                 "children": [
                                   {
@@ -10799,7 +11260,8 @@
                                   "clicked": "on_shortcut_clear"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: Focus Upper Pane"
                                 },
                                 "flags": [
                                   "hidden"
@@ -10890,7 +11352,8 @@
                                   "clicked": "on_shortcut_record"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: Focus Lower Pane"
                                 },
                                 "children": [
                                   {
@@ -10915,7 +11378,8 @@
                                   "clicked": "on_shortcut_clear"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: Focus Lower Pane"
                                 },
                                 "flags": [
                                   "hidden"
@@ -11006,7 +11470,8 @@
                                   "clicked": "on_shortcut_record"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: Swap Panes"
                                 },
                                 "children": [
                                   {
@@ -11031,7 +11496,8 @@
                                   "clicked": "on_shortcut_clear"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: Swap Panes"
                                 },
                                 "flags": [
                                   "hidden"
@@ -11122,7 +11588,8 @@
                                   "clicked": "on_shortcut_record"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: Command Palette"
                                 },
                                 "children": [
                                   {
@@ -11147,7 +11614,8 @@
                                   "clicked": "on_shortcut_clear"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: Command Palette"
                                 },
                                 "flags": [
                                   "hidden"
@@ -11238,7 +11706,8 @@
                                   "clicked": "on_shortcut_record"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: Global Finder"
                                 },
                                 "children": [
                                   {
@@ -11263,7 +11732,8 @@
                                   "clicked": "on_shortcut_clear"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: Global Finder"
                                 },
                                 "flags": [
                                   "hidden"
@@ -11354,7 +11824,8 @@
                                   "clicked": "on_shortcut_record"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: Toggle Toolbar Mode"
                                 },
                                 "children": [
                                   {
@@ -11379,7 +11850,8 @@
                                   "clicked": "on_shortcut_clear"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: Toggle Toolbar Mode"
                                 },
                                 "flags": [
                                   "hidden"
@@ -11470,7 +11942,8 @@
                                   "clicked": "on_shortcut_record"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: Cycle Theme"
                                 },
                                 "children": [
                                   {
@@ -11495,7 +11968,8 @@
                                   "clicked": "on_shortcut_clear"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: Cycle Theme"
                                 },
                                 "flags": [
                                   "hidden"
@@ -11586,13 +12060,14 @@
                                   "clicked": "on_shortcut_record"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Record shortcut: Toggle Terminal"
                                 },
                                 "children": [
                                   {
                                     "kind": "label",
                                     "properties": {
-                                      "text": "Ctrl+`"
+                                      "text": "Ctrl+Backtick"
                                     }
                                   }
                                 ]
@@ -11611,7 +12086,8 @@
                                   "clicked": "on_shortcut_clear"
                                 },
                                 "input": {
-                                  "focusable": true
+                                  "focusable": true,
+                                  "accessible_label": "Reset shortcut: Toggle Terminal"
                                 },
                                 "flags": [
                                   "hidden"

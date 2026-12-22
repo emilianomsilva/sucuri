@@ -57,3 +57,8 @@ func sucuri_go_sdl_touch(phase, x, y C.int) {
 func sucuri_go_sdl_wheel(dx, dy, x, y C.int) {
 	pushSDLEvent(sdlEvent{Kind: sdlKindWheel, WheelX: int(dx), WheelY: int(dy), X: int(x), Y: int(y)})
 }
+
+//export sucuri_go_sdl_leave
+func sucuri_go_sdl_leave() {
+	pushSDLEvent(sdlEvent{Kind: sdlKindLeave})
+}

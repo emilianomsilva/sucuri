@@ -263,9 +263,11 @@ type App struct {
 	selAnchorPath    string
 	typeAhead        string
 	typeAheadAt      time.Time
+	suppressNextText bool
 	touchDown        bool
 	clipboardResults chan clipboardResult
 	closedTabPaths   []string
+	closedTabIDs     map[string]bool
 
 	// search/finder/transfers
 	searchHits    []Entry
@@ -314,6 +316,12 @@ type App struct {
 	sizeUnit     string
 	dateFormat   string
 
+	// hover tooltip state
+	tooltipOverlay *Overlay
+	tooltipTarget  Obj
+	tooltipText    string
+	tooltipShown   bool
+
 	// misc
 	activeScreen string
 	toastMsg     string
@@ -361,6 +369,7 @@ func NewApp(initialPath string, explicit bool) *App {
 		sizeUnit:         "iec",
 		dateFormat:       "relative",
 		clipboardResults: make(chan clipboardResult, 8),
+		closedTabIDs:     make(map[string]bool),
 	}
 	a.home, _ = os.UserHomeDir()
 	if a.home == "" {
@@ -633,6 +642,11 @@ func (a *App) ensureTab(paneID, id, path string) *Tab {
 	if pane == nil {
 		return nil
 	}
+	if id != "" && a.closedTabIDs[id] {
+		// A late backend listing for a tab the user already closed must not
+		// resurrect it.
+		return nil
+	}
 	for _, t := range pane.Tabs {
 		if t.ID == id {
 			return t
@@ -785,10 +799,18 @@ func (a *App) closeTabAt(idx int) {
 	if pane == nil || idx < 0 || idx >= len(pane.Tabs) {
 		return
 	}
-	if t := pane.Tabs[idx]; t != nil && t.Path != "" {
-		a.closedTabPaths = append(a.closedTabPaths, t.Path)
-		if len(a.closedTabPaths) > 32 {
-			a.closedTabPaths = a.closedTabPaths[len(a.closedTabPaths)-32:]
+	if t := pane.Tabs[idx]; t != nil {
+		if t.ID != "" {
+			if a.closedTabIDs == nil {
+				a.closedTabIDs = make(map[string]bool)
+			}
+			a.closedTabIDs[t.ID] = true
+		}
+		if t.Path != "" {
+			a.closedTabPaths = append(a.closedTabPaths, t.Path)
+			if len(a.closedTabPaths) > 32 {
+				a.closedTabPaths = a.closedTabPaths[len(a.closedTabPaths)-32:]
+			}
 		}
 	}
 	if len(pane.Tabs) <= 1 {
@@ -1170,8 +1192,16 @@ func (a *App) runCommand(id string) {
 		a.setSort("modified")
 	case "sort.order":
 		a.toggleSortOrder()
-	case "refresh":
+	case "refresh", "refresh.alt":
 		a.refreshCurrent()
+	case "nav.filter":
+		if a.activeScreen == "explorer" && a.overlay == nil {
+			a.addressMode = 2
+			SetSubjectInt("address_mode", 2)
+			if fe := a.w("filter_edit"); fe != nil {
+				a.focusEditable(fe, false)
+			}
+		}
 	case "tools.search":
 		a.togglePanel("show_search")
 	case "tools.palette":
@@ -1234,7 +1264,7 @@ func (a *App) runCommand(id string) {
 		a.copyPathToClipboard()
 	case "file.undo":
 		a.toast("Undo")
-	case "file.redo":
+	case "file.redo", "file.redoAlt":
 		a.toast("Redo")
 	case "file.toggleStar":
 		if p := a.selectedPrimary(); p != "" && a.bridge != nil {
@@ -1603,6 +1633,7 @@ func (a *App) openConnectServer() {
 }
 
 func (a *App) openSettings() {
+	a.hideTooltip()
 	if a.settingsView == nil {
 		a.settingsView = NewSettingsView()
 	}
@@ -1617,6 +1648,7 @@ func (a *App) openSettings() {
 }
 
 func (a *App) closeSettings() {
+	a.hideTooltip()
 	a.clearKeyFocus()
 	a.keyFocusRoot = nil
 	a.activeScreen = "explorer"

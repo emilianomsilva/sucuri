@@ -909,7 +909,10 @@
                   "text": "${arrow}"
                 }
               }
-            ]
+            ],
+            "input": {
+              "accessible_label": "Expand or collapse folder"
+            }
           },
           {
             "id": "tree_row_type_img",

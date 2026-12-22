@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"sort"
 	"strings"
 )
 
@@ -87,27 +88,14 @@ var settingsSliderDefs = map[string]struct {
 	"set_thumb_cache":    {"performance", "thumbnailCacheMb", 512, "set_thumb_cache_readout", " MB"},
 }
 
-var settingsShortcutButtons = []string{
-	"sc_app_fullscreen_btn", "sc_file_batchRename_btn", "sc_file_copyPath_btn",
-	"sc_file_copy_btn", "sc_file_cut_btn", "sc_file_delete_btn",
-	"sc_file_invertSelection_btn", "sc_file_newFile_btn", "sc_file_newFolder_btn",
-	"sc_file_newWindow_btn", "sc_file_paste_btn", "sc_file_properties_btn",
-	"sc_file_redo_btn", "sc_file_rename_btn", "sc_file_selectAll_btn",
-	"sc_file_trash_btn", "sc_file_undo_btn", "sc_nav_address_btn",
-	"sc_nav_back_btn", "sc_nav_bookmarkCurrent_btn", "sc_nav_forward_btn",
-	"sc_nav_home_btn", "sc_nav_up_btn", "sc_pane_close_btn",
-	"sc_pane_focusDown_btn", "sc_pane_focusLeft_btn", "sc_pane_focusRight_btn",
-	"sc_pane_focusUp_btn", "sc_pane_next_btn", "sc_pane_prev_btn",
-	"sc_pane_swap_btn", "sc_refresh_btn", "sc_split_horizontal_btn",
-	"sc_split_vertical_btn", "sc_tab_close_btn", "sc_tab_new_btn",
-	"sc_tab_next_btn", "sc_tab_prev_btn", "sc_tab_restoreClosed_btn",
-	"sc_toggle_transfers_btn", "sc_tools_globalFinder_btn", "sc_tools_palette_btn",
-	"sc_tools_quicklook_btn", "sc_tools_ribbon_btn", "sc_tools_search_btn",
-	"sc_tools_settings_btn", "sc_tools_sidebar_btn", "sc_tools_terminal_btn",
-	"sc_tools_theme_btn", "sc_view_columns_btn", "sc_view_details_btn",
-	"sc_view_grid_btn", "sc_view_hidden_btn", "sc_view_list_btn",
-	"sc_view_tree_btn",
-}
+var settingsShortcutButtons = func() []string {
+	out := make([]string, 0, len(shortcutCatalog))
+	for _, def := range shortcutCatalog {
+		out = append(out, shortcutButtonID(def.ID))
+	}
+	sort.Strings(out)
+	return out
+}()
 
 func (a *App) initSettingsHits() {
 	a.settingsHits = make(map[uintptr]string)
@@ -161,6 +149,81 @@ func (a *App) settingsControlID(target uintptr) string {
 		return id
 	}
 	return ""
+}
+
+func (a *App) updateShortcutLabels() {
+	if a.settingsView == nil {
+		return
+	}
+	if len(a.settingsHits) == 0 {
+		a.initSettingsHits()
+	}
+	custom := a.customShortcutBindings()
+	profile := "default"
+	if a.settings != nil {
+		profile = settingString(a.settings, "shortcuts", "profile", "default")
+	}
+	profileOv := shortcutProfileOverrides[profile]
+	bindingUse := make(map[keyChord][]string)
+	for _, def := range shortcutCatalog {
+		raw := a.shortcutBinding(def.ID)
+		if raw == "" {
+			continue
+		}
+		if ch, ok := parseBinding(raw); ok {
+			bindingUse[ch] = append(bindingUse[ch], def.ID)
+		}
+	}
+	for _, btnID := range settingsShortcutButtons {
+		action := shortcutActionByButton[btnID]
+		if action == "" {
+			continue
+		}
+		_, hasCustom := mapLookupString(custom, action)
+		display := a.shortcutBinding(action)
+		_, hasProfile := profileOv[action]
+		if !hasCustom && !hasProfile {
+			if def := a.shortcutDefaults[btnID]; def != "" {
+				display = def
+			}
+		}
+		if strings.TrimSpace(display) == "" {
+			display = "—"
+		}
+		if btn := a.settingsView.Obj(btnID); btn != nil {
+			SetChildLabelText(btn, display)
+		}
+		clearID := strings.TrimSuffix(btnID, "_btn") + "_clear"
+		if clr := a.settingsView.Obj(clearID); clr != nil {
+			SetHidden(clr, !hasCustom)
+		}
+		conflict := false
+		if raw := a.shortcutBinding(action); raw != "" {
+			if ch, ok := parseBinding(raw); ok {
+				conflict = len(bindingUse[ch]) > 1
+			}
+		}
+		conflictID := strings.TrimSuffix(btnID, "_btn") + "_conflict"
+		if lbl := a.settingsView.Obj(conflictID); lbl != nil {
+			SetHidden(lbl, !conflict)
+		}
+	}
+}
+
+func mapLookupString(m map[string]any, key string) (string, bool) {
+	if m == nil {
+		return "", false
+	}
+	raw, ok := m[key]
+	if !ok {
+		return "", false
+	}
+	s, ok := raw.(string)
+	if !ok {
+		return "", false
+	}
+	s = strings.TrimSpace(s)
+	return s, s != ""
 }
 
 func settingString(m map[string]any, section, key, def string) string {
@@ -336,6 +399,8 @@ func (a *App) handleSettingsDropdown(name string, target Obj) {
 				a.setViewMode(val)
 			}
 		}
+	case "set_shortcut_profile":
+		a.updateShortcutLabels()
 	}
 	_ = name
 }
@@ -495,16 +560,7 @@ func (a *App) updateSettingsControls() {
 	if sw := a.settingsView.Obj("set_accent_swatch"); sw != nil {
 		SetBgColor(sw, a.paneAccent)
 	}
-	if bindings := asMap(asMap(a.settings["shortcuts"])["customBindings"]); bindings != nil {
-		for _, id := range settingsShortcutButtons {
-			base := strings.TrimSuffix(id, "_btn")
-			if seq := asString(bindings[base], ""); seq != "" {
-				if btn := a.settingsView.Obj(id); btn != nil {
-					SetChildLabelText(btn, seq)
-				}
-			}
-		}
-	}
+	a.updateShortcutLabels()
 	scheme := settingString(m, "appearance", "colorScheme", "system")
 	switch scheme {
 	case "light":
@@ -622,6 +678,9 @@ func multiplierName(ev sdlEvent) string {
 	if ev.Mod&0x0300 != 0 {
 		parts = append(parts, "Alt")
 	}
+	if ev.Mod&modMeta != 0 {
+		parts = append(parts, "Meta")
+	}
 	name := ""
 	switch {
 	case ev.Sym >= 'a' && ev.Sym <= 'z':
@@ -704,8 +763,15 @@ func (a *App) captureShortcut(ev sdlEvent) bool {
 		sc["customBindings"] = bindings
 	}
 	bindings[base] = seq
-	if btn := a.settingsView.Obj(base + "_btn"); btn != nil {
-		SetChildLabelText(btn, seq)
+	if a.settingsView != nil {
+		btnID := shortcutButtonID(base)
+		if btn := a.settingsView.Obj(btnID); btn != nil {
+			SetChildLabelText(btn, seq)
+		}
+		if clr := a.settingsView.Obj(strings.TrimSuffix(btnID, "_btn") + "_clear"); clr != nil {
+			SetHidden(clr, false)
+		}
+		a.updateShortcutLabels()
 	}
 	a.saveSettings()
 	return true
@@ -816,36 +882,36 @@ func (a *App) handleSettingsTemplateEvent(name string, target Obj) bool {
 		})
 	case "on_clear_custom_bindings":
 		a.setSettingsChoice("shortcuts", "customBindings", map[string]any{})
-		for _, btnID := range settingsShortcutButtons {
-			if btn := a.settingsView.Obj(btnID); btn != nil {
-				if def, ok := a.shortcutDefaults[btnID]; ok {
-					SetChildLabelText(btn, def)
-				}
-			}
-		}
+		a.updateShortcutLabels()
 		a.saveSettings()
 	case "on_shortcut_record":
 		id := a.settingsControlID(objKey(target))
 		if strings.HasSuffix(id, "_btn") {
-			a.recordingShortcut = strings.TrimSuffix(id, "_btn")
-			a.toast("Press the shortcut keys…")
+			if action := shortcutActionByButton[id]; action != "" {
+				a.recordingShortcut = action
+				a.toast("Press the shortcut keys…")
+			}
 		}
 		return true
 	case "on_shortcut_clear":
 		id := a.settingsControlID(objKey(target))
 		if strings.HasSuffix(id, "_clear") {
-			base := strings.TrimSuffix(id, "_clear")
+			btnID := strings.TrimSuffix(id, "_clear") + "_btn"
+			action := shortcutActionByButton[btnID]
 			if a.settings != nil {
 				if sc := asMap(a.settings["shortcuts"]); sc != nil {
 					if bindings := asMap(sc["customBindings"]); bindings != nil {
-						delete(bindings, base)
+						if action != "" {
+							delete(bindings, action)
+						} else {
+							delete(bindings, strings.TrimSuffix(btnID, "_btn"))
+						}
 					}
 				}
 			}
-			if btn := a.settingsView.Obj(base + "_btn"); btn != nil {
-				if def, ok := a.shortcutDefaults[base+"_btn"]; ok {
-					SetChildLabelText(btn, def)
-				}
+			a.updateShortcutLabels()
+			if clr := a.settingsView.Obj(id); clr != nil {
+				SetHidden(clr, true)
 			}
 			a.saveSettings()
 			a.toast("Shortcut reset")

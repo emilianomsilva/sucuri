@@ -247,7 +247,8 @@
     "overlays/dialogs.json",
     "templates/dynamic.json",
     "overlays/context_menu.json",
-    "overlays/pane_appearance.json"
+    "overlays/pane_appearance.json",
+    "overlays/tooltip.json"
   ],
   "fonts": {
     "combo_arrow": {

@@ -17,6 +17,7 @@ const (
 	sdlKindText      = 5
 	sdlKindTouch     = 6
 	sdlKindWheel     = 7
+	sdlKindLeave     = 8
 )
 
 type uiEvent struct {

@@ -2078,6 +2078,29 @@
           "bg_opa": 255
         }
       }
+    },
+    "tooltip_panel": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_elevated",
+          "radius": "$r_sm",
+          "border_color": "$border_strong",
+          "border_width": 1,
+          "pad_hor": 8,
+          "pad_ver": 4,
+          "pad_row": 2
+        }
+      }
+    },
+    "tooltip_label": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "text_color": "$text_primary",
+          "text_font": "&sans_11"
+        }
+      }
     }
   }
 }

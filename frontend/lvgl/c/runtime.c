@@ -18,6 +18,7 @@ extern void sucuri_go_sdl_drop(const char *path);
 extern void sucuri_go_sdl_text(const char *text);
 extern void sucuri_go_sdl_touch(int phase, int x, int y);
 extern void sucuri_go_sdl_wheel(int dx, int dy, int x, int y);
+extern void sucuri_go_sdl_leave(void);
 
 static SDL_Window *g_window = NULL;
 static lv_display_t *g_display = NULL;
@@ -151,6 +152,9 @@ static int SDLCALL sucuri_sdl_event_filter(void *userdata, SDL_Event *event)
                  * following pump. */
                 g_quit = 1;
                 return 0;
+            }
+            if(event->window.event == SDL_WINDOWEVENT_LEAVE) {
+                sucuri_go_sdl_leave();
             }
             if(event->window.event == SDL_WINDOWEVENT_SIZE_CHANGED ||
                event->window.event == SDL_WINDOWEVENT_MAXIMIZED ||
@@ -819,4 +823,68 @@ void sucuri_window_set_icon(int dark)
     if(surf == NULL) return;
     SDL_SetWindowIcon(g_window, surf);
     SDL_FreeSurface(surf);
+}
+
+const char *sucuri_obj_name(void *obj)
+{
+    if(obj == NULL) return "";
+    const char *name = lv_obj_get_name((lv_obj_t *)obj);
+    return name != NULL ? name : "";
+}
+
+int sucuri_obj_is_button(void *obj)
+{
+    if(obj == NULL) return 0;
+    return lv_obj_check_type((lv_obj_t *)obj, &lv_button_class) ? 1 : 0;
+}
+
+static bool sucuri_text_is_icon(const char *txt)
+{
+    if(txt == NULL || txt[0] == '\0') return false;
+    unsigned char c = (unsigned char)txt[0];
+    /* Lucide glyphs live in the BMP private-use area (UTF-8 0xEE/0xEF). */
+    return c == 0xEE || c == 0xEF;
+}
+
+static const char *sucuri_find_label_text(lv_obj_t *obj, int depth)
+{
+    if(obj == NULL || depth > 8) return NULL;
+    uint32_t n = lv_obj_get_child_count(obj);
+    for(uint32_t i = 0; i < n; ++i) {
+        lv_obj_t *child = lv_obj_get_child(obj, (int32_t)i);
+        if(child == NULL || lv_obj_is_hidden(child)) continue;
+        if(lv_obj_check_type(child, &lv_label_class)) {
+            const char *txt = lv_label_get_text(child);
+            if(txt != NULL && txt[0] != '\0' && !sucuri_text_is_icon(txt)) return txt;
+        }
+        const char *nested = sucuri_find_label_text(child, depth + 1);
+        if(nested != NULL && nested[0] != '\0') return nested;
+    }
+    return NULL;
+}
+
+const char *sucuri_obj_label_text(void *obj)
+{
+    if(obj == NULL) return "";
+    const char *txt = sucuri_find_label_text((lv_obj_t *)obj, 0);
+    return txt != NULL ? txt : "";
+}
+
+const char *sucuri_translate_text(const char *text)
+{
+    if(text == NULL) return "";
+    if(strncmp(text, "t:", 2) == 0) text += 2;
+    if(text[0] == '\0') return "";
+    const char *tr = lv_translation_get(text);
+    return (tr != NULL && tr[0] != '\0') ? tr : text;
+}
+
+void sucuri_obj_set_clickable(void *obj, int enabled)
+{
+    if(obj != NULL) lv_obj_set_clickable((lv_obj_t *)obj, enabled != 0);
+}
+
+void sucuri_obj_set_scrollable(void *obj, int enabled)
+{
+    if(obj != NULL) lv_obj_set_scrollable((lv_obj_t *)obj, enabled != 0);
 }

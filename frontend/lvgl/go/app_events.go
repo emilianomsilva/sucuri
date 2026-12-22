@@ -41,6 +41,7 @@ const (
 )
 
 func (a *App) closeOverlay() {
+	a.hideTooltip()
 	a.clearKeyFocus()
 	a.keyFocusRoot = nil
 	a.menuRows = nil
@@ -60,6 +61,7 @@ func (a *App) closeOverlay() {
 }
 
 func (a *App) openOverlay(id string) *Overlay {
+	a.hideTooltip()
 	if a.overlay != nil {
 		a.closeOverlay()
 	}
@@ -1571,6 +1573,7 @@ func (a *App) handleSDLEvent(ev sdlEvent) {
 		if ev.Down == 0 {
 			return
 		}
+		a.suppressNextText = false
 		if a.termFocused && a.showTerminal && a.activeScreen == "explorer" && a.overlay == nil {
 			if a.handleTerminalKey(ev) {
 				return
@@ -1578,14 +1581,22 @@ func (a *App) handleSDLEvent(ev sdlEvent) {
 		}
 		a.handleKeyDown(ev)
 	case sdlKindMouse:
+		a.suppressNextText = false
 		a.handleMouseButton(ev.Button, ev.Down, ev.X, ev.Y)
 	case sdlKindMouseMove:
+		a.suppressNextText = false
 		a.handleMouseMove(ev.X, ev.Y)
 	case sdlKindTouch:
+		a.suppressNextText = false
 		a.handleTouchEvent(ev)
 	case sdlKindWheel:
+		a.suppressNextText = false
 		a.handleWheelEvent(ev)
+	case sdlKindLeave:
+		a.suppressNextText = false
+		a.hideTooltip()
 	case sdlKindDrop:
+		a.suppressNextText = false
 		p := ev.Path
 		if p == "" {
 			return
@@ -1642,6 +1653,9 @@ func (a *App) handleMouseButton(button, down, x, y int) {
 		return
 	}
 	a.pointerX, a.pointerY = x, y
+	if down != 0 {
+		a.hideTooltip()
+	}
 	if a.overlay != nil {
 		if button == 3 {
 			a.closeOverlay()
@@ -1828,8 +1842,10 @@ func (a *App) tabIndexAt(root Obj, x, y int) int {
 }
 
 func (a *App) handleMouseMove(x, y int) {
+	a.pointerX, a.pointerY = x, y
 	switch a.resizeDrag {
 	case "sidebar":
+		a.hideTooltip()
 		w := a.resizeStartW + (x - a.resizeStartX)
 		if w < 144 {
 			w = 144
@@ -1840,6 +1856,7 @@ func (a *App) handleMouseMove(x, y int) {
 		a.sidebarWidth = w
 		SetObjWidth(a.w("sidebar"), w)
 	case "preview":
+		a.hideTooltip()
 		w := a.resizeStartW - (x - a.resizeStartX)
 		if w < 120 {
 			w = 120
@@ -1849,6 +1866,8 @@ func (a *App) handleMouseMove(x, y int) {
 		}
 		a.previewWidth = w
 		SetObjWidth(a.w("preview_panel"), w)
+	default:
+		a.updateHoverTooltip(x, y)
 	}
 }
 

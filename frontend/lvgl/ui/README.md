@@ -27,11 +27,12 @@ JSON→LVGL generator; Sucuri's build and runtime never invoke the generator.
   serialized split tree from `bridge.layout`.
 - `screens/settings.json` — 6-page settings screen with styled switches,
   dropdowns, sliders and detail pages.
-- `overlays/dialogs.json`, `overlays/pane_appearance.json` and
-  `overlays/context_menu.json` — modal dialogs (including properties
-  permission grid/emoji picker), pane accent/tint/theme overlay, and runtime
-  context menu panels. `close_overlay` buttons dispatch `on_close_overlay` so
-  Go keeps overlay state in sync.
+- `overlays/dialogs.json`, `overlays/pane_appearance.json`,
+  `overlays/context_menu.json` and `overlays/tooltip.json` — modal dialogs
+  (including properties permission grid/emoji picker), pane accent/tint/theme
+  overlay, runtime context menu panels, and the non-interactive hover tooltip
+  overlay. `close_overlay` buttons dispatch `on_close_overlay` so Go keeps
+  overlay state in sync.
 - `styles/chrome.json` — Qt QSS-parity token-bound `style_classes`: borderless
   flat `icon_btn`/`app_bar_tab`/`ribbon_item`/sidebar/list/grid states, rounded
   `combo_box` (Lucide chevron indicator), themed slider/toggle/progress,
@@ -53,6 +54,15 @@ JSON→LVGL generator; Sucuri's build and runtime never invoke the generator.
   multi-size desktop theme PNGs live under `assets/icons/`.
 
 ## Dynamic behavior
+
+Every `button` shows a short hover tooltip. Icon-only buttons (and controls
+whose visible text is not descriptive) carry `input.accessible_label`; the
+generator validator requires it for icon-only buttons. Go reads the generated
+object name for that label and falls back to the translated visible label text
+when no explicit label is present. `t:` tags are resolved through the active
+LVGL translation at hover time. All shortcuts in the Go shortcut catalog are
+listed in Settings → Shortcuts, recordable per action, clearable back to the
+profile/default binding, and flagged when two actions share the same chord.
 
 Reactive `state` subjects in `app.json` drive preview mode, PDF text toggle,
 transfer conflict merge disable, folder-size placeholders, metadata poster

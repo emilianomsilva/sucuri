@@ -230,6 +230,10 @@ func OpenOverlay(id string) *Overlay {
 		h := new(C.ui_overlay_text_result_t)
 		C.ui_open_overlay_text_result_ex(h)
 		o.handle = unsafe.Pointer(h)
+	case "tooltip":
+		h := new(C.ui_overlay_tooltip_t)
+		C.ui_open_overlay_tooltip_ex(h)
+		o.handle = unsafe.Pointer(h)
 	}
 	return o
 }
@@ -295,6 +299,9 @@ func (o *Overlay) Obj(id string) Obj {
 	case "text_result":
 		return unsafe.Pointer(C.ui_overlay_text_result_lookup(
 			(*C.ui_overlay_text_result_t)(o.handle), cs))
+	case "tooltip":
+		return unsafe.Pointer(C.ui_overlay_tooltip_lookup(
+			(*C.ui_overlay_tooltip_t)(o.handle), cs))
 	}
 	return nil
 }
@@ -340,6 +347,8 @@ func (o *Overlay) Close() {
 		C.ui_close_overlay_text_prompt()
 	case "text_result":
 		C.ui_close_overlay_text_result()
+	case "tooltip":
+		C.ui_close_overlay_tooltip()
 	}
 	o.handle = nil
 }
@@ -1244,6 +1253,13 @@ func SetHidden(o Obj, hidden bool) {
 	C.lv_obj_set_hidden(asLvObj(o), C.bool(hidden))
 }
 
+func IsHidden(o Obj) bool {
+	if o == nil {
+		return true
+	}
+	return bool(C.lv_obj_is_hidden(asLvObj(o)))
+}
+
 func SetChecked(o Obj, checked bool) {
 	if o == nil {
 		return
@@ -1672,4 +1688,46 @@ func ObjScrollY(o Obj) int {
 		return 0
 	}
 	return int(C.sucuri_obj_get_scroll_y(o))
+}
+
+func ObjName(o Obj) string {
+	if o == nil {
+		return ""
+	}
+	return C.GoString(C.sucuri_obj_name(o))
+}
+
+func IsButtonObj(o Obj) bool {
+	if o == nil {
+		return false
+	}
+	return C.sucuri_obj_is_button(o) != 0
+}
+
+func ObjLabelText(o Obj) string {
+	if o == nil {
+		return ""
+	}
+	return C.GoString(C.sucuri_obj_label_text(o))
+}
+
+func TranslateText(text string) string {
+	if text == "" {
+		return ""
+	}
+	cs := cString(text)
+	defer freeC(cs)
+	return C.GoString(C.sucuri_translate_text(cs))
+}
+
+func SetClickable(o Obj, enabled bool) {
+	if o != nil {
+		C.sucuri_obj_set_clickable(o, C.int(boolInt(enabled)))
+	}
+}
+
+func SetScrollable(o Obj, enabled bool) {
+	if o != nil {
+		C.sucuri_obj_set_scrollable(o, C.int(boolInt(enabled)))
+	}
 }

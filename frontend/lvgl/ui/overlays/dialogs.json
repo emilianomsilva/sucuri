@@ -2368,7 +2368,8 @@
                       "clicked": "on_properties_emoji_suggest"
                     },
                     "input": {
-                      "focusable": true
+                      "focusable": true,
+                      "accessible_label": "Use emoji 😀"
                     },
                     "children": [
                       {
@@ -2393,7 +2394,8 @@
                       "clicked": "on_properties_emoji_suggest"
                     },
                     "input": {
-                      "focusable": true
+                      "focusable": true,
+                      "accessible_label": "Use emoji 😄"
                     },
                     "children": [
                       {
@@ -2418,7 +2420,8 @@
                       "clicked": "on_properties_emoji_suggest"
                     },
                     "input": {
-                      "focusable": true
+                      "focusable": true,
+                      "accessible_label": "Use emoji 😊"
                     },
                     "children": [
                       {
@@ -2443,7 +2446,8 @@
                       "clicked": "on_properties_emoji_suggest"
                     },
                     "input": {
-                      "focusable": true
+                      "focusable": true,
+                      "accessible_label": "Use emoji 🥰"
                     },
                     "children": [
                       {
@@ -2468,7 +2472,8 @@
                       "clicked": "on_properties_emoji_suggest"
                     },
                     "input": {
-                      "focusable": true
+                      "focusable": true,
+                      "accessible_label": "Use emoji 😎"
                     },
                     "children": [
                       {
@@ -2493,7 +2498,8 @@
                       "clicked": "on_properties_emoji_suggest"
                     },
                     "input": {
-                      "focusable": true
+                      "focusable": true,
+                      "accessible_label": "Use emoji 🤩"
                     },
                     "children": [
                       {
@@ -2518,7 +2524,8 @@
                       "clicked": "on_properties_emoji_suggest"
                     },
                     "input": {
-                      "focusable": true
+                      "focusable": true,
+                      "accessible_label": "Use emoji 🥳"
                     },
                     "children": [
                       {
@@ -2543,7 +2550,8 @@
                       "clicked": "on_properties_emoji_suggest"
                     },
                     "input": {
-                      "focusable": true
+                      "focusable": true,
+                      "accessible_label": "Use emoji 😴"
                     },
                     "children": [
                       {
@@ -2568,7 +2576,8 @@
                       "clicked": "on_properties_emoji_suggest"
                     },
                     "input": {
-                      "focusable": true
+                      "focusable": true,
+                      "accessible_label": "Use emoji 🏖️"
                     },
                     "children": [
                       {
@@ -2593,7 +2602,8 @@
                       "clicked": "on_properties_emoji_suggest"
                     },
                     "input": {
-                      "focusable": true
+                      "focusable": true,
+                      "accessible_label": "Use emoji ✈️"
                     },
                     "children": [
                       {
@@ -2618,7 +2628,8 @@
                       "clicked": "on_properties_emoji_suggest"
                     },
                     "input": {
-                      "focusable": true
+                      "focusable": true,
+                      "accessible_label": "Use emoji 🌴"
                     },
                     "children": [
                       {
@@ -2643,7 +2654,8 @@
                       "clicked": "on_properties_emoji_suggest"
                     },
                     "input": {
-                      "focusable": true
+                      "focusable": true,
+                      "accessible_label": "Use emoji 🚗"
                     },
                     "children": [
                       {
@@ -2668,7 +2680,8 @@
                       "clicked": "on_properties_emoji_suggest"
                     },
                     "input": {
-                      "focusable": true
+                      "focusable": true,
+                      "accessible_label": "Use emoji 🚲"
                     },
                     "children": [
                       {
@@ -2693,7 +2706,8 @@
                       "clicked": "on_properties_emoji_suggest"
                     },
                     "input": {
-                      "focusable": true
+                      "focusable": true,
+                      "accessible_label": "Use emoji ⛺"
                     },
                     "children": [
                       {
@@ -2718,7 +2732,8 @@
                       "clicked": "on_properties_emoji_suggest"
                     },
                     "input": {
-                      "focusable": true
+                      "focusable": true,
+                      "accessible_label": "Use emoji ❤️"
                     },
                     "children": [
                       {
@@ -2743,7 +2758,8 @@
                       "clicked": "on_properties_emoji_suggest"
                     },
                     "input": {
-                      "focusable": true
+                      "focusable": true,
+                      "accessible_label": "Use emoji ⭐"
                     },
                     "children": [
                       {
@@ -2768,7 +2784,8 @@
                       "clicked": "on_properties_emoji_suggest"
                     },
                     "input": {
-                      "focusable": true
+                      "focusable": true,
+                      "accessible_label": "Use emoji 🔥"
                     },
                     "children": [
                       {
@@ -2793,7 +2810,8 @@
                       "clicked": "on_properties_emoji_suggest"
                     },
                     "input": {
-                      "focusable": true
+                      "focusable": true,
+                      "accessible_label": "Use emoji 💯"
                     },
                     "children": [
                       {
@@ -2818,7 +2836,8 @@
                       "clicked": "on_properties_emoji_suggest"
                     },
                     "input": {
-                      "focusable": true
+                      "focusable": true,
+                      "accessible_label": "Use emoji ✅"
                     },
                     "children": [
                       {
@@ -2843,7 +2862,8 @@
                       "clicked": "on_properties_emoji_suggest"
                     },
                     "input": {
-                      "focusable": true
+                      "focusable": true,
+                      "accessible_label": "Use emoji ❗"
                     },
                     "children": [
                       {
@@ -2868,7 +2888,8 @@
                       "clicked": "on_properties_emoji_suggest"
                     },
                     "input": {
-                      "focusable": true
+                      "focusable": true,
+                      "accessible_label": "Use emoji 🎵"
                     },
                     "children": [
                       {
@@ -2893,7 +2914,8 @@
                       "clicked": "on_properties_emoji_suggest"
                     },
                     "input": {
-                      "focusable": true
+                      "focusable": true,
+                      "accessible_label": "Use emoji 🎬"
                     },
                     "children": [
                       {
@@ -2918,7 +2940,8 @@
                       "clicked": "on_properties_emoji_suggest"
                     },
                     "input": {
-                      "focusable": true
+                      "focusable": true,
+                      "accessible_label": "Use emoji 📚"
                     },
                     "children": [
                       {
@@ -2943,7 +2966,8 @@
                       "clicked": "on_properties_emoji_suggest"
                     },
                     "input": {
-                      "focusable": true
+                      "focusable": true,
+                      "accessible_label": "Use emoji 💼"
                     },
                     "children": [
                       {
@@ -2968,7 +2992,8 @@
                       "clicked": "on_properties_emoji_suggest"
                     },
                     "input": {
-                      "focusable": true
+                      "focusable": true,
+                      "accessible_label": "Use emoji 🎮"
                     },
                     "children": [
                       {
@@ -2993,7 +3018,8 @@
                       "clicked": "on_properties_emoji_suggest"
                     },
                     "input": {
-                      "focusable": true
+                      "focusable": true,
+                      "accessible_label": "Use emoji ⚽"
                     },
                     "children": [
                       {
@@ -3018,7 +3044,8 @@
                       "clicked": "on_properties_emoji_suggest"
                     },
                     "input": {
-                      "focusable": true
+                      "focusable": true,
+                      "accessible_label": "Use emoji 📷"
                     },
                     "children": [
                       {
@@ -3043,7 +3070,8 @@
                       "clicked": "on_properties_emoji_suggest"
                     },
                     "input": {
-                      "focusable": true
+                      "focusable": true,
+                      "accessible_label": "Use emoji 🐱"
                     },
                     "children": [
                       {
@@ -3068,7 +3096,8 @@
                       "clicked": "on_properties_emoji_suggest"
                     },
                     "input": {
-                      "focusable": true
+                      "focusable": true,
+                      "accessible_label": "Use emoji 🐶"
                     },
                     "children": [
                       {
@@ -3093,7 +3122,8 @@
                       "clicked": "on_properties_emoji_suggest"
                     },
                     "input": {
-                      "focusable": true
+                      "focusable": true,
+                      "accessible_label": "Use emoji 🌸"
                     },
                     "children": [
                       {
@@ -3118,7 +3148,8 @@
                       "clicked": "on_properties_emoji_suggest"
                     },
                     "input": {
-                      "focusable": true
+                      "focusable": true,
+                      "accessible_label": "Use emoji 🍎"
                     },
                     "children": [
                       {
@@ -3143,7 +3174,8 @@
                       "clicked": "on_properties_emoji_suggest"
                     },
                     "input": {
-                      "focusable": true
+                      "focusable": true,
+                      "accessible_label": "Use emoji 💰"
                     },
                     "children": [
                       {

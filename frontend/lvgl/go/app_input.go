@@ -50,6 +50,7 @@ var shortcutCatalog = []shortcutDef{
 	{"nav.forward", "Forward", "Alt+ArrowRight", true},
 	{"nav.home", "Go Home", "Alt+Home", true},
 	{"nav.address", "Focus Address Bar", "Ctrl+L", true},
+	{"nav.filter", "Filter Files", "/", false},
 	{"nav.bookmarkCurrent", "Bookmark Current Folder", "Ctrl+D", true},
 	// Tabs
 	{"tab.new", "New Tab", "Ctrl+T", true},
@@ -80,6 +81,7 @@ var shortcutCatalog = []shortcutDef{
 	{"file.copyPath", "Copy Path", "Ctrl+Shift+C", true},
 	{"file.undo", "Undo", "Ctrl+Z", false},
 	{"file.redo", "Redo", "Ctrl+Shift+Z", false},
+	{"file.redoAlt", "Redo (alternate)", "Ctrl+Y", false},
 	{"file.properties", "Properties", "Alt+Enter", true},
 	// Splits & panes
 	{"split.vertical", "Split Right", "Ctrl+Backslash", true},
@@ -104,6 +106,7 @@ var shortcutCatalog = []shortcutDef{
 	{"tools.terminal", "Toggle Terminal", "Ctrl+Backtick", true},
 	{"app.fullscreen", "Fullscreen", "F11", true},
 	{"refresh", "Refresh", "F5", true},
+	{"refresh.alt", "Refresh (alternate)", "Ctrl+R", true},
 	{"toggle_transfers", "Transfers", "Ctrl+J", true},
 }
 
@@ -124,6 +127,24 @@ var shortcutAllowedInText = func() map[string]bool {
 	}
 	return out
 }()
+
+var shortcutButtonByAction = map[string]string{}
+var shortcutActionByButton = map[string]string{}
+
+func shortcutButtonID(actionID string) string {
+	if btn, ok := shortcutButtonByAction[actionID]; ok {
+		return btn
+	}
+	return "sc_" + strings.ReplaceAll(actionID, ".", "_") + "_btn"
+}
+
+func init() {
+	for _, def := range shortcutCatalog {
+		btn := "sc_" + strings.ReplaceAll(def.ID, ".", "_") + "_btn"
+		shortcutButtonByAction[def.ID] = btn
+		shortcutActionByButton[btn] = def.ID
+	}
+}
 
 var shortcutProfileOverrides = map[string]map[string]string{
 	"finder": {
@@ -278,17 +299,17 @@ func eventChord(ev sdlEvent) keyChord {
 
 func (a *App) shortcutBinding(id string) string {
 	if a.settings != nil {
-		profile := settingString(a.settings, "shortcuts", "profile", "default")
-		if ov, ok := shortcutProfileOverrides[profile]; ok {
-			if seq, ok := ov[id]; ok {
-				return seq
-			}
-		}
 		if custom := a.customShortcutBindings(); custom != nil {
 			if raw, ok := custom[id]; ok {
 				if s, ok := raw.(string); ok {
 					return strings.TrimSpace(s)
 				}
+			}
+		}
+		profile := settingString(a.settings, "shortcuts", "profile", "default")
+		if ov, ok := shortcutProfileOverrides[profile]; ok {
+			if seq, ok := ov[id]; ok {
+				return seq
 			}
 		}
 	}
@@ -331,16 +352,30 @@ func (a *App) matchShortcut(ev sdlEvent) (string, bool) {
 			return def.ID, true
 		}
 	}
-	// Extra Qt-compatible aliases.
-	if ch.Ctrl && !ch.Alt && !ch.Shift && !ch.Meta {
-		if ch.Sym == 'r' {
-			return "refresh", true
-		}
-		if ch.Sym == 'y' {
-			return "file.redo", true
-		}
-	}
 	return "", false
+}
+
+func shortcutProducesText(ev sdlEvent) bool {
+	ch := eventChord(ev)
+	if ch.Ctrl || ch.Alt || ch.Meta {
+		return false
+	}
+	return ev.Sym >= 32 && ev.Sym < 127
+}
+
+func (a *App) runMatchedShortcut(ev sdlEvent, allowText bool) bool {
+	id, ok := a.matchShortcut(ev)
+	if !ok {
+		return false
+	}
+	if allowText && !shortcutAllowedInText[id] {
+		return false
+	}
+	if shortcutProducesText(ev) {
+		a.suppressNextText = true
+	}
+	a.runCommand(id)
+	return true
 }
 
 // ---------- focus management ----------
@@ -951,6 +986,10 @@ func (a *App) handleTextInput(text string) {
 	if text == "" {
 		return
 	}
+	if a.suppressNextText {
+		a.suppressNextText = false
+		return
+	}
 	if a.termFocused && a.showTerminal && a.activeScreen == "explorer" && a.overlay == nil {
 		a.sendPTY(text)
 		return
@@ -973,14 +1012,6 @@ func (a *App) handleTextInput(text string) {
 		return
 	}
 	if a.activeScreen == "explorer" {
-		if text == "/" && a.addressMode == 0 {
-			a.addressMode = 2
-			SetSubjectInt("address_mode", 2)
-			if fe := a.w("filter_edit"); fe != nil {
-				a.focusEditable(fe, false)
-			}
-			return
-		}
 		a.fileTypeAhead(text)
 		return
 	}
@@ -1561,6 +1592,9 @@ func (a *App) expandSelectedOrOpen() {
 func (a *App) handleKeyDown(ev sdlEvent) {
 	if a.activeScreen == "settings" && a.recordingShortcut != "" {
 		if a.captureShortcut(ev) {
+			if shortcutProducesText(ev) {
+				a.suppressNextText = true
+			}
 			return
 		}
 	}
@@ -1576,8 +1610,7 @@ func (a *App) handleKeyDown(ev sdlEvent) {
 	}
 	if a.activeScreen == "explorer" {
 		if ed := a.focusedEditable(); ed != nil {
-			if id, ok := a.matchShortcut(ev); ok && shortcutAllowedInText[id] {
-				a.runCommand(id)
+			if a.runMatchedShortcut(ev, true) {
 				return
 			}
 			if a.handleTextEditKey(ev) {
@@ -1595,6 +1628,9 @@ func (a *App) handleKeyDown(ev sdlEvent) {
 				a.cycleFocus(a.ex.Root(), ev.Mod&modShift != 0)
 				return
 			case keyReturn, keyKPEnter, keySpace:
+				if canonicalKeySym(ev.Sym) == keySpace {
+					a.suppressNextText = true
+				}
 				a.activateFocused()
 				return
 			case keyEscape:
@@ -1602,8 +1638,7 @@ func (a *App) handleKeyDown(ev sdlEvent) {
 				return
 			}
 		}
-		if id, ok := a.matchShortcut(ev); ok {
-			a.runCommand(id)
+		if a.runMatchedShortcut(ev, false) {
 			return
 		}
 		a.handleExplorerKey(ev)
@@ -1611,8 +1646,7 @@ func (a *App) handleKeyDown(ev sdlEvent) {
 	}
 	if a.activeScreen == "settings" {
 		if ed := a.focusedEditable(); ed != nil {
-			if id, ok := a.matchShortcut(ev); ok && shortcutAllowedInText[id] {
-				a.runCommand(id)
+			if a.runMatchedShortcut(ev, true) {
 				return
 			}
 			if a.handleTextEditKey(ev) {
@@ -1624,8 +1658,7 @@ func (a *App) handleKeyDown(ev sdlEvent) {
 			}
 			return
 		}
-		if id, ok := a.matchShortcut(ev); ok {
-			a.runCommand(id)
+		if a.runMatchedShortcut(ev, false) {
 			return
 		}
 	}
@@ -1675,6 +1708,7 @@ func (a *App) handleTouchEvent(ev sdlEvent) {
 	a.pointerX, a.pointerY = ev.X, ev.Y
 	switch phase {
 	case 1:
+		a.hideTooltip()
 		a.touchDown = true
 		a.handleMouseButton(1, 1, ev.X, ev.Y)
 	case 2:
@@ -1690,6 +1724,7 @@ func (a *App) handleTouchEvent(ev sdlEvent) {
 }
 
 func (a *App) handleWheelEvent(ev sdlEvent) {
+	a.hideTooltip()
 	root := a.activeFocusRoot()
 	if root == nil {
 		return
