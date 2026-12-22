@@ -15,7 +15,7 @@ Updated: 2026-12-22
 | Naming | Product, binary, launcher, desktop entry, icons and docs use **Sucuri** only; no legacy suffixed naming remains |
 | Linux install | `scripts/install.sh` installs to `~/.local/lib/sucuri`, one `~/.local/bin/sucuri` launcher, `sucuri.desktop` and icons |
 | Windows portability | Backend cross-compiles for Windows; platform pty helper, Windows state dirs, Win32 drives/statfs, explorer/clipboard integration, `.exe` bridge lookup, Win32 headless tick, CMake SDL2 fallback and MSYS2 workflow added |
-| Releases | `.github/workflows/release.yml` builds Linux/Windows, runs Linux tests, publishes stable tag releases and rolling `nightly` prerelease with installers/checksums |
+| Releases | `.github/workflows/release.yml` is green on Linux and Windows; publishes stable `v*` releases and a rolling `nightly` prerelease with installers/checksums and both archives |
 | Tests | Linux `ctest` 4/4 passed (`backend_protocol`, `bridge_protocol`, `backend_go_unit`, `sucuri_go`); Go vet clean; Shapeshifter generator tests unaffected |
 | JSON UI sync | `UI_CODEGEN=... tools/regen_ui.sh --check` passes |
 
