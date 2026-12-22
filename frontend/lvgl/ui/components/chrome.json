@@ -1,0 +1,384 @@
+{
+  "components": {
+    "ToolbarIconBtn": {
+      "params": [
+        "id",
+        "icon",
+        "label",
+        "handler",
+        "shortcut"
+      ],
+      "template": {
+        "kind": "button",
+        "id": "$id",
+        "classes": [
+          "icon_btn"
+        ],
+        "size": {
+          "width": 24,
+          "height": 24
+        },
+        "events": {
+          "clicked": "$handler"
+        },
+        "input": {
+          "focusable": true,
+          "accessible_label": "$label",
+          "shortcut": "$shortcut"
+        },
+        "icon": "$icon",
+        "icon_size": 14
+      }
+    },
+    "RibbonBtn": {
+      "params": [
+        "id",
+        "icon",
+        "label",
+        "handler",
+        "shortcut"
+      ],
+      "template": {
+        "kind": "button",
+        "id": "$id",
+        "classes": [
+          "ribbon_item"
+        ],
+        "size": {
+          "width": 82,
+          "height": 60
+        },
+        "layout": {
+          "type": "flex",
+          "flex": {
+            "flow": "column",
+            "main_place": "center",
+            "cross_place": "center"
+          }
+        },
+        "events": {
+          "clicked": "$handler"
+        },
+        "input": {
+          "focusable": true,
+          "accessible_label": "$label",
+          "shortcut": "$shortcut"
+        },
+        "icon": "$icon",
+        "children": [
+          {
+            "kind": "label",
+            "classes": [
+              "ribbon_item_label"
+            ],
+            "properties": {
+              "text": "$label",
+              "long_mode": "wrap"
+            },
+            "size": {
+              "width": "100%"
+            }
+          }
+        ],
+        "icon_size": 16
+      }
+    },
+    "SidebarItem": {
+      "params": [
+        "id",
+        "icon",
+        "label",
+        "handler"
+      ],
+      "template": {
+        "kind": "button",
+        "id": "$id",
+        "classes": [
+          "sidebar_item"
+        ],
+        "size": {
+          "width": "100%",
+          "height": 26
+        },
+        "layout": {
+          "type": "flex",
+          "flex": {
+            "flow": "row",
+            "main_place": "start",
+            "cross_place": "center"
+          }
+        },
+        "events": {
+          "clicked": "$handler"
+        },
+        "input": {
+          "focusable": true,
+          "accessible_label": "$label"
+        },
+        "icon": "$icon",
+        "children": [
+          {
+            "kind": "label",
+            "properties": {
+              "text": "$label"
+            }
+          }
+        ],
+        "icon_size": 14
+      }
+    },
+    "BreadcrumbSeg": {
+      "params": [
+        "id",
+        "label",
+        "handler"
+      ],
+      "template": {
+        "kind": "button",
+        "id": "$id",
+        "classes": [
+          "breadcrumb_pill"
+        ],
+        "size": {
+          "width": "content",
+          "height": 24
+        },
+        "events": {
+          "clicked": "$handler"
+        },
+        "input": {
+          "focusable": true,
+          "accessible_label": "$label"
+        },
+        "children": [
+          {
+            "kind": "label",
+            "properties": {
+              "text": "$label"
+            }
+          }
+        ]
+      }
+    },
+    "FileRow": {
+      "params": [
+        "id",
+        "icon",
+        "name",
+        "kind_label",
+        "size_label",
+        "mod_label",
+        "cls"
+      ],
+      "template": {
+        "kind": "button",
+        "id": "$id",
+        "classes": [
+          "$cls"
+        ],
+        "size": {
+          "width": "100%",
+          "height": 26
+        },
+        "layout": {
+          "type": "flex",
+          "flex": {
+            "flow": "row",
+            "main_place": "start",
+            "cross_place": "center"
+          }
+        },
+        "events": {
+          "clicked": "on_file_row_activate"
+        },
+        "input": {
+          "focusable": true
+        },
+        "icon": "$icon",
+        "children": [
+          {
+            "kind": "label",
+            "layout": {
+              "item": {
+                "flex_grow": 1
+              }
+            },
+            "properties": {
+              "text": "$name"
+            }
+          },
+          {
+            "kind": "label",
+            "classes": [
+              "txt_secondary"
+            ],
+            "size": {
+              "width": 92
+            },
+            "properties": {
+              "text": "$kind_label"
+            }
+          },
+          {
+            "kind": "label",
+            "classes": [
+              "txt_secondary"
+            ],
+            "size": {
+              "width": 84
+            },
+            "properties": {
+              "text": "$size_label"
+            }
+          },
+          {
+            "kind": "label",
+            "classes": [
+              "txt_muted"
+            ],
+            "size": {
+              "width": 116
+            },
+            "properties": {
+              "text": "$mod_label"
+            }
+          }
+        ]
+      }
+    },
+    "SettingToggleRow": {
+      "params": [
+        "lbl_id",
+        "sw_id",
+        "title",
+        "desc",
+        "state_key"
+      ],
+      "template": {
+        "kind": "obj",
+        "classes": [
+          "settings_row"
+        ],
+        "size": {
+          "width": "100%",
+          "height": "content"
+        },
+        "layout": {
+          "type": "flex",
+          "flex": {
+            "flow": "row",
+            "main_place": "space_between",
+            "cross_place": "center"
+          }
+        },
+        "children": [
+          {
+            "kind": "obj",
+            "layout": {
+              "type": "flex",
+              "flex": {
+                "flow": "column",
+                "cross_place": "start"
+              },
+              "item": {
+                "flex_grow": 1
+              }
+            },
+            "children": [
+              {
+                "kind": "label",
+                "id": "$lbl_id",
+                "classes": [
+                  "txt_primary"
+                ],
+                "properties": {
+                  "text": "$title"
+                }
+              },
+              {
+                "kind": "label",
+                "classes": [
+                  "txt_muted"
+                ],
+                "properties": {
+                  "text": "$desc"
+                }
+              }
+            ],
+            "size": {
+              "height": "content"
+            }
+          },
+          {
+            "kind": "switch",
+            "id": "$sw_id",
+            "size": {
+              "width": 44,
+              "height": 22
+            },
+            "bind": {
+              "checked": "$state_key"
+            },
+            "input": {
+              "focusable": true,
+              "accessible_label": "$title"
+            }
+          }
+        ]
+      }
+    },
+    "DialogHeader": {
+      "params": [
+        "title"
+      ],
+      "template": {
+        "kind": "obj",
+        "classes": [
+          "modal_header"
+        ],
+        "size": {
+          "width": "100%",
+          "height": 42
+        },
+        "layout": {
+          "type": "flex",
+          "flex": {
+            "flow": "row",
+            "main_place": "space_between",
+            "cross_place": "center"
+          }
+        },
+        "children": [
+          {
+            "kind": "label",
+            "classes": [
+              "dialog_title"
+            ],
+            "properties": {
+              "text": "$title"
+            }
+          },
+          {
+            "kind": "button",
+            "classes": [
+              "icon_btn"
+            ],
+            "size": {
+              "width": 26,
+              "height": 26
+            },
+            "input": {
+              "focusable": true,
+              "accessible_label": "Close"
+            },
+            "icon": "x",
+            "events": {
+              "clicked": "on_close_overlay"
+            },
+            "icon_size": 14
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,8 +1,12 @@
 #!/usr/bin/env bash
-# Install Sucuri (Qt UI + Goose backend) for the current user:
-#   ~/.local/lib/sucuri-qt/{sucuri,sucuri_ui.so,sucuri_core.so,sucuri-worker}
-#   ~/.local/bin/sucuri                        (launcher)
-#   ~/.local/share/applications/sucuri.desktop + hicolor icons
+# Install Sucuri (Qt UI + Go backends + JSON-generated LVGL sidecar) for the
+# current user:
+#   ~/.local/lib/sucuri-qt/{sucuri,sucuri_ui.so,sucuri_core.so,sucuri-worker,
+#                           sucuri-lvgl,sucuri-bridge}
+#   ~/.local/bin/sucuri                       (Qt launcher)
+#   ~/.local/bin/sucuri-lvgl                  (LVGL sidecar launcher)
+#   ~/.local/share/applications/sucuri.desktop + sucuri-lvgl.desktop
+#   hicolor icons
 #
 # Assets are referenced in place under this repository; user state
 # stays in ~/.config/sucuri, ~/.local/share/sucuri and
@@ -32,16 +36,15 @@ for arg in "$@"; do
 done
 
 if [[ "$UNINSTALL" == "1" ]]; then
-  rm -f "$BIN_DIR/sucuri" "$APPLICATIONS_DIR/sucuri.desktop"
+  rm -f "$BIN_DIR/sucuri" "$BIN_DIR/sucuri-lvgl"
+  rm -f "$APPLICATIONS_DIR/sucuri.desktop" "$APPLICATIONS_DIR/sucuri-lvgl.desktop"
   rm -rf "$LIB_DIR"
-  echo "removed Sucuri launcher and libraries (user data in ~/.config/sucuri kept)"
+  echo "removed Sucuri launchers and libraries (user data in ~/.config/sucuri kept)"
   exit 0
 fi
 
 if [[ "$SKIP_BUILD" != "1" ]]; then
-  if [[ ! -x "$ROOT/build/backend/goose/sucuri-worker" ]]; then
-    "$ROOT/scripts/build_backend.sh"
-  fi
+  "$ROOT/scripts/build_go_backend.sh"
   cmake -S "$ROOT" -B "$ROOT/build" -DCMAKE_BUILD_TYPE=Release >/dev/null
   cmake --build "$ROOT/build" -j"$(nproc)"
 fi
@@ -56,17 +59,26 @@ copy_atomic() {
   chmod --reference="$src" "$tmp" 2>/dev/null || chmod 755 "$tmp"
   mv -f "$tmp" "$dst"
 }
-copy_atomic "$ROOT/build/libsucuri_ui.so" "$LIB_DIR/libsucuri_ui.so"
-copy_atomic "$ROOT/build/libsucuri_core.so" "$LIB_DIR/libsucuri_core.so"
-copy_atomic "$ROOT/build/sucuri" "$LIB_DIR/sucuri"
-if [[ -x "$ROOT/build/backend/goose/sucuri-worker" ]]; then
-  copy_atomic "$ROOT/build/backend/goose/sucuri-worker" "$LIB_DIR/sucuri-worker"
+if [[ -f "$ROOT/build/libsucuri_ui.so" ]]; then
+  copy_atomic "$ROOT/build/libsucuri_ui.so" "$LIB_DIR/libsucuri_ui.so"
+  copy_atomic "$ROOT/build/libsucuri_core.so" "$LIB_DIR/libsucuri_core.so"
+  copy_atomic "$ROOT/build/sucuri" "$LIB_DIR/sucuri"
+fi
+if [[ -x "$ROOT/build/backend/go/sucuri-worker" ]]; then
+  copy_atomic "$ROOT/build/backend/go/sucuri-worker" "$LIB_DIR/sucuri-worker"
+fi
+if [[ -x "$ROOT/build/sucuri-lvgl" ]]; then
+  copy_atomic "$ROOT/build/sucuri-lvgl" "$LIB_DIR/sucuri-lvgl"
+fi
+if [[ -x "$ROOT/build/backend/go/sucuri-bridge" ]]; then
+  copy_atomic "$ROOT/build/backend/go/sucuri-bridge" "$LIB_DIR/sucuri-bridge"
 fi
 
+if [[ -f "$ROOT/build/sucuri" ]]; then
 cat > "$BIN_DIR/sucuri" <<EOF
 #!/bin/sh
 # Sucuri launcher: Qt UI (libsucuri_ui.so) + core (libsucuri_core.so)
-# + Goose backend worker, all under ~/.local/lib/sucuri-qt.
+# + Go backend worker, all under ~/.local/lib/sucuri-qt.
 # Refresh with scripts/install.sh in $ROOT.
 export LD_LIBRARY_PATH="\${HOME}/.local/lib/sucuri-qt\${LD_LIBRARY_PATH:+:\${LD_LIBRARY_PATH}}"
 export SUCURI_WORKER="\${SUCURI_WORKER:-\${HOME}/.local/lib/sucuri-qt/sucuri-worker}"
@@ -74,9 +86,22 @@ export SUCURI_ASSETS_DIR="\${SUCURI_ASSETS_DIR:-$ROOT/assets}"
 exec "\${HOME}/.local/lib/sucuri-qt/sucuri" "\$@"
 EOF
 chmod +x "$BIN_DIR/sucuri"
+fi
 
-if [[ ! -e "$APPLICATIONS_DIR/sucuri.desktop" ]]; then
-  cat > "$APPLICATIONS_DIR/sucuri.desktop" <<EOF
+if [[ -x "$ROOT/build/sucuri-lvgl" ]]; then
+cat > "$BIN_DIR/sucuri-lvgl" <<EOF
+#!/bin/sh
+# Sucuri LVGL launcher: Go + C/LVGL sidecar + sucuri-bridge.
+# Refresh with scripts/install.sh in $ROOT.
+export SUCURI_BRIDGE="\${SUCURI_BRIDGE:-\${HOME}/.local/lib/sucuri-qt/sucuri-bridge}"
+export SUCURI_ASSETS_DIR="\${SUCURI_ASSETS_DIR:-$ROOT/assets}"
+exec "\${HOME}/.local/lib/sucuri-qt/sucuri-lvgl" "\$@"
+EOF
+chmod +x "$BIN_DIR/sucuri-lvgl"
+fi
+
+if [[ -f "$ROOT/build/sucuri" ]]; then
+cat > "$APPLICATIONS_DIR/sucuri.desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Version=1.0
@@ -88,9 +113,29 @@ TryExec=$BIN_DIR/sucuri
 Icon=sucuri-light
 Terminal=false
 Categories=System;FileTools;FileManager;
+MimeType=inode/directory;
 Keywords=file;manager;explorer;files;
 StartupNotify=true
 StartupWMClass=sucuri
+EOF
+fi
+if [[ -x "$ROOT/build/sucuri-lvgl" ]]; then
+cat > "$APPLICATIONS_DIR/sucuri-lvgl.desktop" <<EOF
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Sucuri LVGL
+GenericName=File Manager
+Comment=Multi-pane file navigator (Qt-free LVGL frontend)
+Exec=$BIN_DIR/sucuri-lvgl %F
+TryExec=$BIN_DIR/sucuri-lvgl
+Icon=sucuri-light
+Terminal=false
+Categories=System;FileTools;FileManager;
+MimeType=inode/directory;
+Keywords=file;manager;explorer;files;lvgl;
+StartupNotify=true
+StartupWMClass=sucuri-lvgl
 EOF
 fi
 if [[ ! -e "$ICONS_DIR/sucuri-light.svg" && -e "$ROOT/assets/sucuri_light.svg" ]]; then
@@ -100,4 +145,4 @@ if [[ ! -e "$ICONS_DIR/sucuri-dark.svg" && -e "$ROOT/assets/sucuri_dark.svg" ]];
   cp "$ROOT/assets/sucuri_dark.svg" "$ICONS_DIR/sucuri-dark.svg"
 fi
 
-echo "installed: $BIN_DIR/sucuri (binaries in $LIB_DIR)"
+echo "installed: $LIB_DIR (launchers in $BIN_DIR)"

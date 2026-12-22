@@ -1,23 +1,41 @@
-Sucuri — Qt 6 Widgets C++20 file navigator. UI library libsucuri_ui
-(include/sucuri_ui.h, plain C ABI) + libsucuri_core
-(include/sucuri_core.h, plain C ABI, language/OS-agnostic) +
-executable `sucuri` (app/). Core speaks Sucuri Protocol v1 JSON
-(length-prefixed [u32 BE][UTF-8 JSON], contract/protocol_v1.schema.json,
-contract/actions.hpp) to backend workers spawned as
-`sucuri-worker <module>` (fs config session system transfer pty search
-sizer watch archive hash thumb pdf). POSIX backend: backend/goose/
-(sucuri.goose + shim), built by scripts/build_backend.sh into
-build/backend/goose/. Windows uses an alternative Protocol v1 backend;
-contracts are OS-agnostic (UTF-8 paths POSIX/Windows/UNC, binary stdio).
-Build: cmake -S . -B build && cmake --build build. Install:
-scripts/install.sh (~/.local/lib/sucuri-qt/{sucuri,*.so,sucuri-worker}).
-Tests: ctest --test-dir build (ffi_smoke, core_dialect,
-backend_protocol). Bench: tools/bench_protocol.py. Assets:
-tools/gen_assets.py + tools/data/*.json -> src/generated/*.hpp;
-assets/fonts (Inter, JetBrains Mono), assets/emojis.json, assets/sucuri_*.svg.
-Features: embedded typical file-type icons, emoji badges/search, PDF/image/
-video/audio/office/archive previews. Themes: tools/data/builtin_themes.json
-(8 built-ins) + user themes in ~/.config/sucuri/themes/. State:
-~/.config/sucuri/{settings,session,window,metadata-kv}.json,
-gtk-3.0/bookmarks; bug-only log at $XDG_DATA_HOME/sucuri/error.log. Env:
-SUCURI_WORKER, SUCURI_ASSETS_DIR.
+Sucuri — Linux file navigator with three separated stacks sharing Sucuri
+Protocol v1 ([u32 BE length][UTF-8 JSON], contracts/protocol_v1.schema.json,
+contracts/README.md):
+1. Legacy Qt+Goose: frontend/qt (Qt 6 Widgets C++20 libsucuri_ui +
+libsucuri_core) + backend/goose (untouched, buildable with
+scripts/build_backend.sh when Goose 2026.6 is installed).
+2. Qt+Go: frontend/qt + backend/go Go worker (scripts/build_go_backend.sh ->
+build/backend/go/sucuri-worker).
+3. LVGL sidecar (Go + C only, no C++): frontend/lvgl/ui/ pure JSON sources ->
+frontend/lvgl/generated/ committed LVGL v9.6.1 C (received from external
+JSON->LVGL generator; Sucuri runtime/build does not know the generator).
+frontend/lvgl/go is the Go app via cgo; frontend/lvgl/c is minimal SDL/LVGL
+glue; backend/go/cmd/sucuri-bridge is the UI-neutral sidecar. Build with
+SUCURI_LVGL_DIR=/path/to/lvgl cmake -S . -B build -DSUCURI_BUILD_QT=OFF &&
+cmake --build build (or scripts/build_lvgl_sidecar.sh).
+contracts/ holds protocol schema, actions.hpp, and C ABI headers
+(contracts/include/sucuri_ui.h, contracts/include/sucuri_core.h).
+frontend/lvgl/ui JSON: app.json + screens/, overlays/ (dialogs, context_menu,
+pane_appearance), styles/, components/, templates/ (file_row, tab_item,
+breadcrumb_seg, sidebar_item, sidebar_tree_item, action_row, emoji_cell,
+grid_item, tree_row, column_panel, column_entry, menu_group emitted as C
+ui_template_* APIs), themes/, i18n/, fonts/ (DejaVuSans + DejaVuSansMono).
+Dynamic data flows through generated templates/overlays and reactive subjects
+(ui_get_subject_by_name); events dispatch through one exported Go callback
+(event_dispatch). Overlay close buttons dispatch on_close_overlay so Go state
+stays in sync; no JSON overlay grid descriptors order dependency remains.
+Regenerate UI C: UI_CODEGEN=/path/to/generator tools/regen_ui.sh [--check].
+Assets/tools: tools/gen_assets.py + tools/data/*.json -> frontend/qt/src/generated/;
+tools/regen_ui.sh; tools/bench_protocol.py.
+Build/tests: scripts/build_go_backend.sh; cmake -S . -B build
+-DSUCURI_LVGL_DIR=...; ctest --test-dir build --output-on-failure (Go backend
+unit, backend/bridge protocol, lvgl_sidecar_go, Qt tests when Qt dev packages
+present). Legacy Goose worker remains in backend/goose.
+Features: tabbed file browsing, sidebar places/bookmarks/folders/drives,
+list/details/grid/columns/tree views, hidden toggle, thumbnails and
+image/text/markdown/PDF/metadata previews, pane accent/tint/theme overlay,
+settings controls, search/finder, transfers, ANSI terminal, archive/properties/
+emoji dialogs, i18n, themes; Qt frontend also has full 0.1.1 feature set. State: ~/.config/sucuri/{settings,session,window,metadata-kv,starred,
+recent,folderViews,bookmarks}.json, gtk-3.0/bookmarks; bug log at
+$XDG_DATA_HOME/sucuri/error.log. Env: SUCURI_BRIDGE, SUCURI_WORKER,
+SUCURI_ASSETS_DIR, SUCURI_LVGL_DIR.

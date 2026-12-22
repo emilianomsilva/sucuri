@@ -7,7 +7,7 @@ binary serves every module: it is launched as
 `thumb`) and speaks **Sucuri Protocol v1** — length-prefixed JSON
 frames (4-byte big-endian length) over stdin/stdout, with the
 `protocol.hello` handshake required before any module method.
-The normative contract lives in [`../../contract/`](../../contract/).
+The normative contract lives in [`../../contracts/`](../../contracts/).
 
 The core (`libsucuri_core`) spawns one worker process per module
 on demand (a small pool for `thumb`/`hash`/`archive`), pipelines

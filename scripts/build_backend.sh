@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build the Goose backend (backend/goose/sucuri.goose) ->
 # build/backend/goose/sucuri-worker.
-# The monolith binary selects its module from argv[1] (see contract/);
+# The monolith binary selects its module from argv[1] (see contracts/);
 # the core spawns it as `sucuri-worker <module>` per Protocol v1 module.
 set -euo pipefail
 

@@ -1,0 +1,999 @@
+{
+  "overlays": [
+    {
+      "id": "pane_appearance",
+      "title": "Pane Theme & Accent",
+      "modal": true,
+      "scrim_color": "#000000",
+      "scrim_opa": 0,
+      "root": {
+        "id": "pane_appearance_card",
+        "kind": "obj",
+        "classes": [
+          "pane_appearance_card"
+        ],
+        "size": {
+          "width": 220,
+          "height": "content"
+        },
+        "layout": {
+          "type": "flex",
+          "flex": {
+            "flow": "column",
+            "main_place": "start",
+            "cross_place": "start"
+          },
+          "align": "top_left",
+          "offset": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        "children": [
+          {
+            "id": "pa_title",
+            "kind": "label",
+            "classes": [
+              "settings_section_caption"
+            ],
+            "properties": {
+              "text": "Pane Theme & Accent"
+            }
+          },
+          {
+            "id": "pa_inherit_btn",
+            "kind": "button",
+            "classes": [
+              "chrome_btn"
+            ],
+            "events": {
+              "clicked": "on_pane_theme_inherit"
+            },
+            "children": [
+              {
+                "kind": "label",
+                "properties": {
+                  "text": "Inherit global theme"
+                }
+              }
+            ]
+          },
+          {
+            "id": "pa_swatch_grid",
+            "kind": "obj",
+            "size": {
+              "width": "100%",
+              "height": "content"
+            },
+            "layout": {
+              "type": "grid",
+              "grid": {
+                "columns": [
+                  26,
+                  26,
+                  26,
+                  26,
+                  26,
+                  26,
+                  26
+                ],
+                "rows": [
+                  "content",
+                  "content",
+                  "content"
+                ],
+                "column_align": "start",
+                "row_align": "center"
+              }
+            },
+            "styles": {
+              "main": {
+                "default": {
+                  "pad_all": 0,
+                  "pad_row": 0,
+                  "pad_column": 0
+                }
+              }
+            },
+            "children": [
+              {
+                "id": "pa_swatch_0",
+                "kind": "button",
+                "size": {
+                  "width": 20,
+                  "height": 20
+                },
+                "ext_click_area": 2,
+                "styles": {
+                  "main": {
+                    "default": {
+                      "bg_color": "#3b82f6",
+                      "bg_opa": 255,
+                      "radius": 10,
+                      "border_width": 1,
+                      "border_color": "$border_subtle"
+                    }
+                  }
+                },
+                "events": {
+                  "clicked": "on_pane_swatch_click"
+                },
+                "input": {
+                  "focusable": true,
+                  "accessible_label": "Blue"
+                },
+                "layout": {
+                  "item": {
+                    "grid_cell": {
+                      "column_pos": 0,
+                      "column_span": 1,
+                      "row_pos": 0,
+                      "row_span": 1
+                    }
+                  }
+                }
+              },
+              {
+                "id": "pa_swatch_1",
+                "kind": "button",
+                "size": {
+                  "width": 20,
+                  "height": 20
+                },
+                "ext_click_area": 2,
+                "styles": {
+                  "main": {
+                    "default": {
+                      "bg_color": "#6366f1",
+                      "bg_opa": 255,
+                      "radius": 10,
+                      "border_width": 1,
+                      "border_color": "$border_subtle"
+                    }
+                  }
+                },
+                "events": {
+                  "clicked": "on_pane_swatch_click"
+                },
+                "input": {
+                  "focusable": true,
+                  "accessible_label": "Indigo"
+                },
+                "layout": {
+                  "item": {
+                    "grid_cell": {
+                      "column_pos": 1,
+                      "column_span": 1,
+                      "row_pos": 0,
+                      "row_span": 1
+                    }
+                  }
+                }
+              },
+              {
+                "id": "pa_swatch_2",
+                "kind": "button",
+                "size": {
+                  "width": 20,
+                  "height": 20
+                },
+                "ext_click_area": 2,
+                "styles": {
+                  "main": {
+                    "default": {
+                      "bg_color": "#8b5cf6",
+                      "bg_opa": 255,
+                      "radius": 10,
+                      "border_width": 1,
+                      "border_color": "$border_subtle"
+                    }
+                  }
+                },
+                "events": {
+                  "clicked": "on_pane_swatch_click"
+                },
+                "input": {
+                  "focusable": true,
+                  "accessible_label": "Violet"
+                },
+                "layout": {
+                  "item": {
+                    "grid_cell": {
+                      "column_pos": 2,
+                      "column_span": 1,
+                      "row_pos": 0,
+                      "row_span": 1
+                    }
+                  }
+                }
+              },
+              {
+                "id": "pa_swatch_3",
+                "kind": "button",
+                "size": {
+                  "width": 20,
+                  "height": 20
+                },
+                "ext_click_area": 2,
+                "styles": {
+                  "main": {
+                    "default": {
+                      "bg_color": "#a855f7",
+                      "bg_opa": 255,
+                      "radius": 10,
+                      "border_width": 1,
+                      "border_color": "$border_subtle"
+                    }
+                  }
+                },
+                "events": {
+                  "clicked": "on_pane_swatch_click"
+                },
+                "input": {
+                  "focusable": true,
+                  "accessible_label": "Purple"
+                },
+                "layout": {
+                  "item": {
+                    "grid_cell": {
+                      "column_pos": 3,
+                      "column_span": 1,
+                      "row_pos": 0,
+                      "row_span": 1
+                    }
+                  }
+                }
+              },
+              {
+                "id": "pa_swatch_4",
+                "kind": "button",
+                "size": {
+                  "width": 20,
+                  "height": 20
+                },
+                "ext_click_area": 2,
+                "styles": {
+                  "main": {
+                    "default": {
+                      "bg_color": "#d946ef",
+                      "bg_opa": 255,
+                      "radius": 10,
+                      "border_width": 1,
+                      "border_color": "$border_subtle"
+                    }
+                  }
+                },
+                "events": {
+                  "clicked": "on_pane_swatch_click"
+                },
+                "input": {
+                  "focusable": true,
+                  "accessible_label": "Fuchsia"
+                },
+                "layout": {
+                  "item": {
+                    "grid_cell": {
+                      "column_pos": 4,
+                      "column_span": 1,
+                      "row_pos": 0,
+                      "row_span": 1
+                    }
+                  }
+                }
+              },
+              {
+                "id": "pa_swatch_5",
+                "kind": "button",
+                "size": {
+                  "width": 20,
+                  "height": 20
+                },
+                "ext_click_area": 2,
+                "styles": {
+                  "main": {
+                    "default": {
+                      "bg_color": "#ec4899",
+                      "bg_opa": 255,
+                      "radius": 10,
+                      "border_width": 1,
+                      "border_color": "$border_subtle"
+                    }
+                  }
+                },
+                "events": {
+                  "clicked": "on_pane_swatch_click"
+                },
+                "input": {
+                  "focusable": true,
+                  "accessible_label": "Pink"
+                },
+                "layout": {
+                  "item": {
+                    "grid_cell": {
+                      "column_pos": 5,
+                      "column_span": 1,
+                      "row_pos": 0,
+                      "row_span": 1
+                    }
+                  }
+                }
+              },
+              {
+                "id": "pa_swatch_6",
+                "kind": "button",
+                "size": {
+                  "width": 20,
+                  "height": 20
+                },
+                "ext_click_area": 2,
+                "styles": {
+                  "main": {
+                    "default": {
+                      "bg_color": "#f43f5e",
+                      "bg_opa": 255,
+                      "radius": 10,
+                      "border_width": 1,
+                      "border_color": "$border_subtle"
+                    }
+                  }
+                },
+                "events": {
+                  "clicked": "on_pane_swatch_click"
+                },
+                "input": {
+                  "focusable": true,
+                  "accessible_label": "Rose"
+                },
+                "layout": {
+                  "item": {
+                    "grid_cell": {
+                      "column_pos": 6,
+                      "column_span": 1,
+                      "row_pos": 0,
+                      "row_span": 1
+                    }
+                  }
+                }
+              },
+              {
+                "id": "pa_swatch_7",
+                "kind": "button",
+                "size": {
+                  "width": 20,
+                  "height": 20
+                },
+                "ext_click_area": 2,
+                "styles": {
+                  "main": {
+                    "default": {
+                      "bg_color": "#ef4444",
+                      "bg_opa": 255,
+                      "radius": 10,
+                      "border_width": 1,
+                      "border_color": "$border_subtle"
+                    }
+                  }
+                },
+                "events": {
+                  "clicked": "on_pane_swatch_click"
+                },
+                "input": {
+                  "focusable": true,
+                  "accessible_label": "Red"
+                },
+                "layout": {
+                  "item": {
+                    "grid_cell": {
+                      "column_pos": 0,
+                      "column_span": 1,
+                      "row_pos": 1,
+                      "row_span": 1
+                    }
+                  }
+                }
+              },
+              {
+                "id": "pa_swatch_8",
+                "kind": "button",
+                "size": {
+                  "width": 20,
+                  "height": 20
+                },
+                "ext_click_area": 2,
+                "styles": {
+                  "main": {
+                    "default": {
+                      "bg_color": "#f97316",
+                      "bg_opa": 255,
+                      "radius": 10,
+                      "border_width": 1,
+                      "border_color": "$border_subtle"
+                    }
+                  }
+                },
+                "events": {
+                  "clicked": "on_pane_swatch_click"
+                },
+                "input": {
+                  "focusable": true,
+                  "accessible_label": "Orange"
+                },
+                "layout": {
+                  "item": {
+                    "grid_cell": {
+                      "column_pos": 1,
+                      "column_span": 1,
+                      "row_pos": 1,
+                      "row_span": 1
+                    }
+                  }
+                }
+              },
+              {
+                "id": "pa_swatch_9",
+                "kind": "button",
+                "size": {
+                  "width": 20,
+                  "height": 20
+                },
+                "ext_click_area": 2,
+                "styles": {
+                  "main": {
+                    "default": {
+                      "bg_color": "#f59e0b",
+                      "bg_opa": 255,
+                      "radius": 10,
+                      "border_width": 1,
+                      "border_color": "$border_subtle"
+                    }
+                  }
+                },
+                "events": {
+                  "clicked": "on_pane_swatch_click"
+                },
+                "input": {
+                  "focusable": true,
+                  "accessible_label": "Amber"
+                },
+                "layout": {
+                  "item": {
+                    "grid_cell": {
+                      "column_pos": 2,
+                      "column_span": 1,
+                      "row_pos": 1,
+                      "row_span": 1
+                    }
+                  }
+                }
+              },
+              {
+                "id": "pa_swatch_10",
+                "kind": "button",
+                "size": {
+                  "width": 20,
+                  "height": 20
+                },
+                "ext_click_area": 2,
+                "styles": {
+                  "main": {
+                    "default": {
+                      "bg_color": "#eab308",
+                      "bg_opa": 255,
+                      "radius": 10,
+                      "border_width": 1,
+                      "border_color": "$border_subtle"
+                    }
+                  }
+                },
+                "events": {
+                  "clicked": "on_pane_swatch_click"
+                },
+                "input": {
+                  "focusable": true,
+                  "accessible_label": "Yellow"
+                },
+                "layout": {
+                  "item": {
+                    "grid_cell": {
+                      "column_pos": 3,
+                      "column_span": 1,
+                      "row_pos": 1,
+                      "row_span": 1
+                    }
+                  }
+                }
+              },
+              {
+                "id": "pa_swatch_11",
+                "kind": "button",
+                "size": {
+                  "width": 20,
+                  "height": 20
+                },
+                "ext_click_area": 2,
+                "styles": {
+                  "main": {
+                    "default": {
+                      "bg_color": "#84cc16",
+                      "bg_opa": 255,
+                      "radius": 10,
+                      "border_width": 1,
+                      "border_color": "$border_subtle"
+                    }
+                  }
+                },
+                "events": {
+                  "clicked": "on_pane_swatch_click"
+                },
+                "input": {
+                  "focusable": true,
+                  "accessible_label": "Lime"
+                },
+                "layout": {
+                  "item": {
+                    "grid_cell": {
+                      "column_pos": 4,
+                      "column_span": 1,
+                      "row_pos": 1,
+                      "row_span": 1
+                    }
+                  }
+                }
+              },
+              {
+                "id": "pa_swatch_12",
+                "kind": "button",
+                "size": {
+                  "width": 20,
+                  "height": 20
+                },
+                "ext_click_area": 2,
+                "styles": {
+                  "main": {
+                    "default": {
+                      "bg_color": "#22c55e",
+                      "bg_opa": 255,
+                      "radius": 10,
+                      "border_width": 1,
+                      "border_color": "$border_subtle"
+                    }
+                  }
+                },
+                "events": {
+                  "clicked": "on_pane_swatch_click"
+                },
+                "input": {
+                  "focusable": true,
+                  "accessible_label": "Green"
+                },
+                "layout": {
+                  "item": {
+                    "grid_cell": {
+                      "column_pos": 5,
+                      "column_span": 1,
+                      "row_pos": 1,
+                      "row_span": 1
+                    }
+                  }
+                }
+              },
+              {
+                "id": "pa_swatch_13",
+                "kind": "button",
+                "size": {
+                  "width": 20,
+                  "height": 20
+                },
+                "ext_click_area": 2,
+                "styles": {
+                  "main": {
+                    "default": {
+                      "bg_color": "#10b981",
+                      "bg_opa": 255,
+                      "radius": 10,
+                      "border_width": 1,
+                      "border_color": "$border_subtle"
+                    }
+                  }
+                },
+                "events": {
+                  "clicked": "on_pane_swatch_click"
+                },
+                "input": {
+                  "focusable": true,
+                  "accessible_label": "Emerald"
+                },
+                "layout": {
+                  "item": {
+                    "grid_cell": {
+                      "column_pos": 6,
+                      "column_span": 1,
+                      "row_pos": 1,
+                      "row_span": 1
+                    }
+                  }
+                }
+              },
+              {
+                "id": "pa_swatch_14",
+                "kind": "button",
+                "size": {
+                  "width": 20,
+                  "height": 20
+                },
+                "ext_click_area": 2,
+                "styles": {
+                  "main": {
+                    "default": {
+                      "bg_color": "#14b8a6",
+                      "bg_opa": 255,
+                      "radius": 10,
+                      "border_width": 1,
+                      "border_color": "$border_subtle"
+                    }
+                  }
+                },
+                "events": {
+                  "clicked": "on_pane_swatch_click"
+                },
+                "input": {
+                  "focusable": true,
+                  "accessible_label": "Teal"
+                },
+                "layout": {
+                  "item": {
+                    "grid_cell": {
+                      "column_pos": 0,
+                      "column_span": 1,
+                      "row_pos": 2,
+                      "row_span": 1
+                    }
+                  }
+                }
+              },
+              {
+                "id": "pa_swatch_15",
+                "kind": "button",
+                "size": {
+                  "width": 20,
+                  "height": 20
+                },
+                "ext_click_area": 2,
+                "styles": {
+                  "main": {
+                    "default": {
+                      "bg_color": "#06b6d4",
+                      "bg_opa": 255,
+                      "radius": 10,
+                      "border_width": 1,
+                      "border_color": "$border_subtle"
+                    }
+                  }
+                },
+                "events": {
+                  "clicked": "on_pane_swatch_click"
+                },
+                "input": {
+                  "focusable": true,
+                  "accessible_label": "Cyan"
+                },
+                "layout": {
+                  "item": {
+                    "grid_cell": {
+                      "column_pos": 1,
+                      "column_span": 1,
+                      "row_pos": 2,
+                      "row_span": 1
+                    }
+                  }
+                }
+              },
+              {
+                "id": "pa_swatch_16",
+                "kind": "button",
+                "size": {
+                  "width": 20,
+                  "height": 20
+                },
+                "ext_click_area": 2,
+                "styles": {
+                  "main": {
+                    "default": {
+                      "bg_color": "#0ea5e9",
+                      "bg_opa": 255,
+                      "radius": 10,
+                      "border_width": 1,
+                      "border_color": "$border_subtle"
+                    }
+                  }
+                },
+                "events": {
+                  "clicked": "on_pane_swatch_click"
+                },
+                "input": {
+                  "focusable": true,
+                  "accessible_label": "Sky"
+                },
+                "layout": {
+                  "item": {
+                    "grid_cell": {
+                      "column_pos": 2,
+                      "column_span": 1,
+                      "row_pos": 2,
+                      "row_span": 1
+                    }
+                  }
+                }
+              },
+              {
+                "id": "pa_swatch_17",
+                "kind": "button",
+                "size": {
+                  "width": 20,
+                  "height": 20
+                },
+                "ext_click_area": 2,
+                "styles": {
+                  "main": {
+                    "default": {
+                      "bg_color": "#b45309",
+                      "bg_opa": 255,
+                      "radius": 10,
+                      "border_width": 1,
+                      "border_color": "$border_subtle"
+                    }
+                  }
+                },
+                "events": {
+                  "clicked": "on_pane_swatch_click"
+                },
+                "input": {
+                  "focusable": true,
+                  "accessible_label": "Chocolate"
+                },
+                "layout": {
+                  "item": {
+                    "grid_cell": {
+                      "column_pos": 3,
+                      "column_span": 1,
+                      "row_pos": 2,
+                      "row_span": 1
+                    }
+                  }
+                }
+              },
+              {
+                "id": "pa_swatch_18",
+                "kind": "button",
+                "size": {
+                  "width": 20,
+                  "height": 20
+                },
+                "ext_click_area": 2,
+                "styles": {
+                  "main": {
+                    "default": {
+                      "bg_color": "#65a30d",
+                      "bg_opa": 255,
+                      "radius": 10,
+                      "border_width": 1,
+                      "border_color": "$border_subtle"
+                    }
+                  }
+                },
+                "events": {
+                  "clicked": "on_pane_swatch_click"
+                },
+                "input": {
+                  "focusable": true,
+                  "accessible_label": "Olive"
+                },
+                "layout": {
+                  "item": {
+                    "grid_cell": {
+                      "column_pos": 4,
+                      "column_span": 1,
+                      "row_pos": 2,
+                      "row_span": 1
+                    }
+                  }
+                }
+              },
+              {
+                "id": "pa_swatch_19",
+                "kind": "button",
+                "size": {
+                  "width": 20,
+                  "height": 20
+                },
+                "ext_click_area": 2,
+                "styles": {
+                  "main": {
+                    "default": {
+                      "bg_color": "#1e40af",
+                      "bg_opa": 255,
+                      "radius": 10,
+                      "border_width": 1,
+                      "border_color": "$border_subtle"
+                    }
+                  }
+                },
+                "events": {
+                  "clicked": "on_pane_swatch_click"
+                },
+                "input": {
+                  "focusable": true,
+                  "accessible_label": "Navy"
+                },
+                "layout": {
+                  "item": {
+                    "grid_cell": {
+                      "column_pos": 5,
+                      "column_span": 1,
+                      "row_pos": 2,
+                      "row_span": 1
+                    }
+                  }
+                }
+              },
+              {
+                "id": "pa_swatch_20",
+                "kind": "button",
+                "size": {
+                  "width": 20,
+                  "height": 20
+                },
+                "ext_click_area": 2,
+                "styles": {
+                  "main": {
+                    "default": {
+                      "bg_color": "#be123c",
+                      "bg_opa": 255,
+                      "radius": 10,
+                      "border_width": 1,
+                      "border_color": "$border_subtle"
+                    }
+                  }
+                },
+                "events": {
+                  "clicked": "on_pane_swatch_click"
+                },
+                "input": {
+                  "focusable": true,
+                  "accessible_label": "Burgundy"
+                },
+                "layout": {
+                  "item": {
+                    "grid_cell": {
+                      "column_pos": 6,
+                      "column_span": 1,
+                      "row_pos": 2,
+                      "row_span": 1
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "id": "pa_tint_row",
+            "kind": "obj",
+            "size": {
+              "width": "100%",
+              "height": 26
+            },
+            "layout": {
+              "type": "flex",
+              "flex": {
+                "flow": "row",
+                "cross_place": "center"
+              }
+            },
+            "styles": {
+              "main": {
+                "default": {
+                  "pad_column": 6
+                }
+              }
+            },
+            "children": [
+              {
+                "kind": "label",
+                "classes": [
+                  "txt_primary"
+                ],
+                "properties": {
+                  "text": "Tint:"
+                }
+              },
+              {
+                "id": "pa_tint_slider",
+                "kind": "slider",
+                "size": {
+                  "width": 140,
+                  "height": 14
+                },
+                "layout": {
+                  "item": {
+                    "flex_grow": 1
+                  }
+                },
+                "properties": {
+                  "min": 0,
+                  "max": 20,
+                  "value": 8
+                },
+                "events": {
+                  "value_changed": "on_pane_tint_changed"
+                },
+                "classes": [
+                  "themed_slider"
+                ]
+              },
+              {
+                "id": "pa_tint_value",
+                "kind": "label",
+                "classes": [
+                  "settings_readout"
+                ],
+                "properties": {
+                  "text": "8%"
+                }
+              }
+            ]
+          },
+          {
+            "id": "pa_theme_combo",
+            "kind": "dropdown",
+            "size": {
+              "width": "100%",
+              "height": 30
+            },
+            "properties": {
+              "options": "Inherit global theme\nCatppuccin Mocha\nCatppuccin Latte\nNord\nDracula\nTokyo Night\nGruvbox Dark\nSolarized Light\nRosé Pine",
+              "selected": 0
+            },
+            "events": {
+              "value_changed": "on_pane_theme_changed"
+            },
+            "classes": [
+              "combo_box"
+            ],
+            "data": {
+              "symbol": ""
+            }
+          },
+          {
+            "kind": "button",
+            "id": "pa_close_btn",
+            "classes": [
+              "chrome_btn"
+            ],
+            "events": {
+              "clicked": "on_close_overlay"
+            },
+            "input": {
+              "focusable": true
+            },
+            "children": [
+              {
+                "kind": "label",
+                "properties": {
+                  "text": "Close"
+                }
+              }
+            ]
+          }
+        ],
+        "styles": {
+          "main": {
+            "default": {
+              "pad_all": 8,
+              "pad_row": 8
+            }
+          }
+        }
+      }
+    }
+  ]
+}

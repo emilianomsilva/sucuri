@@ -1,0 +1,58 @@
+#ifndef SUCURI_LVGL_RUNTIME_H
+#define SUCURI_LVGL_RUNTIME_H
+
+#include <stdint.h>
+#include <stddef.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+int sucuri_runtime_init(void);
+int sucuri_runtime_init_headless(int width, int height);
+uint32_t sucuri_runtime_pump(void);
+void sucuri_runtime_delay(uint32_t ms);
+int sucuri_runtime_should_quit(void);
+void sucuri_runtime_shutdown(void);
+void *sucuri_event_target(void *event);
+void *sucuri_event_current_target(void *event);
+int sucuri_obj_is_checked(void *obj);
+void sucuri_obj_set_checked(void *obj, int checked);
+void sucuri_bar_set_value(void *obj, int value);
+void *sucuri_image_dsc_from_png(const uint8_t *data, size_t len);
+void *sucuri_image_set_png(void *obj, const uint8_t *data, size_t len);
+void *sucuri_image_set_dsc_shared(void *obj, void *dsc);
+void sucuri_obj_set_pad_left(void *obj, int value);
+void sucuri_obj_set_width(void *obj, int value);
+void sucuri_set_slider_value(void *obj, int value);
+int sucuri_get_slider_value(void *obj);
+void sucuri_set_subject_color_by_name(const char *name, unsigned int rgb);
+unsigned int sucuri_get_subject_color_by_name(const char *name);
+void sucuri_scroll_to_bottom(void *obj);
+void sucuri_scroll_to_right(void *obj);
+const char *sucuri_obj_child_label_text(void *obj);
+void sucuri_image_set_asset(void *obj, const char *name);
+void sucuri_obj_set_icon_text(void *obj, const char *text);
+void sucuri_obj_set_icon_color(void *obj, unsigned int rgb);
+void sucuri_obj_set_text_color(void *obj, unsigned int rgb);
+void sucuri_obj_set_border_width(void *obj, int width);
+void sucuri_obj_set_bg_color(void *obj, unsigned int rgb);
+void sucuri_obj_set_border_color(void *obj, unsigned int rgb);
+void sucuri_obj_set_child_label_text(void *obj, const char *text);
+int sucuri_spinbox_get_value(void *obj);
+void sucuri_spinbox_set_value(void *obj, int value);
+void sucuri_window_set_fullscreen(int on);
+int sucuri_window_is_fullscreen(void);
+void sucuri_window_set_opacity(float opacity);
+void sucuri_window_apply_state(int x, int y, int w, int h, int maximized, int fullscreen);
+int sucuri_window_get_x(void);
+int sucuri_window_get_y(void);
+int sucuri_window_get_width(void);
+int sucuri_window_get_height(void);
+int sucuri_window_is_maximized(void);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

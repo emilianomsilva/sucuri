@@ -1,193 +1,196 @@
-# Sucuri — Qt 6 + Goose
+# Sucuri — Qt + Goose, Qt + Go, and JSON-generated LVGL sidecar
 
-Multi-pane file navigator for Linux. The interface is a Qt 6 Widgets
-C++20 library (`libsucuri_ui.so`) behind a plain C ABI
-([`include/sucuri_ui.h`](include/sucuri_ui.h)). All backend work is
-done by workers speaking **Sucuri Protocol v1** — length-prefixed
-JSON frames over stdio, one persistent worker process per module
-(see [`contract/`](contract/)). The application executable
-(`sucuri`) links the UI library and `libsucuri_core.so` in-process:
-the core owns the workers, the protocol client threads, the wire
-dialect normalization, caches and event coalescing.
+Multi-pane file navigator for Linux. The repository keeps three clearly
+separated implementations sharing **Sucuri Protocol v1**
+(`[uint32 BE length][UTF-8 JSON]` frames over stdio, see
+[`contracts/`](contracts/)):
 
-## Features
+- **Legacy Qt + Goose**: the original committed Qt 6 Widgets C++20 frontend
+  (`frontend/qt/`) and the Goose backend (`backend/goose/`). Goose code is
+  kept intact and buildable; it is never deleted or rewritten.
+- **Qt + Go (Goose retirement path)**: the same Qt frontend driven by the Go
+  backend workers in `backend/go/` (`sucuri-worker`) instead of Goose.
+- **LVGL sidecar (Go + C only)**: `frontend/lvgl/` is a Qt-free, C++-free
+  frontend. Its entire UI is declared in pure JSON under
+  `frontend/lvgl/ui/` and compiled externally to LVGL C in
+  `frontend/lvgl/generated/` (committed). The runtime is Go application logic
+  plus minimal C glue and the generated C/LVGL code. It talks to the
+  UI-neutral `sucuri-bridge` sidecar.
 
-- Multi-pane browsing with tabs, list/grid/details/columns/tree views,
-  zoom, hidden files, bookmarks and mounted drives.
-- Typical embedded file-type icons (PDF, Office, archives, images,
-  video, audio, code, Markdown, text, fonts, discs, databases) plus
-  selectable monochrome/colored icon packs and per-path overrides.
-- Emoji badges on files and folders (backend search across all emoji
-  categories, quick picker in Properties, and bottom-right badge).
-- Preview for images (including SVG/TIFF/ICO/AVIF/HEIC/JXL), PDF
-  (page navigation and text), video posters and media metadata, audio
-  metadata, office text, archives, text and Markdown.
-- Minimal bar and ribbon toolbars, command palette, sidebar, finder and
-  recursive search, folder sizer, transfers with conflict resolution,
-  integrated PTY terminal, batch rename and archive/compress/extract.
-- Settings, themes, i18n (en-US/pt-BR), session/window persistence and
-  a bug-only diagnostics log (`$XDG_DATA_HOME/sucuri/error.log`).
+Sucuri code does not know or depend on the JSON→LVGL generator: the generated
+C is received as source and compiled with LVGL. Regenerating it is an optional
+developer step (`tools/regen_ui.sh`, `UI_CODEGEN=/path/to/generator`).
 
 ## Repository layout
 
-```
-CMakeLists.txt          targets: sucuri_ui, sucuri_core, sucuri; install rules
-include/
-  sucuri_ui.h           C ABI: hosts push data/events into a UI
-  sucuri_core.h         C ABI: any front drives the backend via the core
-contract/               language/OS-agnostic contracts
-  protocol_v1.schema.json  wire schema (envelopes, modules, errors)
-  actions.hpp           UI -> core action identifiers
-  README.md             framing, path and stdio rules
-src/                    Qt Widgets UI library (libsucuri_ui)
-  app/ chrome/ core/ dialogs/ explorer/ layout/ widgets/
-  ffi/                  sucuri_ui.h implementation
-  generated/            generated static tables (tools/data -> gen_assets.py)
-core/                   libsucuri_core: protocol client (threaded,
-                        pipelined), backend gateway/pool, dialect
-                        normalization, AppHost orchestration, C ABI
-app/                    thin native front: main.cpp wiring only
+```text
+contracts/                    language/OS-agnostic contracts
+  protocol_v1.schema.json     Sucuri Protocol v1 wire schema
+  actions.hpp                 UI -> core action identifiers
+  include/sucuri_ui.h         C ABI for the Qt UI library
+  include/sucuri_core.h       C ABI for the Qt core library
 backend/
-  goose/                Goose backend worker (POSIX): sucuri.goose,
-                        config/transfer/metadata, domain/, fs/, shim/,
-                        and standalone test_*.goose (+ .build) module tests
-assets/                 fonts (Inter, JetBrains Mono), emojis.json and app icons
-tools/                  asset generator (gen_assets.py), data/, protocol benchmark
-scripts/                build_backend.sh, install.sh
-tests/                  cross-component tests: FFI smoke, core dialect,
-                        Protocol v1 backend probe
-build/                  CMake build dir (generated; holds backend worker)
+  goose/                      committed Goose worker (untouched, buildable)
+  go/                         Go worker + UI-neutral bridge (Protocol v1)
+    cmd/sucuri-worker/        module worker used by Qt+Go
+    cmd/sucuri-bridge/        bridge used by the LVGL sidecar
+    internal/                 protocol, store, backend modules, bridge
+frontend/
+  qt/                         Qt 6 Widgets C++20 frontend + libsucuri_core
+    app/ core/ src/ tests/
+  lvgl/                       Go + C(LVGL) sidecar — no C++
+    ui/                       pure-JSON UI sources (screens, overlays, styles,
+                              components, templates, themes, i18n, fonts)
+    generated/                committed C output received from the generator
+    go/                       Go application via cgo (bridge, state, events)
+    c/                        minimal C glue: SDL2/LVGL bootstrap + event filter
+    lv_conf.h                 LVGL v9.6.1 configuration
+assets/                       shared fonts, icons, emoji tables
+tools/                        asset/data tools, JSON→LVGL regeneration wrapper
+scripts/                      backend/sidecar install and build scripts
+tests/                        cross-component protocol and bridge probes
+CMakeLists.txt                builds Qt frontend (if Qt6 available) + LVGL C lib + Go sidecar
 ```
+
+## Features
+
+- Multi-pane browsing with splits (side-by-side or stacked, restored from the
+  session layout), tabs, list/grid/details/columns/tree views, zoom, hidden
+  files, bookmarks and mounted/mountable drives.
+- Anchored choices/menus that open below the button or pressed row, refined
+  icon rendering from full Lucide vector outlines, standardized 2px spacing
+  scale and reduced corner radii.
+- Sidebar virtual locations: Places, Bookmarks and Drives.
+- Typical embedded multicolor file-type icons (shared SVG sources rendered to
+  PNG for the LVGL sidecar), exact Lucide geometry/theme tokens, previews,
+  search, folder sizing, transfers, terminal, archives, batch rename, settings
+  and i18n (en-US/pt-BR) in the Qt frontend; the LVGL sidecar uses the same Go
+  backend protocols for navigation, tabs, split panes, sidebar, hidden files,
+  templates, search, global finder, folder sizes, previews, thumbnails,
+  transfers/conflicts, terminal PTY input/resize/close, archives, batch rename,
+  select-matching, move/copy, run-program/open-with, column chooser, user
+  scripts, window state, settings and prompts/overlays.
 
 ## Requirements
 
-- CMake ≥ 3.20, a C++20 compiler, Qt 6 Widgets/Core/Gui
-  (`qt6-base-dev` on Debian/Ubuntu); Qt6 Svg is used when available.
-- Goose `2026.6` (pinned; override with `GOOSE_EXPECTED_VERSION`)
-  for the POSIX backend.
-- python3 only to regenerate asset headers and run the protocol
-  probe/benchmark (not needed to build).
-- Optional command-line tools used by backend features when present:
-  Poppler (`pdftoppm`/`pdftotext`), `ffmpeg`/`ffprobe`, `zip`/`unzip`/
-  `tar`/`7z`, `lsblk`/`gio`/`udisksctl`, ImageMagick/Inkscape.
+- CMake ≥ 3.20, C11 compiler, Go ≥ 1.22.
+- SDL2 development headers (`libsdl2-dev`).
+- LVGL v9.6.1 source tree (`SUCURI_LVGL_DIR=/path/to/lvgl`).
+- Optional Qt 6 Widgets/Core/Gui development packages for the Qt frontend
+  (`-DSUCURI_BUILD_QT=OFF` skips it).
+- Goose `2026.6` only if building the legacy Goose worker.
+- Optional backend CLI tools when present: Poppler, ffmpeg/ffprobe,
+  zip/unzip/tar/7z, lsblk/gio/udisksctl/findmnt, ImageMagick/rsvg-convert.
 
 ## Build
 
+Go backend and bridge:
+
+```sh
+scripts/build_go_backend.sh       # -> build/backend/go/{sucuri-worker,sucuri-bridge}
 ```
-scripts/build_backend.sh                                # -> build/backend/goose/sucuri-worker
+
+LVGL sidecar (Go + C only; Qt not required):
+
+```sh
+SUCURI_LVGL_DIR=/path/to/lvgl \
+  SUCURI_BUILD_QT=OFF cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j"$(nproc)"  # builds LVGL library, generated C, and build/sucuri-lvgl
+./build/sucuri-lvgl [PATH]
+```
+
+Or directly:
+
+```sh
+SUCURI_LVGL_DIR=/path/to/lvgl scripts/build_lvgl_sidecar.sh
+```
+
+Qt + Go (and legacy Qt + Goose co-existence):
+
+```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j"$(nproc)"
-ctest --test-dir build                                  # FFI smoke + dialect + protocol probe
-python3 tools/bench_protocol.py                         # latency/throughput numbers
+scripts/install.sh --skip-build
 ```
 
-Goose-specific standalone module tests stay in `backend/goose/`
-because Goose resolves imports relative to the source file. They can
-be typechecked with `goose check test_*.goose` and run in isolation:
+Legacy Goose worker (unchanged path):
 
-```
-cd backend/goose
-HOME=$(mktemp -d) goose run test_fs.goose
+```sh
+GOOSE_EXPECTED_VERSION=2026.6 scripts/build_backend.sh
+# -> build/backend/goose/sucuri-worker
 ```
 
-Running them with a temporary `HOME` keeps config/metadata tests away
-from the real `~/.config/sucuri`.
+## JSON UI and code generation
 
-## Install (current user)
+- All LVGL UI lives in JSON under `frontend/lvgl/ui/`:
+  `app.json`, `screens/`, `overlays/`, `styles/`, `components/`,
+  `templates/`, `themes/`, `i18n/`, `fonts/`, `assets/`.
+- Multicolor file-type and app-icon PNG assets under
+  `frontend/lvgl/ui/assets/` are produced from the canonical Qt SVG sources
+  (`tools/data/icons.json`, `assets/sucuri_{dark,light}.svg`) by
+  `python3 tools/render_lvgl_assets.py`.
+- Dynamic lists and panes use `templates` (`pane_leaf` with embedded tabs,
+  address bar, views and status bar; `split_row`/`split_col` split hosts;
+  `file_row`, `tab_item`, `breadcrumb_seg`, `sidebar_item`,
+  `sidebar_tree_item`, `action_row`, `emoji_cell`, `grid_item`, `tree_row`,
+  `column_panel`, `column_entry`, `menu_group`) so even runtime rows/tabs/
+  breadcrumbs/sidebar entries/menus/grid cards/Miller columns/emoji cells and
+  split panes are generated from JSON widget trees, never hand-built in Go or
+  C.
+- The sidecar implements list/details/grid/columns/tree views, thumbnails and
+  image/text/markdown/PDF/metadata previews (including poster frames), pane
+  appearance overlay (accent swatches, tint slider, theme dropdown), settings
+  screen controls, ANSI-colored terminal output, dialog permission grid,
+  emoji picker and archive format/password validation from the same JSON
+  subjects/templates.
+- `frontend/lvgl/generated/` contains only the received LVGL C (`ui_lvgl.{c,h}`,
+  `ui_icons.{c,h}`, `ui_fonts.{c,h}`, `ui_assets.{c,h}`). Never edit it by
+  hand.
+- Regenerate after editing JSON:
 
+```sh
+UI_CODEGEN=/path/to/json-to-lvgl-generator tools/regen_ui.sh
+UI_CODEGEN=/path/to/generator tools/regen_ui.sh --check
 ```
-scripts/install.sh
+
+- `frontend/lvgl/go/` contains the sidecar application. It calls generated C
+  `ui_template_*`/`ui_*_lookup`/overlay APIs and `ui_get_subject_by_name`;
+  `frontend/lvgl/c/runtime.c` only bootstraps SDL/LVGL, forwards SDL text/key/
+  mouse events, and provides small helpers (PNG descriptors, asset/icon/
+  subject colors, slider/spinbox/window state, mouse move, object sizing,
+  scroll). The sidecar build target contains no C++ sources.
+- Benchmark LVGL vs Qt+Go/Qt+Goose build time, binary size, RSS/PSS and
+  feature latency with [`tools/benchmark_frontends.py`](tools/benchmark_frontends.py);
+  recorded numbers and methodology are in [`BENCHMARKS.md`](BENCHMARKS.md).
+- `frontend/lvgl/go_build.cmake` stamps the Go build with the hash of the
+  linked C UI archive so regenerated C/font/icon assets always relink. The
+  build still never invokes the JSON→LVGL generator.
+
+## Tests
+
+```sh
+ctest --test-dir build --output-on-failure
 ```
 
-Installs `sucuri`, `libsucuri_ui.so`, `libsucuri_core.so` and the
-Goose worker to `~/.local/lib/sucuri-qt/`, a launcher at
-`~/.local/bin/sucuri`, the `.desktop` entry and icons. Assets are
-referenced in place under this checkout; rebuilding the backend
-(`scripts/build_backend.sh`) and reinstalling updates the worker.
-`cmake --install build` also works on any platform (the worker is
-installed next to the executable when present in the build tree).
-`scripts/install.sh --uninstall` removes launcher and libraries
-(user data is kept).
+Includes Go backend unit tests, protocol/bridge probes, LVGL sidecar Go+C
+wiring test (`frontend/lvgl/go`), and, when Qt dev packages are present, Qt
+FFI/core/UI wiring tests. `ui_json_sync` runs when `UI_CODEGEN` points to the
+generator.
 
-## Run
+## Architecture contracts
 
-```
-~/.local/bin/sucuri [PATH...]
-build/sucuri [PATH...]                # from the build tree
-```
+- **Front ↔ backend**: Sucuri Protocol v1 JSON frames; module workers served
+  by `backend/go/cmd/sucuri-worker` or legacy `backend/goose/`.
+- **Qt frontend**: `libsucuri_ui.so` behind `contracts/include/sucuri_ui.h`,
+  `libsucuri_core.so` behind `contracts/include/sucuri_core.h`.
+- **LVGL sidecar ↔ bridge**: `sucuri-bridge` exposes `ui.*` commands and
+  `bridge.*` events over the same framing; no Qt or C++ dependency.
+- **LVGL sidecar ↔ UI**: generated C handles/templates/overlays from JSON;
+  minimal C runtime glue; Go application logic.
 
-Options: `-s/--select FILE` (open and select), `-w/--new-window`,
-`-q/--quit`, `-h/--help`, `--version`, `--` separator. Environment:
-`SUCURI_WORKER` (worker binary; default resolved next to the
-executable, then `backend/goose/` in the tree), `SUCURI_ASSETS_DIR`
-(fonts/icons directory, default `<repo>/assets`).
+## Legacy details
 
-## Architecture and contracts
-
-- **Front ↔ core**: `sucuri_core.h` — plain C ABI (fixed-width
-  types, opaque handles, UTF-8, `abi_version`/`struct_size`
-  versioning). Any language with an FFI can drive the backend
-  through it; the Qt UI is driven through `sucuri_ui.h` the same
-  way. A thin C++ wrapper header may be added for convenience but
-  is never the contract.
-- **Core ↔ backend**: Sucuri Protocol v1 JSON
-  (`contract/protocol_v1.schema.json`): `[uint32 BE len][JSON]`,
-  `protocol.hello` negotiation with capabilities, pipelined
-  requests (up to 32 in flight), streaming events, cancellation.
-  One Goose binary serves thirteen modules (`fs`, `config`,
-  `session`, `system`, `transfer`, `pty`, `search`, `sizer`,
-  `watch`, `archive`, `hash`, `thumb`, `pdf`). Modules/features the
-  backend cannot support degrade gracefully.
-- **Front/UI libraries**: the UI and core are separate shared
-  libraries with C ABIs, so the same backend and core can be driven
-  from another front end without touching the Qt widgets.
-
-## Windows readiness
-
-The contracts are OS-agnostic by design: UTF-8 paths for POSIX,
-Windows (`C:\...`) and UNC forms, binary-mode stdio, plain C ABIs
-with `__declspec` exports. The remaining POSIX-only piece is the
-Goose shim; the Windows build uses an **alternative backend**
-implementing the same Protocol v1 JSON (selected automatically by
-the core per OS/config via `SUCURI_WORKER`), with no changes to the
-front or the core.
-
-## User data (XDG)
-
-- `$XDG_CONFIG_HOME/sucuri/settings.json` — settings (schema v1,
-  55+ fields; live auto-save from the settings modal)
-- `$XDG_CONFIG_HOME/sucuri/session.json`, `window.json`, `run.marker`
-- `$XDG_CONFIG_HOME/sucuri/themes/*.json` — user themes
-- `$XDG_CONFIG_HOME/gtk-3.0/bookmarks` (+ `bookmarks-synced.txt`
-  sidecar) — sidebar bookmarks
-- `$XDG_CONFIG_HOME/sucuri/metadata-kv.json` — emoji/emblem/folder
-  view metadata; Goose also keeps JSON metadata mirrors here
-- `$XDG_DATA_HOME/sucuri/error.log` — bug-only diagnostics
-- `$XDG_CACHE_HOME/sucuri/` — thumbnail caches
-
-## Themes
-
-Eight built-in themes (Catppuccin Mocha/Latte, Nord, Dracula,
-Tokyo Night, Gruvbox, Solarized Light, Rosé Pine) are defined by
-the 18-token JSON in `tools/data/builtin_themes.json`, embedded at
-generation time (`src/generated/themes_data.hpp` via
-`python3 tools/gen_assets.py`). Drop a same-shaped
-`~/.config/sucuri/themes/<id>.json` or import one from Settings to
-add a theme without rebuilding. Token colors are SEC-13 sanitized
-before QSS generation.
-
-## Development
-
-- Regenerate static tables after editing `tools/data/*.json`:
-  `python3 tools/gen_assets.py`.
-- Tests: `ctest --test-dir build` — C FFI ABI smoke test, core
-  dialect unit test (timestamps, mode strings, entry conversion,
-  alias normalization), and a live probe of the backend worker
-  (canonical wire shapes, pipelined frames, archive params).
-- Benchmarks: `python3 tools/bench_protocol.py [worker] [dir]`.
-- Threading: worker I/O and JSON decoding run on per-worker
-  threads inside the core; results are delivered to the UI through
-  the thread-safe `sucuri_ui_*` push functions. Request bursts are
-  pipelined (16 in flight per worker, pooled workers for
-  `thumb`/`hash`/`archive`), and frequent events are coalesced in
-  the core before reaching the UI.
+- Legacy Qt + Goose trees remain in `frontend/qt/` and `backend/goose/`; the
+  original Goose build script is `scripts/build_backend.sh`.
+- `tools/gen_assets.py` writes Qt static tables to
+  `frontend/qt/src/generated/`.

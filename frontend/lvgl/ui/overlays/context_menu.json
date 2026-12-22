@@ -1,0 +1,61 @@
+{
+  "overlays": [
+    {
+      "id": "context_menu",
+      "title": "Context menu",
+      "modal": true,
+      "scrim_color": "#000000",
+      "scrim_opa": 0,
+      "root": {
+        "id": "context_menu_panel",
+        "kind": "obj",
+        "classes": [
+          "context_menu_panel"
+        ],
+        "size": {
+          "width": 220,
+          "height": "content"
+        },
+        "layout": {
+          "type": "flex",
+          "flex": {
+            "flow": "column",
+            "main_place": "start",
+            "cross_place": "start"
+          },
+          "align": "top_left",
+          "offset": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        "styles": {
+          "main": {
+            "default": {
+              "pad_all": 4,
+              "pad_row": 2
+            }
+          }
+        },
+        "children": [
+          {
+            "id": "context_menu_list",
+            "kind": "obj",
+            "size": {
+              "width": "100%",
+              "height": "content"
+            },
+            "layout": {
+              "type": "flex",
+              "flex": {
+                "flow": "column",
+                "main_place": "start",
+                "cross_place": "start"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

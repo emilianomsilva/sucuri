@@ -1,0 +1,1976 @@
+{
+  "style_classes": {
+    "app_bar": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_surface",
+          "border_color": "$border_subtle",
+          "border_width": 1,
+          "border_side": "bottom",
+          "pad_column": 6,
+          "pad_top": 2,
+          "pad_bottom": 2,
+          "pad_left": 12,
+          "pad_right": 12
+        }
+      }
+    },
+    "app_title": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "text_color": "$text_primary",
+          "text_font": "&sans_sm_bold"
+        }
+      }
+    },
+    "app_icon_btn": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "radius": 0,
+          "border_width": 0,
+          "pad_all": 0,
+          "bg_opa": 0
+        }
+      }
+    },
+    "chrome_divider": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$border_subtle",
+          "border_width": 0,
+          "pad_all": 0
+        }
+      }
+    },
+    "ribbon_divider": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$border_subtle",
+          "border_width": 0,
+          "pad_all": 0
+        }
+      }
+    },
+    "app_bar_tab": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_surface",
+          "bg_opa": 0,
+          "text_color": "$text_secondary",
+          "radius": "$r_sm",
+          "border_width": 0,
+          "pad_hor": 8,
+          "pad_ver": 2,
+          "text_font": "&sans_xs",
+          "transition": {
+            "props": [
+              "bg_color",
+              "bg_opa",
+              "text_color"
+            ],
+            "duration_ms": 100,
+            "easing": "ease_out"
+          }
+        },
+        "hovered": {
+          "shadow_width": 0,
+          "bg_color": "$bg_hover",
+          "bg_opa": 255,
+          "text_color": "$text_primary"
+        },
+        "pressed": {
+          "shadow_width": 0,
+          "bg_color": "$bg_selected",
+          "bg_opa": 255,
+          "text_color": "$text_primary"
+        },
+        "checked": {
+          "shadow_width": 0,
+          "bg_color": "$bg_selected",
+          "bg_opa": 255,
+          "text_color": "$text_primary",
+          "border_width": 0
+        }
+      }
+    },
+    "icon_btn": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_base",
+          "bg_opa": 0,
+          "text_color": "$text_primary",
+          "radius": "$r_sm",
+          "border_width": 0,
+          "pad_all": 2,
+          "transition": {
+            "props": [
+              "bg_color",
+              "bg_opa",
+              "text_color"
+            ],
+            "duration_ms": 100,
+            "easing": "ease_out"
+          }
+        },
+        "hovered": {
+          "shadow_width": 0,
+          "bg_color": "$bg_hover",
+          "bg_opa": 255,
+          "text_color": "$text_primary"
+        },
+        "pressed": {
+          "shadow_width": 0,
+          "bg_color": "$bg_selected",
+          "bg_opa": 255,
+          "text_color": "$text_primary"
+        },
+        "disabled": {
+          "shadow_width": 0,
+          "bg_opa": 0,
+          "text_color": "$text_muted"
+        }
+      }
+    },
+    "chrome_btn": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_elevated",
+          "text_color": "$text_primary",
+          "radius": "$r_sm",
+          "border_color": "$border_subtle",
+          "border_width": 1,
+          "pad_hor": 12,
+          "pad_ver": 4,
+          "transition": {
+            "props": [
+              "bg_color",
+              "border_color"
+            ],
+            "duration_ms": 120,
+            "easing": "ease_out"
+          }
+        },
+        "hovered": {
+          "shadow_width": 0,
+          "bg_color": "$bg_hover",
+          "border_color": "$border_strong"
+        },
+        "pressed": {
+          "shadow_width": 0,
+          "bg_color": "$bg_selected",
+          "border_color": "$border_strong"
+        },
+        "disabled": {
+          "shadow_width": 0,
+          "bg_color": "$bg_surface",
+          "text_color": "$text_muted"
+        }
+      }
+    },
+    "accent_btn": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$accent",
+          "text_color": "$accent_fg",
+          "radius": "$r_sm",
+          "border_width": 0,
+          "pad_hor": 12,
+          "pad_ver": 4,
+          "text_font": "&sans_sm_bold",
+          "transition": {
+            "props": [
+              "bg_color",
+              "opa"
+            ],
+            "duration_ms": 120,
+            "easing": "ease_out"
+          }
+        },
+        "hovered": {
+          "shadow_width": 0,
+          "bg_color": "$accent",
+          "bg_opa": 230
+        },
+        "pressed": {
+          "shadow_width": 0,
+          "bg_color": "$accent",
+          "bg_opa": 195
+        }
+      }
+    },
+    "danger_btn": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_elevated",
+          "text_color": "$danger",
+          "radius": "$r_sm",
+          "border_color": "$border_subtle",
+          "border_width": 1,
+          "pad_hor": 12,
+          "pad_ver": 4,
+          "transition": {
+            "props": [
+              "bg_color",
+              "border_color"
+            ],
+            "duration_ms": 120,
+            "easing": "ease_out"
+          }
+        },
+        "hovered": {
+          "shadow_width": 0,
+          "bg_color": "$bg_hover",
+          "border_color": "$danger"
+        },
+        "pressed": {
+          "shadow_width": 0,
+          "bg_color": "$bg_selected",
+          "border_color": "$danger"
+        },
+        "disabled": {
+          "shadow_width": 0,
+          "bg_color": "$bg_surface",
+          "text_color": "$text_muted"
+        }
+      }
+    },
+    "flat_btn": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_base",
+          "bg_opa": 0,
+          "text_color": "$text_secondary",
+          "radius": "$r_sm",
+          "border_width": 0,
+          "pad_hor": 6,
+          "pad_ver": 4,
+          "transition": {
+            "props": [
+              "bg_color",
+              "bg_opa",
+              "text_color"
+            ],
+            "duration_ms": 100,
+            "easing": "ease_out"
+          }
+        },
+        "hovered": {
+          "shadow_width": 0,
+          "bg_color": "$bg_hover",
+          "bg_opa": 255,
+          "text_color": "$text_primary"
+        },
+        "pressed": {
+          "shadow_width": 0,
+          "bg_color": "$bg_selected",
+          "bg_opa": 255,
+          "text_color": "$text_primary"
+        }
+      }
+    },
+    "ribbon_strip": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_surface",
+          "border_width": 0,
+          "pad_all": 0,
+          "pad_column": 0
+        }
+      }
+    },
+    "ribbon_page": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "pad_hor": 8,
+          "pad_ver": 4,
+          "pad_column": 8
+        }
+      }
+    },
+    "ribbon_group": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "pad_all": 0,
+          "pad_row": 2
+        }
+      }
+    },
+    "ribbon_item": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_surface",
+          "bg_opa": 0,
+          "text_color": "$text_primary",
+          "radius": "$r_md",
+          "border_width": 0,
+          "pad_hor": 4,
+          "pad_ver": 4,
+          "pad_row": 4,
+          "transition": {
+            "props": [
+              "bg_color",
+              "bg_opa",
+              "border_color"
+            ],
+            "duration_ms": 110,
+            "easing": "ease_out"
+          }
+        },
+        "hovered": {
+          "shadow_width": 0,
+          "bg_color": "$bg_hover",
+          "bg_opa": 255,
+          "border_color": "$border_subtle",
+          "border_width": 1
+        },
+        "pressed": {
+          "shadow_width": 0,
+          "bg_color": "$bg_selected",
+          "bg_opa": 255,
+          "border_color": "$border_subtle",
+          "border_width": 1
+        }
+      }
+    },
+    "ribbon_item_label": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "text_color": "$text_primary",
+          "text_font": "&sans_11",
+          "text_align": "center"
+        }
+      }
+    },
+    "ribbon_group_label": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "text_color": "$text_muted",
+          "text_font": "&sans_ribbon",
+          "text_align": "center"
+        }
+      }
+    },
+    "toolbar_strip": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_surface",
+          "border_width": 0,
+          "pad_ver": 2,
+          "pad_hor": 4,
+          "pad_column": 2
+        }
+      }
+    },
+    "toolbar_btn": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_base",
+          "bg_opa": 0,
+          "text_color": "$text_primary",
+          "radius": "$r_sm",
+          "border_width": 0,
+          "pad_all": 2,
+          "transition": {
+            "props": [
+              "bg_color",
+              "bg_opa",
+              "text_color"
+            ],
+            "duration_ms": 100,
+            "easing": "ease_out"
+          }
+        },
+        "hovered": {
+          "shadow_width": 0,
+          "bg_color": "$bg_hover",
+          "bg_opa": 255,
+          "text_color": "$text_primary"
+        },
+        "pressed": {
+          "shadow_width": 0,
+          "bg_color": "$bg_selected",
+          "bg_opa": 255,
+          "text_color": "$text_primary"
+        }
+      }
+    },
+    "sidebar": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_surface",
+          "border_width": 0,
+          "pad_all": 8,
+          "pad_row": 8,
+          "pad_column": 0
+        }
+      }
+    },
+    "sidebar_section_header": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_elevated",
+          "bg_opa": 255,
+          "border_color": "$border_subtle",
+          "border_width": 1,
+          "radius": "$r_sm",
+          "pad_hor": 8,
+          "pad_ver": 4,
+          "pad_column": 4,
+          "text_color": "$text_secondary",
+          "text_font": "&sans_11_bold"
+        },
+        "hovered": {
+          "shadow_width": 0,
+          "bg_color": "$bg_hover",
+          "bg_opa": 255,
+          "border_color": "$border_strong",
+          "text_color": "$text_primary"
+        }
+      }
+    },
+    "sidebar_hdr": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "text_color": "$text_muted",
+          "pad_hor": 6,
+          "pad_top": 8,
+          "pad_bottom": 2,
+          "text_font": "&sans_xs"
+        }
+      }
+    },
+    "sidebar_item": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_surface",
+          "bg_opa": 0,
+          "text_color": "$text_primary",
+          "radius": "$r_sm",
+          "border_width": 0,
+          "pad_hor": 8,
+          "pad_ver": 4,
+          "pad_column": 6,
+          "transition": {
+            "props": [
+              "bg_color",
+              "bg_opa"
+            ],
+            "duration_ms": 100,
+            "easing": "ease_out"
+          }
+        },
+        "hovered": {
+          "shadow_width": 0,
+          "bg_color": "$bg_hover",
+          "bg_opa": 255
+        },
+        "pressed": {
+          "shadow_width": 0,
+          "bg_color": "$bg_selected",
+          "bg_opa": 255
+        },
+        "checked": {
+          "shadow_width": 0,
+          "bg_color": "$bg_selected",
+          "bg_opa": 255
+        }
+      }
+    },
+    "pane_area": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_base",
+          "pad_all": 0
+        }
+      }
+    },
+    "pane_shell": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_base",
+          "radius": "$r_sm",
+          "border_color": "$border_subtle",
+          "border_width": 1
+        }
+      }
+    },
+    "pane_leaf": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_base",
+          "pad_all": 0
+        }
+      }
+    },
+    "pane_tabbar": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_surface",
+          "border_color": "$border_subtle",
+          "border_width": 1,
+          "border_side": "bottom",
+          "pad_all": 0,
+          "pad_column": 0
+        }
+      }
+    },
+    "pane_tabbar_corner": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_surface",
+          "border_width": 0,
+          "pad_top": 4,
+          "pad_bottom": 4,
+          "pad_left": 4,
+          "pad_right": 8,
+          "pad_column": 4
+        }
+      }
+    },
+    "pane_tab_active": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_selected",
+          "text_color": "$text_primary",
+          "radius": "$r_sm",
+          "border_width": 1,
+          "border_color": "$border_subtle",
+          "pad_hor": 4,
+          "pad_left": 8,
+          "pad_ver": 4,
+          "pad_right": 4,
+          "pad_top": 4,
+          "pad_bottom": 4,
+          "pad_column": 4
+        }
+      }
+    },
+    "pane_tab": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_surface",
+          "bg_opa": 0,
+          "text_color": "$text_secondary",
+          "radius": "$r_sm",
+          "border_width": 0,
+          "pad_left": 8,
+          "pad_right": 4,
+          "pad_top": 4,
+          "pad_bottom": 4,
+          "pad_column": 4,
+          "text_font": "&sans_xs",
+          "transition": {
+            "props": [
+              "bg_color",
+              "bg_opa",
+              "text_color"
+            ],
+            "duration_ms": 100,
+            "easing": "ease_out"
+          }
+        },
+        "hovered": {
+          "shadow_width": 0,
+          "bg_color": "$bg_hover",
+          "bg_opa": 255,
+          "text_color": "$text_primary"
+        },
+        "pressed": {
+          "shadow_width": 0,
+          "bg_color": "$bg_selected",
+          "bg_opa": 255,
+          "text_color": "$text_primary"
+        },
+        "checked": {
+          "shadow_width": 0,
+          "bg_color": "$bg_selected",
+          "bg_opa": 255,
+          "border_color": "$border_subtle",
+          "border_width": 1,
+          "text_color": "$text_primary"
+        }
+      }
+    },
+    "address_bar": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_surface",
+          "border_color": "$border_subtle",
+          "border_width": 1,
+          "border_side": "bottom",
+          "pad_hor": 8,
+          "pad_ver": 2,
+          "pad_column": 2
+        }
+      }
+    },
+    "breadcrumb_pill": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_surface",
+          "bg_opa": 0,
+          "text_color": "$text_secondary",
+          "radius": "$r_sm",
+          "border_width": 0,
+          "pad_hor": 6,
+          "pad_ver": 4,
+          "pad_column": 2,
+          "text_font": "&sans_sm",
+          "transition": {
+            "props": [
+              "bg_color",
+              "bg_opa",
+              "text_color"
+            ],
+            "duration_ms": 90,
+            "easing": "ease_out"
+          }
+        },
+        "hovered": {
+          "shadow_width": 0,
+          "bg_color": "$bg_hover",
+          "bg_opa": 255,
+          "text_color": "$text_primary"
+        },
+        "checked": {
+          "shadow_width": 0,
+          "bg_opa": 0,
+          "text_color": "$text_primary",
+          "text_font": "&sans_sm_bold"
+        }
+      }
+    },
+    "list_header": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_surface",
+          "border_color": "$border_subtle",
+          "border_width": 1,
+          "border_side": "bottom",
+          "pad_hor": 8,
+          "pad_ver": 4,
+          "pad_column": 8
+        }
+      }
+    },
+    "file_row": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_base",
+          "bg_opa": 0,
+          "text_color": "$text_primary",
+          "radius": 4,
+          "border_width": 0,
+          "pad_left": 8,
+          "pad_right": 8,
+          "pad_top": 0,
+          "pad_bottom": 0,
+          "pad_column": 8,
+          "min_height": 28,
+          "transition": {
+            "props": [
+              "bg_color",
+              "bg_opa",
+              "border_color"
+            ],
+            "duration_ms": 90,
+            "easing": "ease_out"
+          }
+        },
+        "hovered": {
+          "shadow_width": 0,
+          "bg_color": "$bg_elevated",
+          "bg_opa": 180
+        },
+        "pressed": {
+          "shadow_width": 0,
+          "bg_color": "$bg_selected",
+          "bg_opa": 255
+        },
+        "checked": {
+          "shadow_width": 0,
+          "bg_color": "$bg_selected",
+          "bg_opa": 255,
+          "border_color": "$accent",
+          "border_width": 1,
+          "border_opa": 160,
+          "text_color": "$text_primary"
+        }
+      }
+    },
+    "file_row_selected": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_selected",
+          "bg_opa": 255,
+          "text_color": "$text_primary",
+          "radius": 4,
+          "border_color": "$accent",
+          "border_width": 1,
+          "border_opa": 160,
+          "pad_left": 6,
+          "pad_right": 8,
+          "pad_column": 8
+        }
+      }
+    },
+    "status_bar": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_surface",
+          "border_color": "$border_subtle",
+          "border_width": 1,
+          "border_side": "top",
+          "pad_hor": 8,
+          "pad_ver": 0,
+          "pad_column": 6
+        }
+      }
+    },
+    "status_bar_label": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "text_color": "$text_muted",
+          "text_font": "&mono_10"
+        }
+      }
+    },
+    "status_calc_btn": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_surface",
+          "bg_opa": 0,
+          "text_color": "$accent",
+          "radius": "$r_sm",
+          "border_width": 0,
+          "pad_hor": 4,
+          "pad_ver": 2,
+          "text_font": "&mono_10"
+        },
+        "hovered": {
+          "shadow_width": 0,
+          "bg_color": "$bg_hover",
+          "bg_opa": 255
+        }
+      }
+    },
+    "preview_handle": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_base",
+          "bg_opa": 0,
+          "border_width": 0
+        },
+        "hovered": {
+          "shadow_width": 0,
+          "bg_color": "$bg_hover",
+          "bg_opa": 255,
+          "border_width": 1,
+          "border_color": "$border_subtle"
+        }
+      }
+    },
+    "preview_panel": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_base",
+          "border_width": 0,
+          "pad_all": 8,
+          "pad_row": 8
+        }
+      }
+    },
+    "preview_status": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "text_color": "$text_primary",
+          "text_font": "&sans_sm"
+        }
+      }
+    },
+    "preview_text": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_surface",
+          "text_color": "$text_primary",
+          "radius": "$r_sm",
+          "border_color": "$border_subtle",
+          "border_width": 1,
+          "pad_hor": 8,
+          "pad_ver": 2,
+          "text_font": "&mono"
+        }
+      }
+    },
+    "preview_scroll": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_surface",
+          "radius": "$r_sm",
+          "border_color": "$border_subtle",
+          "border_width": 1,
+          "pad_all": 4
+        }
+      }
+    },
+    "preview_meta_label": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "text_color": "$text_secondary",
+          "text_font": "&sans_sm"
+        }
+      }
+    },
+    "bottom_panel": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_surface",
+          "border_color": "$border_strong",
+          "border_width": 1,
+          "border_side": "top",
+          "pad_hor": 8,
+          "pad_ver": 6,
+          "pad_row": 6
+        }
+      }
+    },
+    "bottom_panel_hdr": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "pad_all": 0,
+          "pad_column": 6
+        }
+      }
+    },
+    "panel_title": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "text_color": "$text_primary",
+          "text_font": "&sans_sm_bold"
+        }
+      }
+    },
+    "terminal_header": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_surface",
+          "border_color": "$border_subtle",
+          "border_width": 1,
+          "border_side": "top",
+          "pad_left": 8,
+          "pad_right": 6,
+          "pad_top": 2,
+          "pad_bottom": 2,
+          "pad_column": 6,
+          "text_color": "$text_primary"
+        }
+      }
+    },
+    "terminal_view": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_base",
+          "radius": 0,
+          "border_width": 0,
+          "pad_all": 0,
+          "pad_row": 0,
+          "text_font": "&mono_lg"
+        }
+      }
+    },
+    "terminal_text": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "text_color": "$text_primary",
+          "text_font": "&mono_lg",
+          "bg_color": "$bg_base",
+          "bg_opa": 255
+        }
+      }
+    },
+    "card": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_surface",
+          "radius": "$r_md",
+          "border_color": "$border_subtle",
+          "border_width": 1,
+          "pad_all": 12,
+          "pad_row": 8
+        }
+      }
+    },
+    "modal_card": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_surface",
+          "radius": "$r_lg",
+          "border_color": "$border_strong",
+          "border_width": 1,
+          "pad_all": 16,
+          "pad_row": 8
+        }
+      }
+    },
+    "dialog_modal": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_base",
+          "radius": "$r_lg",
+          "border_color": "$border_strong",
+          "border_width": 1,
+          "pad_all": 12,
+          "pad_row": 8
+        }
+      }
+    },
+    "modal_header": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_surface",
+          "pad_left": 16,
+          "pad_right": 12,
+          "pad_top": 0,
+          "pad_bottom": 0,
+          "pad_column": 6
+        }
+      }
+    },
+    "dialog_title": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "text_color": "$text_primary",
+          "text_font": "&sans_sm_bold"
+        }
+      }
+    },
+    "dialog_hint": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "text_color": "$text_secondary",
+          "text_font": "&sans_11"
+        }
+      }
+    },
+    "dialog_error": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "text_color": "$danger",
+          "text_font": "&sans_xs"
+        }
+      }
+    },
+    "input_box": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_surface",
+          "text_color": "$text_primary",
+          "radius": "$r_sm",
+          "border_color": "$border_subtle",
+          "border_width": 1,
+          "pad_hor": 8,
+          "pad_ver": 2,
+          "text_font": "&sans_xs",
+          "transition": {
+            "props": [
+              "border_color"
+            ],
+            "duration_ms": 100,
+            "easing": "ease_out"
+          }
+        },
+        "focused": {
+          "shadow_width": 0,
+          "border_color": "$accent"
+        }
+      }
+    },
+    "search_input": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_surface",
+          "text_color": "$text_primary",
+          "radius": "$r_sm",
+          "border_color": "$border_subtle",
+          "border_width": 1,
+          "pad_hor": 8,
+          "pad_ver": 2,
+          "text_font": "&sans_xs"
+        },
+        "focused": {
+          "shadow_width": 0,
+          "border_color": "$accent"
+        }
+      }
+    },
+    "settings_nav": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_base",
+          "border_width": 0,
+          "pad_hor": 8,
+          "pad_ver": 8,
+          "pad_row": 4
+        }
+      }
+    },
+    "settings_nav_button": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_base",
+          "bg_opa": 0,
+          "text_color": "$text_muted",
+          "radius": "$r_sm",
+          "border_width": 0,
+          "pad_hor": 8,
+          "pad_ver": 6,
+          "text_font": "&sans_xs",
+          "transition": {
+            "props": [
+              "bg_color",
+              "bg_opa",
+              "text_color"
+            ],
+            "duration_ms": 100,
+            "easing": "ease_out"
+          }
+        },
+        "hovered": {
+          "shadow_width": 0,
+          "bg_color": "$bg_hover",
+          "bg_opa": 255,
+          "text_color": "$text_primary"
+        },
+        "pressed": {
+          "shadow_width": 0,
+          "bg_color": "$bg_selected",
+          "bg_opa": 255,
+          "text_color": "$text_primary"
+        },
+        "checked": {
+          "shadow_width": 0,
+          "bg_color": "$bg_selected",
+          "bg_opa": 255,
+          "text_color": "$text_primary",
+          "text_font": "&sans_xs_bold"
+        }
+      }
+    },
+    "settings_page": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_base",
+          "pad_row": 0,
+          "pad_top": 12,
+          "pad_bottom": 16,
+          "pad_left": 12,
+          "pad_right": 12
+        }
+      }
+    },
+    "settings_row": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "pad_column": 12,
+          "pad_top": 8,
+          "pad_bottom": 8
+        }
+      }
+    },
+    "settings_row_label": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "text_color": "$text_secondary",
+          "text_font": "&sans_xs"
+        }
+      }
+    },
+    "settings_row_divider": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$border_subtle"
+        }
+      }
+    },
+    "settings_divider": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$border_subtle"
+        }
+      }
+    },
+    "settings_section_caption": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "text_color": "$text_muted",
+          "pad_top": 8,
+          "pad_bottom": 4,
+          "text_font": "&sans_11_bold"
+        }
+      }
+    },
+    "settings_shortcut_card": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_surface",
+          "radius": "$r_md",
+          "border_color": "$border_subtle",
+          "border_width": 1,
+          "pad_hor": 8,
+          "pad_ver": 6,
+          "pad_row": 4
+        }
+      }
+    },
+    "settings_shortcut_key": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_elevated",
+          "text_color": "$text_primary",
+          "radius": "$r_sm",
+          "border_color": "$border_subtle",
+          "border_width": 1,
+          "pad_hor": 8,
+          "pad_ver": 2,
+          "min_width": 84,
+          "min_height": 22,
+          "text_font": "&mono_11"
+        },
+        "focused": {
+          "shadow_width": 0,
+          "text_color": "$accent",
+          "border_color": "$accent"
+        }
+      }
+    },
+    "settings_segment_btn": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_surface",
+          "text_color": "$text_muted",
+          "radius": "$r_sm",
+          "border_color": "$border_subtle",
+          "border_width": 1,
+          "pad_hor": 12,
+          "pad_ver": 4,
+          "text_font": "&sans_xs"
+        },
+        "hovered": {
+          "shadow_width": 0,
+          "bg_color": "$bg_hover",
+          "text_color": "$text_primary"
+        },
+        "checked": {
+          "shadow_width": 0,
+          "bg_color": "$bg_selected",
+          "text_color": "$text_primary",
+          "border_color": "$border_strong",
+          "text_font": "&sans_xs_bold"
+        }
+      }
+    },
+    "settings_link_btn": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_base",
+          "bg_opa": 0,
+          "text_color": "$accent",
+          "border_width": 0,
+          "pad_hor": 6,
+          "pad_ver": 2,
+          "text_font": "&sans_11"
+        },
+        "hovered": {
+          "shadow_width": 0,
+          "bg_color": "$bg_hover",
+          "bg_opa": 255
+        }
+      }
+    },
+    "settings_readout": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "text_color": "$text_muted",
+          "text_font": "&mono_11"
+        }
+      }
+    },
+    "settings_mono": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_surface",
+          "text_color": "$text_primary",
+          "radius": "$r_sm",
+          "border_color": "$border_subtle",
+          "border_width": 1,
+          "pad_hor": 8,
+          "pad_ver": 2,
+          "text_font": "&mono"
+        }
+      }
+    },
+    "settings_color_swatch": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$accent",
+          "radius": "$r_sm",
+          "border_color": "$border_strong",
+          "border_width": 1
+        }
+      }
+    },
+    "settings_color_chip": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_elevated",
+          "text_color": "$text_primary",
+          "radius": "$r_sm",
+          "border_color": "$border_subtle",
+          "border_width": 1,
+          "pad_left": 8,
+          "pad_right": 12,
+          "pad_ver": 4,
+          "text_font": "&sans_xs"
+        },
+        "hovered": {
+          "shadow_width": 0,
+          "bg_color": "$bg_hover",
+          "text_color": "$text_primary"
+        }
+      }
+    },
+    "settings_about_title": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "text_color": "$text_primary",
+          "text_font": "&sans_md_bold"
+        }
+      }
+    },
+    "divider_v": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$border_subtle"
+        }
+      }
+    },
+    "loading_overlay": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_base",
+          "bg_opa": 120
+        }
+      }
+    },
+    "txt_primary": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "text_color": "$text_primary"
+        }
+      }
+    },
+    "txt_secondary": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "text_color": "$text_secondary"
+        }
+      }
+    },
+    "txt_muted": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "text_color": "$text_muted",
+          "text_font": "&sans_xs"
+        }
+      }
+    },
+    "txt_heading": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "text_color": "$text_primary",
+          "text_font": "&sans_lg"
+        }
+      }
+    },
+    "txt_section": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "text_color": "$text_primary",
+          "text_font": "&sans_md"
+        }
+      }
+    },
+    "txt_accent": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "text_color": "$accent"
+        }
+      }
+    },
+    "txt_danger": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "text_color": "$danger"
+        }
+      }
+    },
+    "txt_success": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "text_color": "$success"
+        }
+      }
+    },
+    "txt_warning": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "text_color": "$warning"
+        }
+      }
+    },
+    "badge_pill": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_elevated",
+          "text_color": "$text_secondary",
+          "radius": "$r_sm",
+          "pad_hor": 6,
+          "pad_ver": 2,
+          "text_font": "&sans_xs"
+        }
+      }
+    },
+    "checkbox_label": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "text_color": "$text_primary",
+          "text_font": "&sans_xs"
+        }
+      }
+    },
+    "menu_row": {
+      "main": {
+        "default": {
+          "bg_color": "$bg_surface",
+          "bg_opa": 0,
+          "border_width": 0,
+          "pad_hor": 8,
+          "pad_ver": 4,
+          "pad_column": 6,
+          "radius": "$r_sm",
+          "shadow_width": 0,
+          "text_color": "$text_primary"
+        },
+        "hovered": {
+          "bg_color": "$bg_hover",
+          "bg_opa": 255,
+          "shadow_width": 0
+        },
+        "pressed": {
+          "bg_color": "$bg_selected",
+          "bg_opa": 255,
+          "shadow_width": 0
+        }
+      }
+    },
+    "sidebar_tree_item": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_surface",
+          "bg_opa": 0,
+          "text_color": "$text_primary",
+          "radius": "$r_sm",
+          "border_width": 0,
+          "pad_hor": 8,
+          "pad_left": 20,
+          "pad_ver": 4,
+          "pad_column": 6,
+          "transition": {
+            "props": [
+              "bg_color",
+              "bg_opa"
+            ],
+            "duration_ms": 100,
+            "easing": "ease_out"
+          }
+        },
+        "hovered": {
+          "shadow_width": 0,
+          "bg_color": "$bg_hover",
+          "bg_opa": 255
+        },
+        "pressed": {
+          "shadow_width": 0,
+          "bg_color": "$bg_selected",
+          "bg_opa": 255
+        },
+        "checked": {
+          "shadow_width": 0,
+          "bg_color": "$bg_selected",
+          "bg_opa": 255
+        }
+      }
+    },
+    "mono_muted": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "text_color": "$text_muted",
+          "text_font": "&mono"
+        }
+      }
+    },
+    "toggle_switch": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_elevated",
+          "bg_opa": 255,
+          "radius": 11,
+          "border_width": 1,
+          "border_color": "$text_muted",
+          "border_opa": 120,
+          "pad_all": 0,
+          "width": 38,
+          "height": 22
+        },
+        "checked": {
+          "shadow_width": 0,
+          "bg_color": "$accent",
+          "border_color": "$accent",
+          "border_opa": 255
+        }
+      },
+      "knob": {
+        "default": {
+          "bg_color": "$text_primary",
+          "bg_opa": 255,
+          "radius": 8,
+          "pad_all": 0
+        },
+        "checked": {
+          "bg_color": "$bg_base"
+        }
+      }
+    },
+    "grid_item": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_base",
+          "bg_opa": 0,
+          "text_color": "$text_primary",
+          "radius": "$r_md",
+          "border_width": 0,
+          "pad_top": 8,
+          "pad_bottom": 4,
+          "pad_left": 6,
+          "pad_right": 6,
+          "pad_row": 2,
+          "transition": {
+            "props": [
+              "bg_color",
+              "bg_opa",
+              "border_color"
+            ],
+            "duration_ms": 90,
+            "easing": "ease_out"
+          }
+        },
+        "hovered": {
+          "shadow_width": 0,
+          "bg_color": "$bg_elevated",
+          "bg_opa": 180
+        },
+        "pressed": {
+          "shadow_width": 0,
+          "bg_color": "$bg_selected",
+          "bg_opa": 255
+        },
+        "checked": {
+          "shadow_width": 0,
+          "bg_color": "$bg_selected",
+          "bg_opa": 255,
+          "border_color": "$accent",
+          "border_width": 1,
+          "border_opa": 160
+        }
+      }
+    },
+    "column_panel": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_base",
+          "border_color": "$border_subtle",
+          "border_width": 1,
+          "radius": 0,
+          "pad_all": 0
+        }
+      }
+    },
+    "column_entry": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_base",
+          "bg_opa": 0,
+          "text_color": "$text_primary",
+          "radius": "$r_sm",
+          "border_width": 0,
+          "pad_hor": 4,
+          "pad_ver": 2,
+          "pad_column": 6,
+          "transition": {
+            "props": [
+              "bg_color",
+              "bg_opa"
+            ],
+            "duration_ms": 90,
+            "easing": "ease_out"
+          }
+        },
+        "hovered": {
+          "shadow_width": 0,
+          "bg_color": "$bg_hover",
+          "bg_opa": 255
+        },
+        "pressed": {
+          "shadow_width": 0,
+          "bg_color": "$bg_selected",
+          "bg_opa": 255
+        },
+        "checked": {
+          "shadow_width": 0,
+          "bg_color": "$bg_selected",
+          "bg_opa": 255,
+          "text_color": "$text_primary"
+        }
+      }
+    },
+    "emblem_badge": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "#f5c542",
+          "text_color": "#3d2f00",
+          "radius": 4,
+          "pad_hor": 4,
+          "pad_ver": 0,
+          "text_font": "&sans_xs",
+          "border_width": 1,
+          "border_color": "#8a6d1d"
+        }
+      }
+    },
+    "emoji_badge": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_base",
+          "bg_opa": 0,
+          "text_color": "$text_primary",
+          "text_font": "&sans_lg",
+          "pad_all": 0
+        }
+      }
+    },
+    "emoji_button": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_base",
+          "bg_opa": 0,
+          "border_width": 0,
+          "radius": 0,
+          "pad_all": 0
+        },
+        "hovered": {
+          "shadow_width": 0,
+          "bg_color": "$bg_hover",
+          "bg_opa": 255,
+          "border_width": 0
+        },
+        "pressed": {
+          "shadow_width": 0,
+          "bg_color": "$bg_selected",
+          "bg_opa": 255
+        }
+      }
+    },
+    "combo_box": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_surface",
+          "text_color": "$text_primary",
+          "radius": "$r_md",
+          "border_color": "$border_subtle",
+          "border_width": 1,
+          "pad_left": 8,
+          "pad_right": 8,
+          "pad_ver": 4,
+          "text_font": "&sans_xs",
+          "transition": {
+            "props": [
+              "border_color"
+            ],
+            "duration_ms": 100,
+            "easing": "ease_out"
+          }
+        },
+        "hovered": {
+          "shadow_width": 0,
+          "border_color": "$border_strong"
+        },
+        "focused": {
+          "shadow_width": 0,
+          "border_color": "$accent"
+        }
+      },
+      "indicator": {
+        "default": {
+          "text_color": "$text_muted",
+          "text_font": "&combo_arrow"
+        }
+      }
+    },
+    "app_icon_img": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "radius": 0,
+          "border_width": 0,
+          "pad_all": 0,
+          "bg_opa": 0
+        }
+      }
+    },
+    "ribbon_bottom_line": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$border_subtle",
+          "border_width": 0,
+          "pad_all": 0
+        }
+      }
+    },
+    "tab_close_btn": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_base",
+          "bg_opa": 0,
+          "text_color": "$text_primary",
+          "radius": 2,
+          "border_width": 0,
+          "pad_all": 0
+        },
+        "hovered": {
+          "shadow_width": 0,
+          "bg_color": "$bg_hover",
+          "bg_opa": 255
+        },
+        "pressed": {
+          "shadow_width": 0,
+          "bg_color": "$bg_selected",
+          "bg_opa": 255
+        }
+      }
+    },
+    "inline_toolbar": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_surface",
+          "bg_opa": 0,
+          "border_width": 0,
+          "pad_left": 4,
+          "pad_right": 4,
+          "pad_top": 2,
+          "pad_bottom": 2,
+          "pad_column": 2
+        }
+      }
+    },
+    "sidebar_section": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_surface",
+          "bg_opa": 0,
+          "border_width": 0,
+          "pad_all": 0,
+          "pad_row": 4
+        }
+      }
+    },
+    "sidebar_connect_btn": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_surface",
+          "bg_opa": 0,
+          "text_color": "$text_primary",
+          "radius": "$r_sm",
+          "border_width": 0,
+          "pad_hor": 12,
+          "pad_ver": 4,
+          "pad_column": 6,
+          "text_font": "&sans_sm",
+          "transition": {
+            "props": [
+              "bg_color",
+              "bg_opa"
+            ],
+            "duration_ms": 100,
+            "easing": "ease_out"
+          }
+        },
+        "hovered": {
+          "shadow_width": 0,
+          "bg_color": "$bg_hover",
+          "bg_opa": 255
+        },
+        "pressed": {
+          "shadow_width": 0,
+          "bg_color": "$bg_selected",
+          "bg_opa": 255
+        }
+      }
+    },
+    "filter_icon": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_opa": 0,
+          "border_width": 0,
+          "pad_all": 0,
+          "text_color": "$text_primary"
+        }
+      }
+    },
+    "list_header_label": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "text_color": "$text_secondary",
+          "text_font": "&sans_sm_bold"
+        }
+      }
+    },
+    "shortcut_conflict": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "text_color": "$danger",
+          "text_font": "&sans_11_bold"
+        }
+      }
+    },
+    "themed_slider": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "width": "100%",
+          "height": 4,
+          "bg_color": "$bg_elevated",
+          "bg_opa": 255,
+          "radius": 2,
+          "border_width": 0,
+          "pad_all": 0
+        }
+      },
+      "indicator": {
+        "default": {
+          "bg_color": "$accent",
+          "bg_opa": 255,
+          "radius": 2
+        }
+      },
+      "knob": {
+        "default": {
+          "width": 14,
+          "height": 14,
+          "bg_color": "$accent",
+          "bg_opa": 255,
+          "radius": 7,
+          "border_width": 0,
+          "shadow_width": 0,
+          "pad_all": 0
+        }
+      }
+    },
+    "pane_appearance_card": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_elevated",
+          "radius": "$r_md",
+          "border_color": "$border_subtle",
+          "border_width": 1,
+          "pad_left": 8,
+          "pad_right": 8,
+          "pad_top": 8,
+          "pad_bottom": 8,
+          "pad_row": 8
+        }
+      }
+    },
+    "context_menu_panel": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_elevated",
+          "radius": "$r_md",
+          "border_color": "$border_subtle",
+          "border_width": 1,
+          "pad_all": 4,
+          "pad_row": 2
+        }
+      }
+    },
+    "shortcut_row": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "pad_column": 8,
+          "pad_top": 0,
+          "pad_bottom": 0
+        }
+      }
+    },
+    "spacer": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_opa": 0,
+          "border_width": 0,
+          "pad_all": 0
+        }
+      }
+    },
+    "progress_bar": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_surface",
+          "bg_opa": 255,
+          "radius": "$r_lg",
+          "border_width": 0,
+          "pad_all": 0
+        }
+      },
+      "indicator": {
+        "default": {
+          "bg_color": "$accent",
+          "bg_opa": 255,
+          "radius": "$r_lg"
+        }
+      }
+    },
+    "split_host": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "radius": 0,
+          "border_width": 0,
+          "pad_all": 0,
+          "bg_color": "$border_subtle",
+          "bg_opa": 255
+        }
+      }
+    }
+  }
+}

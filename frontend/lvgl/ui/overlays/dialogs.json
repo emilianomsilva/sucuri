@@ -1,0 +1,4958 @@
+{
+  "overlays": [
+    {
+      "id": "command_palette",
+      "title": "t:commands.palette",
+      "modal": true,
+      "scrim_color": "#000000",
+      "scrim_opa": 150,
+      "root": {
+        "kind": "obj",
+        "id": "command_palette_card",
+        "classes": [
+          "dialog_modal"
+        ],
+        "size": {
+          "width": 560,
+          "height": 420
+        },
+        "layout": {
+          "align": "center",
+          "type": "flex",
+          "flex": {
+            "flow": "column",
+            "cross_place": "start"
+          }
+        },
+        "styles": {
+          "main": {
+            "default": {
+              "pad_row": 8
+            }
+          }
+        },
+        "children": [
+          {
+            "component": "DialogHeader",
+            "props": {
+              "title": "t:commands.palette"
+            }
+          },
+          {
+            "kind": "textarea",
+            "id": "cp_input",
+            "classes": [
+              "input_box"
+            ],
+            "size": {
+              "width": "100%",
+              "height": 32
+            },
+            "properties": {
+              "one_line": true,
+              "placeholder_text": "Type a command…"
+            },
+            "events": {
+              "value_changed": "on_cp_query_changed"
+            }
+          },
+          {
+            "kind": "obj",
+            "id": "cp_list",
+            "size": {
+              "width": "100%",
+              "height": "content"
+            },
+            "layout": {
+              "type": "flex",
+              "flex": {
+                "flow": "column",
+                "cross_place": "start"
+              },
+              "item": {
+                "flex_grow": 1
+              },
+              "scroll": {
+                "direction": "ver",
+                "scrollbar_mode": "auto"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "create_archive",
+      "title": "Create Archive",
+      "modal": true,
+      "scrim_color": "#000000",
+      "scrim_opa": 150,
+      "root": {
+        "kind": "obj",
+        "id": "create_archive_card",
+        "classes": [
+          "dialog_modal"
+        ],
+        "size": {
+          "width": 420,
+          "height": 280
+        },
+        "layout": {
+          "align": "center",
+          "type": "flex",
+          "flex": {
+            "flow": "column",
+            "cross_place": "start"
+          }
+        },
+        "styles": {
+          "main": {
+            "default": {
+              "pad_row": 8
+            }
+          }
+        },
+        "children": [
+          {
+            "component": "DialogHeader",
+            "props": {
+              "title": "Create Archive"
+            }
+          },
+          {
+            "kind": "obj",
+            "size": {
+              "width": "100%",
+              "height": "content"
+            },
+            "layout": {
+              "type": "flex",
+              "flex": {
+                "flow": "row",
+                "cross_place": "center"
+              }
+            },
+            "styles": {
+              "main": {
+                "default": {
+                  "pad_column": 8
+                }
+              }
+            },
+            "children": [
+              {
+                "kind": "label",
+                "classes": [
+                  "txt_primary"
+                ],
+                "size": {
+                  "width": 90
+                },
+                "properties": {
+                  "text": "Name:"
+                }
+              },
+              {
+                "kind": "textarea",
+                "id": "ca_name",
+                "classes": [
+                  "input_box"
+                ],
+                "size": {
+                  "height": 28
+                },
+                "layout": {
+                  "item": {
+                    "flex_grow": 1
+                  }
+                },
+                "properties": {
+                  "one_line": true
+                }
+              }
+            ]
+          },
+          {
+            "kind": "obj",
+            "size": {
+              "width": "100%",
+              "height": "content"
+            },
+            "layout": {
+              "type": "flex",
+              "flex": {
+                "flow": "row",
+                "cross_place": "center"
+              }
+            },
+            "styles": {
+              "main": {
+                "default": {
+                  "pad_column": 8
+                }
+              }
+            },
+            "children": [
+              {
+                "kind": "label",
+                "classes": [
+                  "txt_primary"
+                ],
+                "size": {
+                  "width": 90
+                },
+                "properties": {
+                  "text": "Format:"
+                }
+              },
+              {
+                "kind": "dropdown",
+                "id": "ca_fmt",
+                "size": {
+                  "height": 28
+                },
+                "layout": {
+                  "item": {
+                    "flex_grow": 1
+                  }
+                },
+                "properties": {
+                  "options": "zip\ntar.gz\ntar.xz\n7z\nencryptedZip",
+                  "selected": 0
+                },
+                "events": {
+                  "value_changed": "on_archive_fmt"
+                },
+                "classes": [
+                  "combo_box"
+                ],
+                "data": {
+                  "symbol": ""
+                }
+              }
+            ]
+          },
+          {
+            "kind": "obj",
+            "size": {
+              "width": "100%",
+              "height": "content"
+            },
+            "layout": {
+              "type": "flex",
+              "flex": {
+                "flow": "row",
+                "cross_place": "center"
+              }
+            },
+            "styles": {
+              "main": {
+                "default": {
+                  "pad_column": 8
+                }
+              }
+            },
+            "bind": {
+              "hidden_if": {
+                "subject": "archive_show_pass",
+                "eq": false
+              }
+            },
+            "children": [
+              {
+                "kind": "label",
+                "classes": [
+                  "txt_primary"
+                ],
+                "size": {
+                  "width": 90
+                },
+                "properties": {
+                  "text": "Password:"
+                }
+              },
+              {
+                "kind": "textarea",
+                "id": "ca_pass",
+                "classes": [
+                  "input_box"
+                ],
+                "size": {
+                  "height": 28
+                },
+                "layout": {
+                  "item": {
+                    "flex_grow": 1
+                  }
+                },
+                "properties": {
+                  "one_line": true,
+                  "password_mode": true,
+                  "placeholder_text": ""
+                }
+              }
+            ]
+          },
+          {
+            "kind": "obj",
+            "size": {
+              "width": "100%",
+              "height": "content"
+            },
+            "layout": {
+              "type": "flex",
+              "flex": {
+                "flow": "row",
+                "cross_place": "center"
+              }
+            },
+            "styles": {
+              "main": {
+                "default": {
+                  "pad_column": 8
+                }
+              }
+            },
+            "bind": {
+              "hidden_if": {
+                "subject": "archive_show_pass",
+                "eq": false
+              }
+            },
+            "children": [
+              {
+                "kind": "label",
+                "classes": [
+                  "txt_primary"
+                ],
+                "size": {
+                  "width": 90
+                },
+                "properties": {
+                  "text": "Confirm:"
+                }
+              },
+              {
+                "kind": "textarea",
+                "id": "ca_confirm",
+                "classes": [
+                  "input_box"
+                ],
+                "size": {
+                  "height": 28
+                },
+                "layout": {
+                  "item": {
+                    "flex_grow": 1
+                  }
+                },
+                "properties": {
+                  "one_line": true,
+                  "password_mode": true
+                }
+              }
+            ]
+          },
+          {
+            "kind": "label",
+            "id": "ca_error",
+            "classes": [
+              "dialog_error"
+            ],
+            "properties": {
+              "text": ""
+            },
+            "bind": {
+              "hidden_if": {
+                "subject": "settings_error",
+                "eq": false
+              }
+            }
+          },
+          {
+            "kind": "obj",
+            "size": {
+              "width": "100%",
+              "height": "content"
+            },
+            "layout": {
+              "type": "flex",
+              "flex": {
+                "flow": "row",
+                "main_place": "end",
+                "cross_place": "end"
+              },
+              "item": {
+                "flex_grow": 1
+              }
+            },
+            "styles": {
+              "main": {
+                "default": {
+                  "pad_column": 8
+                }
+              }
+            },
+            "children": [
+              {
+                "kind": "button",
+                "id": "ca_cancel",
+                "classes": [
+                  "chrome_btn"
+                ],
+                "input": {
+                  "focusable": true
+                },
+                "children": [
+                  {
+                    "kind": "label",
+                    "properties": {
+                      "text": "Cancel"
+                    }
+                  }
+                ],
+                "events": {
+                  "clicked": "on_close_overlay"
+                }
+              },
+              {
+                "kind": "button",
+                "id": "ca_ok",
+                "classes": [
+                  "accent_btn"
+                ],
+                "events": {
+                  "clicked": "on_create_archive"
+                },
+                "input": {
+                  "focusable": true
+                },
+                "children": [
+                  {
+                    "kind": "label",
+                    "properties": {
+                      "text": "OK"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "extract_archive",
+      "title": "Extract Archive",
+      "modal": true,
+      "scrim_color": "#000000",
+      "scrim_opa": 150,
+      "root": {
+        "kind": "obj",
+        "id": "extract_archive_card",
+        "classes": [
+          "dialog_modal"
+        ],
+        "size": {
+          "width": 420,
+          "height": 190
+        },
+        "layout": {
+          "align": "center",
+          "type": "flex",
+          "flex": {
+            "flow": "column",
+            "cross_place": "start"
+          }
+        },
+        "styles": {
+          "main": {
+            "default": {
+              "pad_row": 8
+            }
+          }
+        },
+        "children": [
+          {
+            "component": "DialogHeader",
+            "props": {
+              "title": "Extract Archive"
+            }
+          },
+          {
+            "kind": "obj",
+            "size": {
+              "width": "100%",
+              "height": "content"
+            },
+            "layout": {
+              "type": "flex",
+              "flex": {
+                "flow": "row",
+                "cross_place": "center"
+              }
+            },
+            "styles": {
+              "main": {
+                "default": {
+                  "pad_column": 8
+                }
+              }
+            },
+            "children": [
+              {
+                "kind": "label",
+                "classes": [
+                  "txt_primary"
+                ],
+                "size": {
+                  "width": 100
+                },
+                "properties": {
+                  "text": "Destination:"
+                }
+              },
+              {
+                "kind": "textarea",
+                "id": "ea_dest",
+                "classes": [
+                  "input_box"
+                ],
+                "size": {
+                  "height": 28
+                },
+                "layout": {
+                  "item": {
+                    "flex_grow": 1
+                  }
+                },
+                "properties": {
+                  "one_line": true
+                }
+              }
+            ]
+          },
+          {
+            "kind": "obj",
+            "size": {
+              "width": "100%",
+              "height": "content"
+            },
+            "layout": {
+              "type": "flex",
+              "flex": {
+                "flow": "row",
+                "cross_place": "center"
+              }
+            },
+            "styles": {
+              "main": {
+                "default": {
+                  "pad_column": 8
+                }
+              }
+            },
+            "children": [
+              {
+                "kind": "label",
+                "classes": [
+                  "txt_primary"
+                ],
+                "size": {
+                  "width": 100
+                },
+                "properties": {
+                  "text": "Passphrase:"
+                }
+              },
+              {
+                "kind": "textarea",
+                "id": "ea_pass",
+                "classes": [
+                  "input_box"
+                ],
+                "size": {
+                  "height": 28
+                },
+                "layout": {
+                  "item": {
+                    "flex_grow": 1
+                  }
+                },
+                "properties": {
+                  "one_line": true,
+                  "password_mode": true,
+                  "placeholder_text": "Optional passphrase"
+                }
+              }
+            ]
+          },
+          {
+            "kind": "obj",
+            "size": {
+              "width": "100%",
+              "height": "content"
+            },
+            "layout": {
+              "type": "flex",
+              "flex": {
+                "flow": "row",
+                "main_place": "end",
+                "cross_place": "end"
+              },
+              "item": {
+                "flex_grow": 1
+              }
+            },
+            "styles": {
+              "main": {
+                "default": {
+                  "pad_column": 8
+                }
+              }
+            },
+            "children": [
+              {
+                "kind": "button",
+                "id": "ea_cancel",
+                "classes": [
+                  "chrome_btn"
+                ],
+                "input": {
+                  "focusable": true
+                },
+                "children": [
+                  {
+                    "kind": "label",
+                    "properties": {
+                      "text": "Cancel"
+                    }
+                  }
+                ],
+                "events": {
+                  "clicked": "on_close_overlay"
+                }
+              },
+              {
+                "kind": "button",
+                "id": "ea_ok",
+                "classes": [
+                  "accent_btn"
+                ],
+                "events": {
+                  "clicked": "on_extract_archive"
+                },
+                "input": {
+                  "focusable": true
+                },
+                "children": [
+                  {
+                    "kind": "label",
+                    "properties": {
+                      "text": "OK"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "batch_rename",
+      "title": "Batch Rename",
+      "modal": true,
+      "scrim_color": "#000000",
+      "scrim_opa": 150,
+      "root": {
+        "kind": "obj",
+        "id": "batch_rename_card",
+        "classes": [
+          "dialog_modal"
+        ],
+        "size": {
+          "width": 540,
+          "height": 420
+        },
+        "layout": {
+          "align": "center",
+          "type": "flex",
+          "flex": {
+            "flow": "column",
+            "cross_place": "start"
+          }
+        },
+        "styles": {
+          "main": {
+            "default": {
+              "pad_row": 8
+            }
+          }
+        },
+        "children": [
+          {
+            "component": "DialogHeader",
+            "props": {
+              "title": "Batch Rename"
+            }
+          },
+          {
+            "kind": "obj",
+            "size": {
+              "width": "100%",
+              "height": "content"
+            },
+            "layout": {
+              "type": "flex",
+              "flex": {
+                "flow": "row",
+                "cross_place": "center"
+              }
+            },
+            "styles": {
+              "main": {
+                "default": {
+                  "pad_column": 8
+                }
+              }
+            },
+            "children": [
+              {
+                "kind": "label",
+                "classes": [
+                  "txt_primary"
+                ],
+                "size": {
+                  "width": 90
+                },
+                "properties": {
+                  "text": "Pattern:"
+                }
+              },
+              {
+                "kind": "textarea",
+                "id": "br_pattern",
+                "classes": [
+                  "input_box"
+                ],
+                "size": {
+                  "height": 28
+                },
+                "layout": {
+                  "item": {
+                    "flex_grow": 1
+                  }
+                },
+                "properties": {
+                  "one_line": true,
+                  "text": "{name}_{n:3}.{ext}"
+                },
+                "events": {
+                  "value_changed": "on_batch_rename_changed"
+                }
+              }
+            ]
+          },
+          {
+            "kind": "obj",
+            "size": {
+              "width": "100%",
+              "height": "content"
+            },
+            "layout": {
+              "type": "flex",
+              "flex": {
+                "flow": "row",
+                "cross_place": "center"
+              }
+            },
+            "styles": {
+              "main": {
+                "default": {
+                  "pad_column": 8
+                }
+              }
+            },
+            "children": [
+              {
+                "kind": "label",
+                "classes": [
+                  "txt_primary"
+                ],
+                "size": {
+                  "width": 90
+                },
+                "properties": {
+                  "text": "Find:"
+                }
+              },
+              {
+                "kind": "textarea",
+                "id": "br_find",
+                "classes": [
+                  "input_box"
+                ],
+                "size": {
+                  "height": 28
+                },
+                "layout": {
+                  "item": {
+                    "flex_grow": 1
+                  }
+                },
+                "properties": {
+                  "one_line": true
+                },
+                "events": {
+                  "value_changed": "on_batch_rename_changed"
+                }
+              }
+            ]
+          },
+          {
+            "kind": "obj",
+            "size": {
+              "width": "100%",
+              "height": "content"
+            },
+            "layout": {
+              "type": "flex",
+              "flex": {
+                "flow": "row",
+                "cross_place": "center"
+              }
+            },
+            "styles": {
+              "main": {
+                "default": {
+                  "pad_column": 8
+                }
+              }
+            },
+            "children": [
+              {
+                "kind": "label",
+                "classes": [
+                  "txt_primary"
+                ],
+                "size": {
+                  "width": 90
+                },
+                "properties": {
+                  "text": "Replace:"
+                }
+              },
+              {
+                "kind": "textarea",
+                "id": "br_replace",
+                "classes": [
+                  "input_box"
+                ],
+                "size": {
+                  "height": 28
+                },
+                "layout": {
+                  "item": {
+                    "flex_grow": 1
+                  }
+                },
+                "properties": {
+                  "one_line": true
+                },
+                "events": {
+                  "value_changed": "on_batch_rename_changed"
+                }
+              }
+            ]
+          },
+          {
+            "kind": "checkbox",
+            "id": "br_regex",
+            "properties": {
+              "text": "Regular expression"
+            },
+            "events": {
+              "checked": "on_batch_rename_changed"
+            }
+          },
+          {
+            "kind": "obj",
+            "id": "br_preview_list",
+            "classes": [
+              "preview_scroll"
+            ],
+            "size": {
+              "width": "100%",
+              "height": "content"
+            },
+            "layout": {
+              "type": "flex",
+              "flex": {
+                "flow": "column",
+                "cross_place": "start"
+              },
+              "item": {
+                "flex_grow": 1
+              },
+              "scroll": {
+                "direction": "ver",
+                "scrollbar_mode": "auto"
+              }
+            },
+            "children": [
+              {
+                "kind": "label",
+                "id": "br_preview",
+                "classes": [
+                  "txt_muted"
+                ],
+                "properties": {
+                  "text": "Preview: README.md -> README.md"
+                }
+              }
+            ]
+          },
+          {
+            "kind": "label",
+            "id": "br_error",
+            "classes": [
+              "dialog_error"
+            ],
+            "properties": {
+              "text": ""
+            },
+            "bind": {
+              "hidden_if": {
+                "subject": "settings_error",
+                "eq": false
+              }
+            }
+          },
+          {
+            "kind": "obj",
+            "size": {
+              "width": "100%",
+              "height": "content"
+            },
+            "layout": {
+              "type": "flex",
+              "flex": {
+                "flow": "row",
+                "main_place": "end"
+              }
+            },
+            "styles": {
+              "main": {
+                "default": {
+                  "pad_column": 8
+                }
+              }
+            },
+            "children": [
+              {
+                "kind": "button",
+                "id": "br_cancel",
+                "classes": [
+                  "chrome_btn"
+                ],
+                "input": {
+                  "focusable": true
+                },
+                "children": [
+                  {
+                    "kind": "label",
+                    "properties": {
+                      "text": "Cancel"
+                    }
+                  }
+                ],
+                "events": {
+                  "clicked": "on_close_overlay"
+                }
+              },
+              {
+                "kind": "button",
+                "id": "br_ok",
+                "classes": [
+                  "accent_btn"
+                ],
+                "events": {
+                  "clicked": "on_batch_rename_apply"
+                },
+                "input": {
+                  "focusable": true
+                },
+                "children": [
+                  {
+                    "kind": "label",
+                    "properties": {
+                      "text": "Rename"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "column_chooser",
+      "title": "Choose Columns",
+      "modal": true,
+      "scrim_color": "#000000",
+      "scrim_opa": 150,
+      "root": {
+        "kind": "obj",
+        "id": "column_chooser_card",
+        "classes": [
+          "dialog_modal"
+        ],
+        "size": {
+          "width": 380,
+          "height": 380
+        },
+        "layout": {
+          "align": "center",
+          "type": "flex",
+          "flex": {
+            "flow": "column",
+            "cross_place": "start"
+          }
+        },
+        "styles": {
+          "main": {
+            "default": {
+              "pad_row": 8
+            }
+          }
+        },
+        "children": [
+          {
+            "component": "DialogHeader",
+            "props": {
+              "title": "Choose Columns"
+            }
+          },
+          {
+            "kind": "obj",
+            "id": "cc_list",
+            "classes": [
+              "preview_scroll"
+            ],
+            "size": {
+              "width": "100%",
+              "height": "content"
+            },
+            "layout": {
+              "type": "flex",
+              "flex": {
+                "flow": "column",
+                "cross_place": "start"
+              },
+              "item": {
+                "flex_grow": 1
+              },
+              "scroll": {
+                "direction": "ver",
+                "scrollbar_mode": "auto"
+              }
+            },
+            "children": [
+              {
+                "kind": "checkbox",
+                "id": "cc_col_size",
+                "properties": {
+                  "text": "size"
+                },
+                "states": [
+                  "checked"
+                ],
+                "events": {
+                  "value_changed": "on_cc_col_changed"
+                }
+              },
+              {
+                "kind": "checkbox",
+                "id": "cc_col_modified",
+                "properties": {
+                  "text": "modified"
+                },
+                "states": [
+                  "checked"
+                ],
+                "events": {
+                  "value_changed": "on_cc_col_changed"
+                }
+              },
+              {
+                "kind": "checkbox",
+                "id": "cc_col_type",
+                "properties": {
+                  "text": "type"
+                },
+                "states": [
+                  "checked"
+                ],
+                "events": {
+                  "value_changed": "on_cc_col_changed"
+                }
+              },
+              {
+                "kind": "checkbox",
+                "id": "cc_col_created",
+                "properties": {
+                  "text": "created"
+                },
+                "events": {
+                  "value_changed": "on_cc_col_changed"
+                }
+              },
+              {
+                "kind": "checkbox",
+                "id": "cc_col_accessed",
+                "properties": {
+                  "text": "accessed"
+                },
+                "events": {
+                  "value_changed": "on_cc_col_changed"
+                }
+              },
+              {
+                "kind": "checkbox",
+                "id": "cc_col_owner",
+                "properties": {
+                  "text": "owner"
+                },
+                "events": {
+                  "value_changed": "on_cc_col_changed"
+                }
+              },
+              {
+                "kind": "checkbox",
+                "id": "cc_col_group",
+                "properties": {
+                  "text": "group"
+                },
+                "events": {
+                  "value_changed": "on_cc_col_changed"
+                }
+              },
+              {
+                "kind": "checkbox",
+                "id": "cc_col_permissions",
+                "properties": {
+                  "text": "permissions"
+                },
+                "events": {
+                  "value_changed": "on_cc_col_changed"
+                }
+              }
+            ]
+          },
+          {
+            "kind": "obj",
+            "size": {
+              "width": "100%",
+              "height": "content"
+            },
+            "layout": {
+              "type": "flex",
+              "flex": {
+                "flow": "row",
+                "cross_place": "center"
+              }
+            },
+            "styles": {
+              "main": {
+                "default": {
+                  "pad_column": 6
+                }
+              }
+            },
+            "children": [
+              {
+                "kind": "button",
+                "id": "cc_up",
+                "classes": [
+                  "chrome_btn"
+                ],
+                "events": {
+                  "clicked": "on_cc_move_up"
+                },
+                "input": {
+                  "focusable": true
+                },
+                "children": [
+                  {
+                    "kind": "label",
+                    "properties": {
+                      "text": "Move Up"
+                    }
+                  }
+                ]
+              },
+              {
+                "kind": "button",
+                "id": "cc_down",
+                "classes": [
+                  "chrome_btn"
+                ],
+                "events": {
+                  "clicked": "on_cc_move_down"
+                },
+                "input": {
+                  "focusable": true
+                },
+                "children": [
+                  {
+                    "kind": "label",
+                    "properties": {
+                      "text": "Move Down"
+                    }
+                  }
+                ]
+              },
+              {
+                "kind": "obj",
+                "size": {
+                  "width": 1,
+                  "height": 1
+                },
+                "layout": {
+                  "item": {
+                    "flex_grow": 1
+                  }
+                }
+              },
+              {
+                "kind": "button",
+                "id": "cc_reset",
+                "classes": [
+                  "chrome_btn"
+                ],
+                "events": {
+                  "clicked": "on_cc_reset"
+                },
+                "input": {
+                  "focusable": true
+                },
+                "children": [
+                  {
+                    "kind": "label",
+                    "properties": {
+                      "text": "Reset"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "kind": "obj",
+            "size": {
+              "width": "100%",
+              "height": "content"
+            },
+            "layout": {
+              "type": "flex",
+              "flex": {
+                "flow": "row",
+                "cross_place": "center"
+              }
+            },
+            "styles": {
+              "main": {
+                "default": {
+                  "pad_column": 8
+                }
+              }
+            },
+            "children": [
+              {
+                "kind": "label",
+                "classes": [
+                  "txt_primary"
+                ],
+                "size": {
+                  "width": 110
+                },
+                "properties": {
+                  "text": "Grid caption 1:"
+                }
+              },
+              {
+                "kind": "dropdown",
+                "id": "cc_cap1",
+                "size": {
+                  "height": 28
+                },
+                "layout": {
+                  "item": {
+                    "flex_grow": 1
+                  }
+                },
+                "properties": {
+                  "options": "(None)\nsize\nmodified\ntype\ncreated\naccessed\nowner\ngroup\npermissions",
+                  "selected": 0
+                },
+                "classes": [
+                  "combo_box"
+                ],
+                "data": {
+                  "symbol": ""
+                }
+              }
+            ]
+          },
+          {
+            "kind": "obj",
+            "size": {
+              "width": "100%",
+              "height": "content"
+            },
+            "layout": {
+              "type": "flex",
+              "flex": {
+                "flow": "row",
+                "cross_place": "center"
+              }
+            },
+            "styles": {
+              "main": {
+                "default": {
+                  "pad_column": 8
+                }
+              }
+            },
+            "children": [
+              {
+                "kind": "label",
+                "classes": [
+                  "txt_primary"
+                ],
+                "size": {
+                  "width": 110
+                },
+                "properties": {
+                  "text": "Grid caption 2:"
+                }
+              },
+              {
+                "kind": "dropdown",
+                "id": "cc_cap2",
+                "size": {
+                  "height": 28
+                },
+                "layout": {
+                  "item": {
+                    "flex_grow": 1
+                  }
+                },
+                "properties": {
+                  "options": "(None)\nsize\nmodified\ntype\ncreated\naccessed\nowner\ngroup\npermissions",
+                  "selected": 0
+                },
+                "classes": [
+                  "combo_box"
+                ],
+                "data": {
+                  "symbol": ""
+                }
+              }
+            ]
+          },
+          {
+            "kind": "obj",
+            "size": {
+              "width": "100%",
+              "height": "content"
+            },
+            "layout": {
+              "type": "flex",
+              "flex": {
+                "flow": "row",
+                "main_place": "end"
+              }
+            },
+            "styles": {
+              "main": {
+                "default": {
+                  "pad_column": 8
+                }
+              }
+            },
+            "children": [
+              {
+                "kind": "button",
+                "id": "cc_cancel",
+                "classes": [
+                  "chrome_btn"
+                ],
+                "input": {
+                  "focusable": true
+                },
+                "children": [
+                  {
+                    "kind": "label",
+                    "properties": {
+                      "text": "Cancel"
+                    }
+                  }
+                ],
+                "events": {
+                  "clicked": "on_close_overlay"
+                }
+              },
+              {
+                "kind": "button",
+                "id": "cc_ok",
+                "classes": [
+                  "accent_btn"
+                ],
+                "events": {
+                  "clicked": "on_columns_apply"
+                },
+                "input": {
+                  "focusable": true
+                },
+                "children": [
+                  {
+                    "kind": "label",
+                    "properties": {
+                      "text": "OK"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "connect_server",
+      "title": "Connect to Server",
+      "modal": true,
+      "scrim_color": "#000000",
+      "scrim_opa": 150,
+      "root": {
+        "kind": "obj",
+        "id": "connect_server_card",
+        "classes": [
+          "dialog_modal"
+        ],
+        "size": {
+          "width": 440,
+          "height": 310
+        },
+        "layout": {
+          "align": "center",
+          "type": "flex",
+          "flex": {
+            "flow": "column",
+            "cross_place": "start"
+          }
+        },
+        "styles": {
+          "main": {
+            "default": {
+              "pad_row": 8
+            }
+          }
+        },
+        "children": [
+          {
+            "component": "DialogHeader",
+            "props": {
+              "title": "Connect to Server"
+            }
+          },
+          {
+            "kind": "obj",
+            "size": {
+              "width": "100%",
+              "height": "content"
+            },
+            "layout": {
+              "type": "flex",
+              "flex": {
+                "flow": "row",
+                "cross_place": "center"
+              }
+            },
+            "styles": {
+              "main": {
+                "default": {
+                  "pad_column": 8
+                }
+              }
+            },
+            "children": [
+              {
+                "kind": "label",
+                "classes": [
+                  "txt_primary"
+                ],
+                "size": {
+                  "width": 90
+                },
+                "properties": {
+                  "text": "Protocol:"
+                }
+              },
+              {
+                "kind": "dropdown",
+                "id": "cs_scheme",
+                "size": {
+                  "height": 28
+                },
+                "layout": {
+                  "item": {
+                    "flex_grow": 1
+                  }
+                },
+                "properties": {
+                  "options": "sftp\nssh\nsmb\ndavs\ndav\nftp\nftps\nnfs\nafp",
+                  "selected": 0
+                },
+                "classes": [
+                  "combo_box"
+                ],
+                "data": {
+                  "symbol": ""
+                }
+              }
+            ]
+          },
+          {
+            "kind": "obj",
+            "size": {
+              "width": "100%",
+              "height": "content"
+            },
+            "layout": {
+              "type": "flex",
+              "flex": {
+                "flow": "row",
+                "cross_place": "center"
+              }
+            },
+            "styles": {
+              "main": {
+                "default": {
+                  "pad_column": 8
+                }
+              }
+            },
+            "children": [
+              {
+                "kind": "label",
+                "classes": [
+                  "txt_primary"
+                ],
+                "size": {
+                  "width": 90
+                },
+                "properties": {
+                  "text": "Host:"
+                }
+              },
+              {
+                "kind": "textarea",
+                "id": "cs_host",
+                "classes": [
+                  "input_box"
+                ],
+                "size": {
+                  "height": 28
+                },
+                "layout": {
+                  "item": {
+                    "flex_grow": 1
+                  }
+                },
+                "properties": {
+                  "one_line": true,
+                  "placeholder_text": "server.example.com"
+                }
+              }
+            ]
+          },
+          {
+            "kind": "obj",
+            "size": {
+              "width": "100%",
+              "height": "content"
+            },
+            "layout": {
+              "type": "flex",
+              "flex": {
+                "flow": "row",
+                "cross_place": "center"
+              }
+            },
+            "styles": {
+              "main": {
+                "default": {
+                  "pad_column": 8
+                }
+              }
+            },
+            "children": [
+              {
+                "kind": "label",
+                "classes": [
+                  "txt_primary"
+                ],
+                "size": {
+                  "width": 90
+                },
+                "properties": {
+                  "text": "User:"
+                }
+              },
+              {
+                "kind": "textarea",
+                "id": "cs_user",
+                "classes": [
+                  "input_box"
+                ],
+                "size": {
+                  "height": 28
+                },
+                "layout": {
+                  "item": {
+                    "flex_grow": 1
+                  }
+                },
+                "properties": {
+                  "one_line": true
+                }
+              }
+            ]
+          },
+          {
+            "kind": "obj",
+            "size": {
+              "width": "100%",
+              "height": "content"
+            },
+            "layout": {
+              "type": "flex",
+              "flex": {
+                "flow": "row",
+                "cross_place": "center"
+              }
+            },
+            "styles": {
+              "main": {
+                "default": {
+                  "pad_column": 8
+                }
+              }
+            },
+            "children": [
+              {
+                "kind": "label",
+                "classes": [
+                  "txt_primary"
+                ],
+                "size": {
+                  "width": 90
+                },
+                "properties": {
+                  "text": "Port:"
+                }
+              },
+              {
+                "kind": "spinbox",
+                "id": "cs_port",
+                "size": {
+                  "width": 120,
+                  "height": 28
+                },
+                "properties": {
+                  "min_value": 0,
+                  "max_value": 65535,
+                  "value": 0,
+                  "digit_count": 5
+                }
+              }
+            ]
+          },
+          {
+            "kind": "obj",
+            "size": {
+              "width": "100%",
+              "height": "content"
+            },
+            "layout": {
+              "type": "flex",
+              "flex": {
+                "flow": "row",
+                "cross_place": "center"
+              }
+            },
+            "styles": {
+              "main": {
+                "default": {
+                  "pad_column": 8
+                }
+              }
+            },
+            "children": [
+              {
+                "kind": "label",
+                "classes": [
+                  "txt_primary"
+                ],
+                "size": {
+                  "width": 90
+                },
+                "properties": {
+                  "text": "Path:"
+                }
+              },
+              {
+                "kind": "textarea",
+                "id": "cs_path",
+                "classes": [
+                  "input_box"
+                ],
+                "size": {
+                  "height": 28
+                },
+                "layout": {
+                  "item": {
+                    "flex_grow": 1
+                  }
+                },
+                "properties": {
+                  "one_line": true,
+                  "text": "/"
+                }
+              }
+            ]
+          },
+          {
+            "kind": "label",
+            "id": "cs_error",
+            "classes": [
+              "dialog_error"
+            ],
+            "properties": {
+              "text": ""
+            },
+            "bind": {
+              "hidden_if": {
+                "subject": "settings_error",
+                "eq": false
+              }
+            }
+          },
+          {
+            "kind": "obj",
+            "size": {
+              "width": "100%",
+              "height": "content"
+            },
+            "layout": {
+              "type": "flex",
+              "flex": {
+                "flow": "row",
+                "main_place": "end"
+              }
+            },
+            "styles": {
+              "main": {
+                "default": {
+                  "pad_column": 8
+                }
+              }
+            },
+            "children": [
+              {
+                "kind": "button",
+                "id": "cs_cancel",
+                "classes": [
+                  "chrome_btn"
+                ],
+                "input": {
+                  "focusable": true
+                },
+                "children": [
+                  {
+                    "kind": "label",
+                    "properties": {
+                      "text": "Cancel"
+                    }
+                  }
+                ],
+                "events": {
+                  "clicked": "on_close_overlay"
+                }
+              },
+              {
+                "kind": "button",
+                "id": "cs_ok",
+                "classes": [
+                  "accent_btn"
+                ],
+                "events": {
+                  "clicked": "on_connect_server"
+                },
+                "input": {
+                  "focusable": true
+                },
+                "children": [
+                  {
+                    "kind": "label",
+                    "properties": {
+                      "text": "Connect"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "confirm_delete",
+      "title": "Confirm Delete",
+      "modal": true,
+      "scrim_color": "#000000",
+      "scrim_opa": 160,
+      "root": {
+        "kind": "obj",
+        "id": "confirm_delete_card",
+        "classes": [
+          "dialog_modal"
+        ],
+        "size": {
+          "width": 400,
+          "height": 190
+        },
+        "layout": {
+          "align": "center",
+          "type": "flex",
+          "flex": {
+            "flow": "column",
+            "cross_place": "start"
+          }
+        },
+        "styles": {
+          "main": {
+            "default": {
+              "pad_row": 8
+            }
+          }
+        },
+        "children": [
+          {
+            "component": "DialogHeader",
+            "props": {
+              "title": "Delete Permanently"
+            }
+          },
+          {
+            "kind": "label",
+            "id": "cd_msg",
+            "classes": [
+              "txt_secondary"
+            ],
+            "size": {
+              "width": "100%"
+            },
+            "properties": {
+              "text": "Permanently delete 0 item(s)? This cannot be undone."
+            }
+          },
+          {
+            "kind": "obj",
+            "size": {
+              "width": "100%",
+              "height": "content"
+            },
+            "layout": {
+              "type": "flex",
+              "flex": {
+                "flow": "row",
+                "main_place": "end",
+                "cross_place": "end"
+              }
+            },
+            "styles": {
+              "main": {
+                "default": {
+                  "pad_column": 8
+                }
+              }
+            },
+            "children": [
+              {
+                "kind": "button",
+                "id": "cd_cancel",
+                "classes": [
+                  "chrome_btn"
+                ],
+                "input": {
+                  "focusable": true
+                },
+                "children": [
+                  {
+                    "kind": "label",
+                    "properties": {
+                      "text": "Cancel"
+                    }
+                  }
+                ],
+                "events": {
+                  "clicked": "on_close_overlay"
+                }
+              },
+              {
+                "kind": "button",
+                "id": "cd_ok",
+                "classes": [
+                  "danger_btn"
+                ],
+                "events": {
+                  "clicked": "on_confirm_delete"
+                },
+                "input": {
+                  "focusable": true
+                },
+                "children": [
+                  {
+                    "kind": "label",
+                    "properties": {
+                      "text": "Delete"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "emoji_picker",
+      "title": "Insert Emoji",
+      "modal": true,
+      "scrim_color": "#000000",
+      "scrim_opa": 150,
+      "root": {
+        "kind": "obj",
+        "id": "emoji_picker_card",
+        "classes": [
+          "dialog_modal"
+        ],
+        "size": {
+          "width": 460,
+          "height": 560
+        },
+        "layout": {
+          "align": "center",
+          "type": "flex",
+          "flex": {
+            "flow": "column",
+            "cross_place": "start"
+          }
+        },
+        "styles": {
+          "main": {
+            "default": {
+              "pad_row": 8
+            }
+          }
+        },
+        "children": [
+          {
+            "component": "DialogHeader",
+            "props": {
+              "title": "Insert Emoji"
+            }
+          },
+          {
+            "kind": "textarea",
+            "id": "ep_search",
+            "classes": [
+              "search_input"
+            ],
+            "size": {
+              "width": "100%",
+              "height": 34
+            },
+            "properties": {
+              "one_line": true,
+              "placeholder_text": "Search emoji…"
+            },
+            "events": {
+              "value_changed": "on_emoji_search_changed"
+            }
+          },
+          {
+            "kind": "dropdown",
+            "id": "ep_cat",
+            "size": {
+              "width": "100%",
+              "height": 32
+            },
+            "properties": {
+              "options": "😀  Smileys & Emotion\n🧑  People & Body\n🐈  Animals & Nature\n🍎  Food & Drink\n🚗  Travel & Places\n⚽  Activities\n💡  Objects\n❤️  Symbols\n🚩  Flags",
+              "selected": 0
+            },
+            "events": {
+              "value_changed": "on_emoji_cat_changed"
+            },
+            "classes": [
+              "combo_box"
+            ],
+            "data": {
+              "symbol": ""
+            }
+          },
+          {
+            "kind": "obj",
+            "id": "ep_grid",
+            "classes": [
+              "preview_scroll"
+            ],
+            "size": {
+              "width": "100%",
+              "height": "content"
+            },
+            "layout": {
+              "type": "flex",
+              "flex": {
+                "flow": "row_wrap",
+                "main_place": "start",
+                "cross_place": "start"
+              },
+              "item": {
+                "flex_grow": 1
+              },
+              "scroll": {
+                "direction": "ver",
+                "scrollbar_mode": "auto"
+              }
+            },
+            "styles": {
+              "main": {
+                "default": {
+                  "pad_all": 4,
+                  "pad_column": 4,
+                  "pad_row": 4
+                }
+              }
+            }
+          },
+          {
+            "kind": "label",
+            "id": "ep_error",
+            "classes": [
+              "dialog_error"
+            ],
+            "properties": {
+              "text": ""
+            },
+            "bind": {
+              "hidden_if": {
+                "subject": "settings_error",
+                "eq": false
+              }
+            }
+          },
+          {
+            "kind": "obj",
+            "size": {
+              "width": "100%",
+              "height": "content"
+            },
+            "layout": {
+              "type": "flex",
+              "flex": {
+                "flow": "row",
+                "cross_place": "center"
+              }
+            },
+            "styles": {
+              "main": {
+                "default": {
+                  "pad_column": 8
+                }
+              }
+            },
+            "children": [
+              {
+                "kind": "obj",
+                "size": {
+                  "width": 1,
+                  "height": 1
+                },
+                "layout": {
+                  "item": {
+                    "flex_grow": 1
+                  }
+                }
+              },
+              {
+                "kind": "button",
+                "id": "ep_cancel",
+                "classes": [
+                  "chrome_btn"
+                ],
+                "input": {
+                  "focusable": true
+                },
+                "children": [
+                  {
+                    "kind": "label",
+                    "properties": {
+                      "text": "Cancel"
+                    }
+                  }
+                ],
+                "events": {
+                  "clicked": "on_close_overlay"
+                }
+              },
+              {
+                "kind": "button",
+                "id": "ep_insert",
+                "classes": [
+                  "accent_btn"
+                ],
+                "events": {
+                  "clicked": "on_emoji_insert"
+                },
+                "input": {
+                  "focusable": true
+                },
+                "children": [
+                  {
+                    "kind": "label",
+                    "properties": {
+                      "text": "Insert"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "modal": true,
+      "scrim_color": "#000000",
+      "scrim_opa": 150,
+      "root": {
+        "kind": "obj",
+        "id": "properties_card",
+        "classes": [
+          "dialog_modal"
+        ],
+        "size": {
+          "width": 520,
+          "height": 680
+        },
+        "layout": {
+          "align": "center",
+          "type": "flex",
+          "flex": {
+            "flow": "column",
+            "cross_place": "start"
+          },
+          "scroll": {
+            "direction": "ver",
+            "scrollbar_mode": "auto"
+          }
+        },
+        "styles": {
+          "main": {
+            "default": {
+              "pad_row": 8
+            }
+          }
+        },
+        "children": [
+          {
+            "component": "DialogHeader",
+            "props": {
+              "title": "Properties"
+            }
+          },
+          {
+            "kind": "label",
+            "id": "pr_info",
+            "classes": [
+              "txt_secondary"
+            ],
+            "size": {
+              "width": "100%"
+            },
+            "properties": {
+              "text": "Name:\nPath:\nType:\nSize:\nModified:\nMode:"
+            }
+          },
+          {
+            "kind": "obj",
+            "classes": [
+              "settings_shortcut_card"
+            ],
+            "size": {
+              "width": "100%",
+              "height": "content"
+            },
+            "layout": {
+              "type": "flex",
+              "flex": {
+                "flow": "column",
+                "cross_place": "start"
+              }
+            },
+            "styles": {
+              "main": {
+                "default": {
+                  "pad_row": 4
+                }
+              }
+            },
+            "children": [
+              {
+                "kind": "obj",
+                "layout": {
+                  "type": "flex",
+                  "flex": {
+                    "flow": "row",
+                    "cross_place": "center"
+                  }
+                },
+                "styles": {
+                  "main": {
+                    "default": {
+                      "pad_column": 6
+                    }
+                  }
+                },
+                "children": [
+                  {
+                    "kind": "label",
+                    "classes": [
+                      "txt_primary"
+                    ],
+                    "properties": {
+                      "text": "Emoji badge"
+                    }
+                  },
+                  {
+                    "kind": "label",
+                    "id": "pr_emoji_preview",
+                    "size": {
+                      "width": 34,
+                      "height": 34
+                    },
+                    "properties": {
+                      "text": "·"
+                    }
+                  },
+                  {
+                    "kind": "textarea",
+                    "id": "pr_emoji",
+                    "classes": [
+                      "input_box"
+                    ],
+                    "size": {
+                      "height": 28
+                    },
+                    "layout": {
+                      "item": {
+                        "flex_grow": 1
+                      }
+                    },
+                    "properties": {
+                      "one_line": true,
+                      "placeholder_text": "Type or paste an emoji…"
+                    }
+                  },
+                  {
+                    "kind": "button",
+                    "id": "pr_emoji_apply",
+                    "classes": [
+                      "chrome_btn"
+                    ],
+                    "events": {
+                      "clicked": "on_properties_emoji_apply"
+                    },
+                    "input": {
+                      "focusable": true
+                    },
+                    "children": [
+                      {
+                        "kind": "label",
+                        "properties": {
+                          "text": "Apply"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "button",
+                    "id": "pr_emoji_clear",
+                    "classes": [
+                      "chrome_btn"
+                    ],
+                    "events": {
+                      "clicked": "on_properties_emoji_clear"
+                    },
+                    "input": {
+                      "focusable": true
+                    },
+                    "children": [
+                      {
+                        "kind": "label",
+                        "properties": {
+                          "text": "Remove"
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "size": {
+                  "width": "content",
+                  "height": "content"
+                }
+              },
+              {
+                "kind": "obj",
+                "id": "pr_suggested",
+                "size": {
+                  "width": "100%",
+                  "height": "content"
+                },
+                "layout": {
+                  "type": "flex",
+                  "flex": {
+                    "flow": "row",
+                    "main_place": "start",
+                    "cross_place": "center"
+                  }
+                },
+                "styles": {
+                  "main": {
+                    "default": {
+                      "pad_column": 2
+                    }
+                  }
+                },
+                "children": [
+                  {
+                    "kind": "button",
+                    "id": "pr_sug_0",
+                    "classes": [
+                      "flat_btn"
+                    ],
+                    "size": {
+                      "width": 32,
+                      "height": 32
+                    },
+                    "events": {
+                      "clicked": "on_properties_emoji_suggest"
+                    },
+                    "input": {
+                      "focusable": true
+                    },
+                    "children": [
+                      {
+                        "kind": "label",
+                        "properties": {
+                          "text": "😀"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "button",
+                    "id": "pr_sug_1",
+                    "classes": [
+                      "flat_btn"
+                    ],
+                    "size": {
+                      "width": 32,
+                      "height": 32
+                    },
+                    "events": {
+                      "clicked": "on_properties_emoji_suggest"
+                    },
+                    "input": {
+                      "focusable": true
+                    },
+                    "children": [
+                      {
+                        "kind": "label",
+                        "properties": {
+                          "text": "😄"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "button",
+                    "id": "pr_sug_2",
+                    "classes": [
+                      "flat_btn"
+                    ],
+                    "size": {
+                      "width": 32,
+                      "height": 32
+                    },
+                    "events": {
+                      "clicked": "on_properties_emoji_suggest"
+                    },
+                    "input": {
+                      "focusable": true
+                    },
+                    "children": [
+                      {
+                        "kind": "label",
+                        "properties": {
+                          "text": "😊"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "button",
+                    "id": "pr_sug_3",
+                    "classes": [
+                      "flat_btn"
+                    ],
+                    "size": {
+                      "width": 32,
+                      "height": 32
+                    },
+                    "events": {
+                      "clicked": "on_properties_emoji_suggest"
+                    },
+                    "input": {
+                      "focusable": true
+                    },
+                    "children": [
+                      {
+                        "kind": "label",
+                        "properties": {
+                          "text": "🥰"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "button",
+                    "id": "pr_sug_4",
+                    "classes": [
+                      "flat_btn"
+                    ],
+                    "size": {
+                      "width": 32,
+                      "height": 32
+                    },
+                    "events": {
+                      "clicked": "on_properties_emoji_suggest"
+                    },
+                    "input": {
+                      "focusable": true
+                    },
+                    "children": [
+                      {
+                        "kind": "label",
+                        "properties": {
+                          "text": "😎"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "button",
+                    "id": "pr_sug_5",
+                    "classes": [
+                      "flat_btn"
+                    ],
+                    "size": {
+                      "width": 32,
+                      "height": 32
+                    },
+                    "events": {
+                      "clicked": "on_properties_emoji_suggest"
+                    },
+                    "input": {
+                      "focusable": true
+                    },
+                    "children": [
+                      {
+                        "kind": "label",
+                        "properties": {
+                          "text": "🤩"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "button",
+                    "id": "pr_sug_6",
+                    "classes": [
+                      "flat_btn"
+                    ],
+                    "size": {
+                      "width": 32,
+                      "height": 32
+                    },
+                    "events": {
+                      "clicked": "on_properties_emoji_suggest"
+                    },
+                    "input": {
+                      "focusable": true
+                    },
+                    "children": [
+                      {
+                        "kind": "label",
+                        "properties": {
+                          "text": "🥳"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "button",
+                    "id": "pr_sug_7",
+                    "classes": [
+                      "flat_btn"
+                    ],
+                    "size": {
+                      "width": 32,
+                      "height": 32
+                    },
+                    "events": {
+                      "clicked": "on_properties_emoji_suggest"
+                    },
+                    "input": {
+                      "focusable": true
+                    },
+                    "children": [
+                      {
+                        "kind": "label",
+                        "properties": {
+                          "text": "😴"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "button",
+                    "id": "pr_sug_8",
+                    "classes": [
+                      "flat_btn"
+                    ],
+                    "size": {
+                      "width": 32,
+                      "height": 32
+                    },
+                    "events": {
+                      "clicked": "on_properties_emoji_suggest"
+                    },
+                    "input": {
+                      "focusable": true
+                    },
+                    "children": [
+                      {
+                        "kind": "label",
+                        "properties": {
+                          "text": "🏖️"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "button",
+                    "id": "pr_sug_9",
+                    "classes": [
+                      "flat_btn"
+                    ],
+                    "size": {
+                      "width": 32,
+                      "height": 32
+                    },
+                    "events": {
+                      "clicked": "on_properties_emoji_suggest"
+                    },
+                    "input": {
+                      "focusable": true
+                    },
+                    "children": [
+                      {
+                        "kind": "label",
+                        "properties": {
+                          "text": "✈️"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "button",
+                    "id": "pr_sug_10",
+                    "classes": [
+                      "flat_btn"
+                    ],
+                    "size": {
+                      "width": 32,
+                      "height": 32
+                    },
+                    "events": {
+                      "clicked": "on_properties_emoji_suggest"
+                    },
+                    "input": {
+                      "focusable": true
+                    },
+                    "children": [
+                      {
+                        "kind": "label",
+                        "properties": {
+                          "text": "🌴"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "button",
+                    "id": "pr_sug_11",
+                    "classes": [
+                      "flat_btn"
+                    ],
+                    "size": {
+                      "width": 32,
+                      "height": 32
+                    },
+                    "events": {
+                      "clicked": "on_properties_emoji_suggest"
+                    },
+                    "input": {
+                      "focusable": true
+                    },
+                    "children": [
+                      {
+                        "kind": "label",
+                        "properties": {
+                          "text": "🚗"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "button",
+                    "id": "pr_sug_12",
+                    "classes": [
+                      "flat_btn"
+                    ],
+                    "size": {
+                      "width": 32,
+                      "height": 32
+                    },
+                    "events": {
+                      "clicked": "on_properties_emoji_suggest"
+                    },
+                    "input": {
+                      "focusable": true
+                    },
+                    "children": [
+                      {
+                        "kind": "label",
+                        "properties": {
+                          "text": "🚲"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "button",
+                    "id": "pr_sug_13",
+                    "classes": [
+                      "flat_btn"
+                    ],
+                    "size": {
+                      "width": 32,
+                      "height": 32
+                    },
+                    "events": {
+                      "clicked": "on_properties_emoji_suggest"
+                    },
+                    "input": {
+                      "focusable": true
+                    },
+                    "children": [
+                      {
+                        "kind": "label",
+                        "properties": {
+                          "text": "⛺"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "button",
+                    "id": "pr_sug_14",
+                    "classes": [
+                      "flat_btn"
+                    ],
+                    "size": {
+                      "width": 32,
+                      "height": 32
+                    },
+                    "events": {
+                      "clicked": "on_properties_emoji_suggest"
+                    },
+                    "input": {
+                      "focusable": true
+                    },
+                    "children": [
+                      {
+                        "kind": "label",
+                        "properties": {
+                          "text": "❤️"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "button",
+                    "id": "pr_sug_15",
+                    "classes": [
+                      "flat_btn"
+                    ],
+                    "size": {
+                      "width": 32,
+                      "height": 32
+                    },
+                    "events": {
+                      "clicked": "on_properties_emoji_suggest"
+                    },
+                    "input": {
+                      "focusable": true
+                    },
+                    "children": [
+                      {
+                        "kind": "label",
+                        "properties": {
+                          "text": "⭐"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "button",
+                    "id": "pr_sug_16",
+                    "classes": [
+                      "flat_btn"
+                    ],
+                    "size": {
+                      "width": 32,
+                      "height": 32
+                    },
+                    "events": {
+                      "clicked": "on_properties_emoji_suggest"
+                    },
+                    "input": {
+                      "focusable": true
+                    },
+                    "children": [
+                      {
+                        "kind": "label",
+                        "properties": {
+                          "text": "🔥"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "button",
+                    "id": "pr_sug_17",
+                    "classes": [
+                      "flat_btn"
+                    ],
+                    "size": {
+                      "width": 32,
+                      "height": 32
+                    },
+                    "events": {
+                      "clicked": "on_properties_emoji_suggest"
+                    },
+                    "input": {
+                      "focusable": true
+                    },
+                    "children": [
+                      {
+                        "kind": "label",
+                        "properties": {
+                          "text": "💯"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "button",
+                    "id": "pr_sug_18",
+                    "classes": [
+                      "flat_btn"
+                    ],
+                    "size": {
+                      "width": 32,
+                      "height": 32
+                    },
+                    "events": {
+                      "clicked": "on_properties_emoji_suggest"
+                    },
+                    "input": {
+                      "focusable": true
+                    },
+                    "children": [
+                      {
+                        "kind": "label",
+                        "properties": {
+                          "text": "✅"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "button",
+                    "id": "pr_sug_19",
+                    "classes": [
+                      "flat_btn"
+                    ],
+                    "size": {
+                      "width": 32,
+                      "height": 32
+                    },
+                    "events": {
+                      "clicked": "on_properties_emoji_suggest"
+                    },
+                    "input": {
+                      "focusable": true
+                    },
+                    "children": [
+                      {
+                        "kind": "label",
+                        "properties": {
+                          "text": "❗"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "button",
+                    "id": "pr_sug_20",
+                    "classes": [
+                      "flat_btn"
+                    ],
+                    "size": {
+                      "width": 32,
+                      "height": 32
+                    },
+                    "events": {
+                      "clicked": "on_properties_emoji_suggest"
+                    },
+                    "input": {
+                      "focusable": true
+                    },
+                    "children": [
+                      {
+                        "kind": "label",
+                        "properties": {
+                          "text": "🎵"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "button",
+                    "id": "pr_sug_21",
+                    "classes": [
+                      "flat_btn"
+                    ],
+                    "size": {
+                      "width": 32,
+                      "height": 32
+                    },
+                    "events": {
+                      "clicked": "on_properties_emoji_suggest"
+                    },
+                    "input": {
+                      "focusable": true
+                    },
+                    "children": [
+                      {
+                        "kind": "label",
+                        "properties": {
+                          "text": "🎬"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "button",
+                    "id": "pr_sug_22",
+                    "classes": [
+                      "flat_btn"
+                    ],
+                    "size": {
+                      "width": 32,
+                      "height": 32
+                    },
+                    "events": {
+                      "clicked": "on_properties_emoji_suggest"
+                    },
+                    "input": {
+                      "focusable": true
+                    },
+                    "children": [
+                      {
+                        "kind": "label",
+                        "properties": {
+                          "text": "📚"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "button",
+                    "id": "pr_sug_23",
+                    "classes": [
+                      "flat_btn"
+                    ],
+                    "size": {
+                      "width": 32,
+                      "height": 32
+                    },
+                    "events": {
+                      "clicked": "on_properties_emoji_suggest"
+                    },
+                    "input": {
+                      "focusable": true
+                    },
+                    "children": [
+                      {
+                        "kind": "label",
+                        "properties": {
+                          "text": "💼"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "button",
+                    "id": "pr_sug_24",
+                    "classes": [
+                      "flat_btn"
+                    ],
+                    "size": {
+                      "width": 32,
+                      "height": 32
+                    },
+                    "events": {
+                      "clicked": "on_properties_emoji_suggest"
+                    },
+                    "input": {
+                      "focusable": true
+                    },
+                    "children": [
+                      {
+                        "kind": "label",
+                        "properties": {
+                          "text": "🎮"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "button",
+                    "id": "pr_sug_25",
+                    "classes": [
+                      "flat_btn"
+                    ],
+                    "size": {
+                      "width": 32,
+                      "height": 32
+                    },
+                    "events": {
+                      "clicked": "on_properties_emoji_suggest"
+                    },
+                    "input": {
+                      "focusable": true
+                    },
+                    "children": [
+                      {
+                        "kind": "label",
+                        "properties": {
+                          "text": "⚽"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "button",
+                    "id": "pr_sug_26",
+                    "classes": [
+                      "flat_btn"
+                    ],
+                    "size": {
+                      "width": 32,
+                      "height": 32
+                    },
+                    "events": {
+                      "clicked": "on_properties_emoji_suggest"
+                    },
+                    "input": {
+                      "focusable": true
+                    },
+                    "children": [
+                      {
+                        "kind": "label",
+                        "properties": {
+                          "text": "📷"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "button",
+                    "id": "pr_sug_27",
+                    "classes": [
+                      "flat_btn"
+                    ],
+                    "size": {
+                      "width": 32,
+                      "height": 32
+                    },
+                    "events": {
+                      "clicked": "on_properties_emoji_suggest"
+                    },
+                    "input": {
+                      "focusable": true
+                    },
+                    "children": [
+                      {
+                        "kind": "label",
+                        "properties": {
+                          "text": "🐱"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "button",
+                    "id": "pr_sug_28",
+                    "classes": [
+                      "flat_btn"
+                    ],
+                    "size": {
+                      "width": 32,
+                      "height": 32
+                    },
+                    "events": {
+                      "clicked": "on_properties_emoji_suggest"
+                    },
+                    "input": {
+                      "focusable": true
+                    },
+                    "children": [
+                      {
+                        "kind": "label",
+                        "properties": {
+                          "text": "🐶"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "button",
+                    "id": "pr_sug_29",
+                    "classes": [
+                      "flat_btn"
+                    ],
+                    "size": {
+                      "width": 32,
+                      "height": 32
+                    },
+                    "events": {
+                      "clicked": "on_properties_emoji_suggest"
+                    },
+                    "input": {
+                      "focusable": true
+                    },
+                    "children": [
+                      {
+                        "kind": "label",
+                        "properties": {
+                          "text": "🌸"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "button",
+                    "id": "pr_sug_30",
+                    "classes": [
+                      "flat_btn"
+                    ],
+                    "size": {
+                      "width": 32,
+                      "height": 32
+                    },
+                    "events": {
+                      "clicked": "on_properties_emoji_suggest"
+                    },
+                    "input": {
+                      "focusable": true
+                    },
+                    "children": [
+                      {
+                        "kind": "label",
+                        "properties": {
+                          "text": "🍎"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "button",
+                    "id": "pr_sug_31",
+                    "classes": [
+                      "flat_btn"
+                    ],
+                    "size": {
+                      "width": 32,
+                      "height": 32
+                    },
+                    "events": {
+                      "clicked": "on_properties_emoji_suggest"
+                    },
+                    "input": {
+                      "focusable": true
+                    },
+                    "children": [
+                      {
+                        "kind": "label",
+                        "properties": {
+                          "text": "💰"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "kind": "obj",
+                "layout": {
+                  "type": "flex",
+                  "flex": {
+                    "flow": "row",
+                    "cross_place": "center"
+                  }
+                },
+                "styles": {
+                  "main": {
+                    "default": {
+                      "pad_column": 4
+                    }
+                  }
+                },
+                "children": [
+                  {
+                    "kind": "obj",
+                    "size": {
+                      "width": 1,
+                      "height": 1
+                    },
+                    "layout": {
+                      "item": {
+                        "flex_grow": 1
+                      }
+                    }
+                  },
+                  {
+                    "kind": "button",
+                    "id": "pr_all_emojis",
+                    "classes": [
+                      "chrome_btn"
+                    ],
+                    "events": {
+                      "clicked": "on_properties_all_emojis"
+                    },
+                    "input": {
+                      "focusable": true
+                    },
+                    "children": [
+                      {
+                        "kind": "label",
+                        "properties": {
+                          "text": "All emojis…"
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "size": {
+                  "width": "content",
+                  "height": "content"
+                }
+              }
+            ]
+          },
+          {
+            "kind": "obj",
+            "layout": {
+              "type": "flex",
+              "flex": {
+                "flow": "row",
+                "cross_place": "center"
+              }
+            },
+            "styles": {
+              "main": {
+                "default": {
+                  "pad_column": 8
+                }
+              }
+            },
+            "children": [
+              {
+                "kind": "label",
+                "classes": [
+                  "txt_primary"
+                ],
+                "size": {
+                  "width": 70
+                },
+                "properties": {
+                  "text": "Owner:"
+                }
+              },
+              {
+                "kind": "textarea",
+                "id": "pr_owner",
+                "classes": [
+                  "input_box"
+                ],
+                "size": {
+                  "height": 28
+                },
+                "layout": {
+                  "item": {
+                    "flex_grow": 1
+                  }
+                },
+                "properties": {
+                  "one_line": true
+                }
+              }
+            ],
+            "size": {
+              "width": "content",
+              "height": "content"
+            }
+          },
+          {
+            "kind": "obj",
+            "layout": {
+              "type": "flex",
+              "flex": {
+                "flow": "row",
+                "cross_place": "center"
+              }
+            },
+            "styles": {
+              "main": {
+                "default": {
+                  "pad_column": 8
+                }
+              }
+            },
+            "children": [
+              {
+                "kind": "label",
+                "classes": [
+                  "txt_primary"
+                ],
+                "size": {
+                  "width": 70
+                },
+                "properties": {
+                  "text": "Group:"
+                }
+              },
+              {
+                "kind": "textarea",
+                "id": "pr_group",
+                "classes": [
+                  "input_box"
+                ],
+                "size": {
+                  "height": 28
+                },
+                "layout": {
+                  "item": {
+                    "flex_grow": 1
+                  }
+                },
+                "properties": {
+                  "one_line": true
+                }
+              }
+            ],
+            "size": {
+              "width": "content",
+              "height": "content"
+            }
+          },
+          {
+            "kind": "obj",
+            "layout": {
+              "type": "flex",
+              "flex": {
+                "flow": "row",
+                "cross_place": "center"
+              }
+            },
+            "styles": {
+              "main": {
+                "default": {
+                  "pad_column": 6
+                }
+              }
+            },
+            "children": [
+              {
+                "kind": "label",
+                "size": {
+                  "width": 56
+                },
+                "properties": {
+                  "text": ""
+                }
+              },
+              {
+                "kind": "label",
+                "classes": [
+                  "txt_muted"
+                ],
+                "size": {
+                  "width": 52
+                },
+                "properties": {
+                  "text": "Read"
+                }
+              },
+              {
+                "kind": "label",
+                "classes": [
+                  "txt_muted"
+                ],
+                "size": {
+                  "width": 52
+                },
+                "properties": {
+                  "text": "Write"
+                }
+              },
+              {
+                "kind": "label",
+                "classes": [
+                  "txt_muted"
+                ],
+                "size": {
+                  "width": 52
+                },
+                "properties": {
+                  "text": "Exec"
+                }
+              }
+            ],
+            "size": {
+              "width": "content",
+              "height": "content"
+            }
+          },
+          {
+            "kind": "obj",
+            "size": {
+              "width": "100%",
+              "height": "content"
+            },
+            "layout": {
+              "type": "flex",
+              "flex": {
+                "flow": "row",
+                "cross_place": "center"
+              }
+            },
+            "styles": {
+              "main": {
+                "default": {
+                  "pad_column": 8
+                }
+              }
+            },
+            "children": [
+              {
+                "kind": "label",
+                "classes": [
+                  "txt_muted"
+                ],
+                "size": {
+                  "width": 56
+                },
+                "properties": {
+                  "text": "Owner"
+                }
+              }
+            ]
+          },
+          {
+            "kind": "obj",
+            "size": {
+              "width": "100%",
+              "height": "content"
+            },
+            "layout": {
+              "type": "flex",
+              "flex": {
+                "flow": "row",
+                "cross_place": "center"
+              }
+            },
+            "styles": {
+              "main": {
+                "default": {
+                  "pad_column": 8
+                }
+              }
+            },
+            "children": [
+              {
+                "kind": "label",
+                "classes": [
+                  "txt_muted"
+                ],
+                "size": {
+                  "width": 56
+                },
+                "properties": {
+                  "text": "Group"
+                }
+              }
+            ]
+          },
+          {
+            "kind": "obj",
+            "size": {
+              "width": "100%",
+              "height": "content"
+            },
+            "layout": {
+              "type": "flex",
+              "flex": {
+                "flow": "row",
+                "cross_place": "center"
+              }
+            },
+            "styles": {
+              "main": {
+                "default": {
+                  "pad_column": 8
+                }
+              }
+            },
+            "children": [
+              {
+                "kind": "label",
+                "classes": [
+                  "txt_muted"
+                ],
+                "size": {
+                  "width": 56
+                },
+                "properties": {
+                  "text": "Other"
+                }
+              }
+            ]
+          },
+          {
+            "kind": "label",
+            "id": "pr_octal",
+            "classes": [
+              "settings_mono"
+            ],
+            "properties": {
+              "text": "Octal: 000"
+            }
+          },
+          {
+            "kind": "obj",
+            "size": {
+              "width": "100%",
+              "height": "content"
+            },
+            "layout": {
+              "type": "flex",
+              "flex": {
+                "flow": "row",
+                "main_place": "end",
+                "cross_place": "end"
+              },
+              "item": {
+                "flex_grow": 1
+              }
+            },
+            "styles": {
+              "main": {
+                "default": {
+                  "pad_column": 8
+                }
+              }
+            },
+            "children": [
+              {
+                "kind": "button",
+                "id": "pr_close",
+                "classes": [
+                  "chrome_btn"
+                ],
+                "events": {
+                  "clicked": "on_properties_close"
+                },
+                "input": {
+                  "focusable": true
+                },
+                "children": [
+                  {
+                    "kind": "label",
+                    "properties": {
+                      "text": "Close"
+                    }
+                  }
+                ]
+              },
+              {
+                "kind": "button",
+                "id": "pr_ok",
+                "classes": [
+                  "accent_btn"
+                ],
+                "events": {
+                  "clicked": "on_properties_save"
+                },
+                "input": {
+                  "focusable": true
+                },
+                "children": [
+                  {
+                    "kind": "label",
+                    "properties": {
+                      "text": "Apply"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "pr_perm_grid",
+            "kind": "obj",
+            "size": {
+              "width": "100%",
+              "height": "content"
+            },
+            "layout": {
+              "type": "grid",
+              "grid": {
+                "columns": [
+                  80,
+                  40,
+                  40,
+                  40
+                ],
+                "rows": [
+                  20,
+                  20,
+                  20,
+                  20
+                ],
+                "column_align": "start",
+                "row_align": "center"
+              }
+            },
+            "styles": {
+              "main": {
+                "default": {
+                  "pad_all": 2,
+                  "pad_row": 2,
+                  "pad_column": 4
+                }
+              }
+            },
+            "children": [
+              {
+                "kind": "label",
+                "classes": [
+                  "txt_muted",
+                  "mono_muted"
+                ],
+                "properties": {
+                  "text": ""
+                },
+                "layout": {
+                  "item": {
+                    "grid_cell": {
+                      "column_pos": 0,
+                      "column_span": 1,
+                      "row_pos": 0,
+                      "row_span": 1
+                    }
+                  }
+                }
+              },
+              {
+                "kind": "label",
+                "classes": [
+                  "txt_muted",
+                  "mono_muted"
+                ],
+                "properties": {
+                  "text": "Read"
+                },
+                "layout": {
+                  "item": {
+                    "grid_cell": {
+                      "column_pos": 1,
+                      "column_span": 1,
+                      "row_pos": 0,
+                      "row_span": 1
+                    }
+                  }
+                }
+              },
+              {
+                "kind": "label",
+                "classes": [
+                  "txt_muted",
+                  "mono_muted"
+                ],
+                "properties": {
+                  "text": "Write"
+                },
+                "layout": {
+                  "item": {
+                    "grid_cell": {
+                      "column_pos": 2,
+                      "column_span": 1,
+                      "row_pos": 0,
+                      "row_span": 1
+                    }
+                  }
+                }
+              },
+              {
+                "kind": "label",
+                "classes": [
+                  "txt_muted",
+                  "mono_muted"
+                ],
+                "properties": {
+                  "text": "Exec"
+                },
+                "layout": {
+                  "item": {
+                    "grid_cell": {
+                      "column_pos": 3,
+                      "column_span": 1,
+                      "row_pos": 0,
+                      "row_span": 1
+                    }
+                  }
+                }
+              },
+              {
+                "kind": "label",
+                "classes": [
+                  "txt_secondary",
+                  "mono_muted"
+                ],
+                "properties": {
+                  "text": "Owner"
+                },
+                "layout": {
+                  "item": {
+                    "grid_cell": {
+                      "column_pos": 0,
+                      "column_span": 1,
+                      "row_pos": 1,
+                      "row_span": 1
+                    }
+                  }
+                }
+              },
+              {
+                "kind": "checkbox",
+                "id": "pr_perm_0_0",
+                "layout": {
+                  "item": {
+                    "grid_cell": {
+                      "column_pos": 1,
+                      "column_span": 1,
+                      "row_pos": 1,
+                      "row_span": 1
+                    }
+                  }
+                }
+              },
+              {
+                "kind": "checkbox",
+                "id": "pr_perm_0_1",
+                "layout": {
+                  "item": {
+                    "grid_cell": {
+                      "column_pos": 2,
+                      "column_span": 1,
+                      "row_pos": 1,
+                      "row_span": 1
+                    }
+                  }
+                }
+              },
+              {
+                "kind": "checkbox",
+                "id": "pr_perm_0_2",
+                "layout": {
+                  "item": {
+                    "grid_cell": {
+                      "column_pos": 3,
+                      "column_span": 1,
+                      "row_pos": 1,
+                      "row_span": 1
+                    }
+                  }
+                }
+              },
+              {
+                "kind": "label",
+                "classes": [
+                  "txt_secondary",
+                  "mono_muted"
+                ],
+                "properties": {
+                  "text": "Group"
+                },
+                "layout": {
+                  "item": {
+                    "grid_cell": {
+                      "column_pos": 0,
+                      "column_span": 1,
+                      "row_pos": 2,
+                      "row_span": 1
+                    }
+                  }
+                }
+              },
+              {
+                "kind": "checkbox",
+                "id": "pr_perm_1_0",
+                "layout": {
+                  "item": {
+                    "grid_cell": {
+                      "column_pos": 1,
+                      "column_span": 1,
+                      "row_pos": 2,
+                      "row_span": 1
+                    }
+                  }
+                }
+              },
+              {
+                "kind": "checkbox",
+                "id": "pr_perm_1_1",
+                "layout": {
+                  "item": {
+                    "grid_cell": {
+                      "column_pos": 2,
+                      "column_span": 1,
+                      "row_pos": 2,
+                      "row_span": 1
+                    }
+                  }
+                }
+              },
+              {
+                "kind": "checkbox",
+                "id": "pr_perm_1_2",
+                "layout": {
+                  "item": {
+                    "grid_cell": {
+                      "column_pos": 3,
+                      "column_span": 1,
+                      "row_pos": 2,
+                      "row_span": 1
+                    }
+                  }
+                }
+              },
+              {
+                "kind": "label",
+                "classes": [
+                  "txt_secondary",
+                  "mono_muted"
+                ],
+                "properties": {
+                  "text": "Other"
+                },
+                "layout": {
+                  "item": {
+                    "grid_cell": {
+                      "column_pos": 0,
+                      "column_span": 1,
+                      "row_pos": 3,
+                      "row_span": 1
+                    }
+                  }
+                }
+              },
+              {
+                "kind": "checkbox",
+                "id": "pr_perm_2_0",
+                "layout": {
+                  "item": {
+                    "grid_cell": {
+                      "column_pos": 1,
+                      "column_span": 1,
+                      "row_pos": 3,
+                      "row_span": 1
+                    }
+                  }
+                }
+              },
+              {
+                "kind": "checkbox",
+                "id": "pr_perm_2_1",
+                "layout": {
+                  "item": {
+                    "grid_cell": {
+                      "column_pos": 2,
+                      "column_span": 1,
+                      "row_pos": 3,
+                      "row_span": 1
+                    }
+                  }
+                }
+              },
+              {
+                "kind": "checkbox",
+                "id": "pr_perm_2_2",
+                "layout": {
+                  "item": {
+                    "grid_cell": {
+                      "column_pos": 3,
+                      "column_span": 1,
+                      "row_pos": 3,
+                      "row_span": 1
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "open_with",
+      "title": "Open With",
+      "modal": true,
+      "scrim_color": "#000000",
+      "scrim_opa": 150,
+      "root": {
+        "kind": "obj",
+        "id": "open_with_card",
+        "classes": [
+          "dialog_modal"
+        ],
+        "size": {
+          "width": 400,
+          "height": 340
+        },
+        "layout": {
+          "align": "center",
+          "type": "flex",
+          "flex": {
+            "flow": "column",
+            "cross_place": "start"
+          }
+        },
+        "styles": {
+          "main": {
+            "default": {
+              "pad_row": 8
+            }
+          }
+        },
+        "children": [
+          {
+            "component": "DialogHeader",
+            "props": {
+              "title": "Open With"
+            }
+          },
+          {
+            "kind": "label",
+            "id": "ow_desc",
+            "classes": [
+              "txt_secondary"
+            ],
+            "size": {
+              "width": "100%"
+            },
+            "properties": {
+              "text": "Open file with:"
+            }
+          },
+          {
+            "kind": "obj",
+            "id": "ow_list",
+            "classes": [
+              "preview_scroll"
+            ],
+            "size": {
+              "width": "100%",
+              "height": "content"
+            },
+            "layout": {
+              "type": "flex",
+              "flex": {
+                "flow": "column",
+                "cross_place": "start"
+              },
+              "item": {
+                "flex_grow": 1
+              },
+              "scroll": {
+                "direction": "ver",
+                "scrollbar_mode": "auto"
+              }
+            }
+          },
+          {
+            "kind": "checkbox",
+            "id": "ow_always",
+            "properties": {
+              "text": "Always use this application"
+            }
+          },
+          {
+            "kind": "obj",
+            "size": {
+              "width": "100%",
+              "height": "content"
+            },
+            "layout": {
+              "type": "flex",
+              "flex": {
+                "flow": "row",
+                "main_place": "end"
+              }
+            },
+            "styles": {
+              "main": {
+                "default": {
+                  "pad_column": 8
+                }
+              }
+            },
+            "children": [
+              {
+                "kind": "button",
+                "id": "ow_cancel",
+                "classes": [
+                  "chrome_btn"
+                ],
+                "input": {
+                  "focusable": true
+                },
+                "children": [
+                  {
+                    "kind": "label",
+                    "properties": {
+                      "text": "Cancel"
+                    }
+                  }
+                ],
+                "events": {
+                  "clicked": "on_close_overlay"
+                }
+              },
+              {
+                "kind": "button",
+                "id": "ow_ok",
+                "classes": [
+                  "accent_btn"
+                ],
+                "events": {
+                  "clicked": "on_open_with_apply"
+                },
+                "input": {
+                  "focusable": true
+                },
+                "children": [
+                  {
+                    "kind": "label",
+                    "properties": {
+                      "text": "Open"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "move_copy",
+      "title": "Move / Copy",
+      "modal": true,
+      "scrim_color": "#000000",
+      "scrim_opa": 150,
+      "root": {
+        "kind": "obj",
+        "id": "move_copy_card",
+        "classes": [
+          "dialog_modal"
+        ],
+        "size": {
+          "width": 440,
+          "height": 340
+        },
+        "layout": {
+          "align": "center",
+          "type": "flex",
+          "flex": {
+            "flow": "column",
+            "cross_place": "start"
+          }
+        },
+        "styles": {
+          "main": {
+            "default": {
+              "pad_row": 8
+            }
+          }
+        },
+        "children": [
+          {
+            "component": "DialogHeader",
+            "props": {
+              "title": "Move / Copy"
+            }
+          },
+          {
+            "kind": "obj",
+            "size": {
+              "width": "100%",
+              "height": "content"
+            },
+            "layout": {
+              "type": "flex",
+              "flex": {
+                "flow": "row",
+                "cross_place": "center"
+              }
+            },
+            "styles": {
+              "main": {
+                "default": {
+                  "pad_column": 6
+                }
+              }
+            },
+            "children": [
+              {
+                "kind": "textarea",
+                "id": "mc_dest",
+                "classes": [
+                  "input_box"
+                ],
+                "size": {
+                  "height": 28
+                },
+                "layout": {
+                  "item": {
+                    "flex_grow": 1
+                  }
+                },
+                "properties": {
+                  "one_line": true,
+                  "placeholder_text": "Destination directory..."
+                }
+              },
+              {
+                "kind": "button",
+                "id": "mc_browse",
+                "classes": [
+                  "chrome_btn"
+                ],
+                "events": {
+                  "clicked": "on_move_copy_browse"
+                },
+                "input": {
+                  "focusable": true
+                },
+                "children": [
+                  {
+                    "kind": "label",
+                    "properties": {
+                      "text": "Browse…"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "kind": "obj",
+            "id": "mc_places",
+            "classes": [
+              "preview_scroll"
+            ],
+            "size": {
+              "width": "100%",
+              "height": "content"
+            },
+            "layout": {
+              "type": "flex",
+              "flex": {
+                "flow": "column",
+                "cross_place": "start"
+              },
+              "item": {
+                "flex_grow": 1
+              },
+              "scroll": {
+                "direction": "ver",
+                "scrollbar_mode": "auto"
+              }
+            }
+          },
+          {
+            "kind": "obj",
+            "layout": {
+              "type": "flex",
+              "flex": {
+                "flow": "row",
+                "cross_place": "center"
+              }
+            },
+            "styles": {
+              "main": {
+                "default": {
+                  "pad_column": 8
+                }
+              }
+            },
+            "children": [
+              {
+                "kind": "label",
+                "classes": [
+                  "txt_primary"
+                ],
+                "size": {
+                  "width": 100
+                },
+                "properties": {
+                  "text": "On conflict:"
+                }
+              },
+              {
+                "kind": "dropdown",
+                "id": "mc_conflict",
+                "size": {
+                  "height": 28
+                },
+                "layout": {
+                  "item": {
+                    "flex_grow": 1
+                  }
+                },
+                "properties": {
+                  "options": "ask\noverwrite\nskip\nkeep_both",
+                  "selected": 0
+                },
+                "classes": [
+                  "combo_box"
+                ],
+                "data": {
+                  "symbol": ""
+                }
+              }
+            ],
+            "size": {
+              "width": "content",
+              "height": "content"
+            }
+          },
+          {
+            "kind": "obj",
+            "size": {
+              "width": "100%",
+              "height": "content"
+            },
+            "layout": {
+              "type": "flex",
+              "flex": {
+                "flow": "row",
+                "main_place": "end"
+              }
+            },
+            "styles": {
+              "main": {
+                "default": {
+                  "pad_column": 8
+                }
+              }
+            },
+            "children": [
+              {
+                "kind": "button",
+                "id": "mc_cancel",
+                "classes": [
+                  "chrome_btn"
+                ],
+                "input": {
+                  "focusable": true
+                },
+                "children": [
+                  {
+                    "kind": "label",
+                    "properties": {
+                      "text": "Cancel"
+                    }
+                  }
+                ],
+                "events": {
+                  "clicked": "on_close_overlay"
+                }
+              },
+              {
+                "kind": "button",
+                "id": "mc_ok",
+                "classes": [
+                  "accent_btn"
+                ],
+                "events": {
+                  "clicked": "on_move_copy_apply"
+                },
+                "input": {
+                  "focusable": true
+                },
+                "children": [
+                  {
+                    "kind": "label",
+                    "properties": {
+                      "text": "OK"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "select_matching",
+      "title": "Select Items Matching",
+      "modal": true,
+      "scrim_color": "#000000",
+      "scrim_opa": 150,
+      "root": {
+        "kind": "obj",
+        "id": "select_matching_card",
+        "classes": [
+          "dialog_modal"
+        ],
+        "size": {
+          "width": 380,
+          "height": 170
+        },
+        "layout": {
+          "align": "center",
+          "type": "flex",
+          "flex": {
+            "flow": "column",
+            "cross_place": "start"
+          }
+        },
+        "styles": {
+          "main": {
+            "default": {
+              "pad_row": 8
+            }
+          }
+        },
+        "children": [
+          {
+            "component": "DialogHeader",
+            "props": {
+              "title": "Select Items Matching"
+            }
+          },
+          {
+            "kind": "textarea",
+            "id": "sm_pattern",
+            "classes": [
+              "input_box"
+            ],
+            "size": {
+              "width": "100%",
+              "height": 28
+            },
+            "properties": {
+              "one_line": true,
+              "placeholder_text": "*.jpg"
+            },
+            "events": {
+              "value_changed": "on_select_matching_changed"
+            }
+          },
+          {
+            "kind": "label",
+            "id": "sm_count",
+            "classes": [
+              "txt_muted"
+            ],
+            "properties": {
+              "text": "0 matching"
+            }
+          },
+          {
+            "kind": "obj",
+            "size": {
+              "width": "100%",
+              "height": "content"
+            },
+            "layout": {
+              "type": "flex",
+              "flex": {
+                "flow": "row",
+                "main_place": "end"
+              }
+            },
+            "styles": {
+              "main": {
+                "default": {
+                  "pad_column": 8
+                }
+              }
+            },
+            "children": [
+              {
+                "kind": "button",
+                "id": "sm_cancel",
+                "classes": [
+                  "chrome_btn"
+                ],
+                "input": {
+                  "focusable": true
+                },
+                "children": [
+                  {
+                    "kind": "label",
+                    "properties": {
+                      "text": "Cancel"
+                    }
+                  }
+                ],
+                "events": {
+                  "clicked": "on_close_overlay"
+                }
+              },
+              {
+                "kind": "button",
+                "id": "sm_ok",
+                "classes": [
+                  "accent_btn"
+                ],
+                "events": {
+                  "clicked": "on_select_matching_apply"
+                },
+                "input": {
+                  "focusable": true
+                },
+                "children": [
+                  {
+                    "kind": "label",
+                    "properties": {
+                      "text": "Select"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "run_program",
+      "title": "Run Executable",
+      "modal": true,
+      "scrim_color": "#000000",
+      "scrim_opa": 150,
+      "root": {
+        "kind": "obj",
+        "id": "run_program_card",
+        "classes": [
+          "dialog_modal"
+        ],
+        "size": {
+          "width": 420,
+          "height": 190
+        },
+        "layout": {
+          "align": "center",
+          "type": "flex",
+          "flex": {
+            "flow": "column",
+            "cross_place": "start"
+          }
+        },
+        "styles": {
+          "main": {
+            "default": {
+              "pad_row": 8
+            }
+          }
+        },
+        "children": [
+          {
+            "component": "DialogHeader",
+            "props": {
+              "title": "Run Executable"
+            }
+          },
+          {
+            "kind": "label",
+            "id": "rp_desc",
+            "classes": [
+              "txt_secondary"
+            ],
+            "size": {
+              "width": "100%"
+            },
+            "properties": {
+              "text": "Do you want to run this file, or display its contents?"
+            }
+          },
+          {
+            "kind": "label",
+            "id": "rp_path",
+            "classes": [
+              "settings_mono"
+            ],
+            "size": {
+              "width": "100%"
+            },
+            "properties": {
+              "text": ""
+            }
+          },
+          {
+            "kind": "obj",
+            "size": {
+              "width": "100%",
+              "height": "content"
+            },
+            "layout": {
+              "type": "flex",
+              "flex": {
+                "flow": "row",
+                "main_place": "space_between",
+                "cross_place": "end"
+              }
+            },
+            "styles": {
+              "main": {
+                "default": {
+                  "pad_column": 6
+                }
+              }
+            },
+            "children": [
+              {
+                "kind": "button",
+                "id": "rp_cancel",
+                "classes": [
+                  "chrome_btn"
+                ],
+                "input": {
+                  "focusable": true
+                },
+                "children": [
+                  {
+                    "kind": "label",
+                    "properties": {
+                      "text": "Cancel"
+                    }
+                  }
+                ],
+                "events": {
+                  "clicked": "on_close_overlay"
+                }
+              },
+              {
+                "kind": "obj",
+                "layout": {
+                  "type": "flex",
+                  "flex": {
+                    "flow": "row",
+                    "cross_place": "center"
+                  }
+                },
+                "styles": {
+                  "main": {
+                    "default": {
+                      "pad_column": 6
+                    }
+                  }
+                },
+                "children": [
+                  {
+                    "kind": "button",
+                    "id": "rp_display",
+                    "classes": [
+                      "chrome_btn"
+                    ],
+                    "events": {
+                      "clicked": "on_run_program_display"
+                    },
+                    "input": {
+                      "focusable": true
+                    },
+                    "children": [
+                      {
+                        "kind": "label",
+                        "properties": {
+                          "text": "Display"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "button",
+                    "id": "rp_terminal",
+                    "classes": [
+                      "chrome_btn"
+                    ],
+                    "events": {
+                      "clicked": "on_run_program_terminal"
+                    },
+                    "input": {
+                      "focusable": true
+                    },
+                    "children": [
+                      {
+                        "kind": "label",
+                        "properties": {
+                          "text": "Run in Terminal"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "kind": "button",
+                    "id": "rp_run",
+                    "classes": [
+                      "accent_btn"
+                    ],
+                    "events": {
+                      "clicked": "on_run_program_run"
+                    },
+                    "input": {
+                      "focusable": true
+                    },
+                    "children": [
+                      {
+                        "kind": "label",
+                        "properties": {
+                          "text": "Run"
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "size": {
+                  "width": "content",
+                  "height": "content"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "text_result",
+      "title": "Result",
+      "modal": true,
+      "scrim_color": "#000000",
+      "scrim_opa": 150,
+      "root": {
+        "kind": "obj",
+        "id": "text_result_card",
+        "classes": [
+          "dialog_modal"
+        ],
+        "size": {
+          "width": 480,
+          "height": 170
+        },
+        "layout": {
+          "align": "center",
+          "type": "flex",
+          "flex": {
+            "flow": "column",
+            "cross_place": "start"
+          }
+        },
+        "styles": {
+          "main": {
+            "default": {
+              "pad_row": 8
+            }
+          }
+        },
+        "children": [
+          {
+            "component": "DialogHeader",
+            "props": {
+              "title": "Result"
+            }
+          },
+          {
+            "kind": "obj",
+            "classes": [
+              "preview_scroll"
+            ],
+            "size": {
+              "width": "100%",
+              "height": "content"
+            },
+            "layout": {
+              "type": "flex",
+              "flex": {
+                "flow": "column",
+                "cross_place": "start"
+              },
+              "item": {
+                "flex_grow": 1
+              },
+              "scroll": {
+                "direction": "ver",
+                "scrollbar_mode": "auto"
+              }
+            },
+            "children": [
+              {
+                "kind": "label",
+                "id": "tr_result_text",
+                "classes": [
+                  "settings_mono"
+                ],
+                "size": {
+                  "width": "100%"
+                },
+                "properties": {
+                  "text": ""
+                }
+              }
+            ]
+          },
+          {
+            "kind": "obj",
+            "size": {
+              "width": "100%",
+              "height": "content"
+            },
+            "layout": {
+              "type": "flex",
+              "flex": {
+                "flow": "row",
+                "main_place": "end"
+              }
+            },
+            "children": [
+              {
+                "kind": "button",
+                "id": "tr_result_close",
+                "classes": [
+                  "chrome_btn"
+                ],
+                "input": {
+                  "focusable": true
+                },
+                "children": [
+                  {
+                    "kind": "label",
+                    "properties": {
+                      "text": "Close"
+                    }
+                  }
+                ],
+                "events": {
+                  "clicked": "on_close_overlay"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "text_prompt",
+      "title": "Prompt",
+      "modal": true,
+      "scrim_color": "#000000",
+      "scrim_opa": 150,
+      "root": {
+        "kind": "obj",
+        "id": "text_prompt_card",
+        "classes": [
+          "dialog_modal"
+        ],
+        "size": {
+          "width": 380,
+          "height": 160
+        },
+        "layout": {
+          "align": "center",
+          "type": "flex",
+          "flex": {
+            "flow": "column",
+            "cross_place": "start"
+          }
+        },
+        "styles": {
+          "main": {
+            "default": {
+              "pad_row": 8
+            }
+          }
+        },
+        "children": [
+          {
+            "component": "DialogHeader",
+            "props": {
+              "title": "Prompt"
+            }
+          },
+          {
+            "kind": "label",
+            "id": "tp_prompt",
+            "classes": [
+              "txt_secondary"
+            ],
+            "size": {
+              "width": "100%"
+            },
+            "properties": {
+              "text": "Enter a name:"
+            }
+          },
+          {
+            "kind": "textarea",
+            "id": "tp_input",
+            "classes": [
+              "input_box"
+            ],
+            "size": {
+              "width": "100%",
+              "height": 28
+            },
+            "properties": {
+              "one_line": true
+            }
+          },
+          {
+            "kind": "obj",
+            "size": {
+              "width": "100%",
+              "height": "content"
+            },
+            "layout": {
+              "type": "flex",
+              "flex": {
+                "flow": "row",
+                "main_place": "end"
+              }
+            },
+            "styles": {
+              "main": {
+                "default": {
+                  "pad_column": 8
+                }
+              }
+            },
+            "children": [
+              {
+                "kind": "button",
+                "id": "tp_cancel",
+                "classes": [
+                  "chrome_btn"
+                ],
+                "input": {
+                  "focusable": true
+                },
+                "children": [
+                  {
+                    "kind": "label",
+                    "properties": {
+                      "text": "Cancel"
+                    }
+                  }
+                ],
+                "events": {
+                  "clicked": "on_close_overlay"
+                }
+              },
+              {
+                "kind": "button",
+                "id": "tp_ok",
+                "classes": [
+                  "accent_btn"
+                ],
+                "events": {
+                  "clicked": "on_text_prompt_ok"
+                },
+                "input": {
+                  "focusable": true
+                },
+                "children": [
+                  {
+                    "kind": "label",
+                    "properties": {
+                      "text": "OK"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "message_box",
+      "title": "Sucuri",
+      "modal": true,
+      "scrim_color": "#000000",
+      "scrim_opa": 150,
+      "root": {
+        "kind": "obj",
+        "id": "message_box_card",
+        "classes": [
+          "dialog_modal"
+        ],
+        "size": {
+          "width": 420,
+          "height": 170
+        },
+        "layout": {
+          "align": "center",
+          "type": "flex",
+          "flex": {
+            "flow": "column",
+            "cross_place": "start"
+          }
+        },
+        "styles": {
+          "main": {
+            "default": {
+              "pad_row": 8
+            }
+          }
+        },
+        "children": [
+          {
+            "component": "DialogHeader",
+            "props": {
+              "title": "Sucuri"
+            }
+          },
+          {
+            "kind": "label",
+            "id": "mb_message",
+            "classes": [
+              "txt_secondary"
+            ],
+            "size": {
+              "width": "100%"
+            },
+            "properties": {
+              "text": ""
+            }
+          },
+          {
+            "kind": "obj",
+            "size": {
+              "width": "100%",
+              "height": "content"
+            },
+            "layout": {
+              "type": "flex",
+              "flex": {
+                "flow": "row",
+                "main_place": "end"
+              }
+            },
+            "children": [
+              {
+                "kind": "button",
+                "id": "mb_ok",
+                "classes": [
+                  "accent_btn"
+                ],
+                "input": {
+                  "focusable": true
+                },
+                "children": [
+                  {
+                    "kind": "label",
+                    "properties": {
+                      "text": "OK"
+                    }
+                  }
+                ],
+                "events": {
+                  "clicked": "on_close_overlay"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

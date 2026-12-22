@@ -14,7 +14,7 @@ from types import SimpleNamespace
 PROJECT = pathlib.Path(__file__).resolve().parents[1]
 DATA = PROJECT / "tools" / "data"
 
-OUT = PROJECT / "src" / "generated"
+OUT = PROJECT / "frontend" / "qt" / "src" / "generated"
 OUT.mkdir(parents=True, exist_ok=True)
 
 

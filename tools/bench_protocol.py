@@ -14,7 +14,7 @@ import subprocess
 import sys
 import time
 
-BIN = sys.argv[1] if len(sys.argv) > 1 else "build/backend/goose/sucuri-worker"
+BIN = sys.argv[1] if len(sys.argv) > 1 else "build/backend/go/sucuri-worker"
 LIST_DIR = sys.argv[2] if len(sys.argv) > 2 else "/usr/share/applications"
 HOME = os.path.expanduser("~")
 

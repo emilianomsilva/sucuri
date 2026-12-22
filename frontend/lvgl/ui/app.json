@@ -1,0 +1,630 @@
+{
+  "version": "1.0.0",
+  "icon_set": "lucide",
+  "event_dispatch": "sucuri_dispatch_event",
+  "theme": "catppuccin_mocha",
+  "assets": {
+    "app_icon_dark": {
+      "path": "assets/app_icon_dark.png",
+      "format": "argb8888"
+    },
+    "app_icon_light": {
+      "path": "assets/app_icon_light.png",
+      "format": "argb8888"
+    },
+    "ft_archive_18": {
+      "path": "assets/filetypes/archive_18.png",
+      "format": "argb8888"
+    },
+    "ft_archive_20": {
+      "path": "assets/filetypes/archive_20.png",
+      "format": "argb8888"
+    },
+    "ft_archive_40": {
+      "path": "assets/filetypes/archive_40.png",
+      "format": "argb8888"
+    },
+    "ft_audio_18": {
+      "path": "assets/filetypes/audio_18.png",
+      "format": "argb8888"
+    },
+    "ft_audio_20": {
+      "path": "assets/filetypes/audio_20.png",
+      "format": "argb8888"
+    },
+    "ft_audio_40": {
+      "path": "assets/filetypes/audio_40.png",
+      "format": "argb8888"
+    },
+    "ft_code_18": {
+      "path": "assets/filetypes/code_18.png",
+      "format": "argb8888"
+    },
+    "ft_code_20": {
+      "path": "assets/filetypes/code_20.png",
+      "format": "argb8888"
+    },
+    "ft_code_40": {
+      "path": "assets/filetypes/code_40.png",
+      "format": "argb8888"
+    },
+    "ft_database_18": {
+      "path": "assets/filetypes/database_18.png",
+      "format": "argb8888"
+    },
+    "ft_database_20": {
+      "path": "assets/filetypes/database_20.png",
+      "format": "argb8888"
+    },
+    "ft_database_40": {
+      "path": "assets/filetypes/database_40.png",
+      "format": "argb8888"
+    },
+    "ft_disc_18": {
+      "path": "assets/filetypes/disc_18.png",
+      "format": "argb8888"
+    },
+    "ft_disc_20": {
+      "path": "assets/filetypes/disc_20.png",
+      "format": "argb8888"
+    },
+    "ft_disc_40": {
+      "path": "assets/filetypes/disc_40.png",
+      "format": "argb8888"
+    },
+    "ft_excel_18": {
+      "path": "assets/filetypes/excel_18.png",
+      "format": "argb8888"
+    },
+    "ft_excel_20": {
+      "path": "assets/filetypes/excel_20.png",
+      "format": "argb8888"
+    },
+    "ft_excel_40": {
+      "path": "assets/filetypes/excel_40.png",
+      "format": "argb8888"
+    },
+    "ft_exec_18": {
+      "path": "assets/filetypes/exec_18.png",
+      "format": "argb8888"
+    },
+    "ft_exec_20": {
+      "path": "assets/filetypes/exec_20.png",
+      "format": "argb8888"
+    },
+    "ft_exec_40": {
+      "path": "assets/filetypes/exec_40.png",
+      "format": "argb8888"
+    },
+    "ft_folder_18": {
+      "path": "assets/filetypes/folder_18.png",
+      "format": "argb8888"
+    },
+    "ft_folder_20": {
+      "path": "assets/filetypes/folder_20.png",
+      "format": "argb8888"
+    },
+    "ft_folder_40": {
+      "path": "assets/filetypes/folder_40.png",
+      "format": "argb8888"
+    },
+    "ft_folder_open_18": {
+      "path": "assets/filetypes/folder_open_18.png",
+      "format": "argb8888"
+    },
+    "ft_folder_open_20": {
+      "path": "assets/filetypes/folder_open_20.png",
+      "format": "argb8888"
+    },
+    "ft_folder_open_40": {
+      "path": "assets/filetypes/folder_open_40.png",
+      "format": "argb8888"
+    },
+    "ft_font_18": {
+      "path": "assets/filetypes/font_18.png",
+      "format": "argb8888"
+    },
+    "ft_font_20": {
+      "path": "assets/filetypes/font_20.png",
+      "format": "argb8888"
+    },
+    "ft_font_40": {
+      "path": "assets/filetypes/font_40.png",
+      "format": "argb8888"
+    },
+    "ft_generic_18": {
+      "path": "assets/filetypes/generic_18.png",
+      "format": "argb8888"
+    },
+    "ft_generic_20": {
+      "path": "assets/filetypes/generic_20.png",
+      "format": "argb8888"
+    },
+    "ft_generic_40": {
+      "path": "assets/filetypes/generic_40.png",
+      "format": "argb8888"
+    },
+    "ft_image_18": {
+      "path": "assets/filetypes/image_18.png",
+      "format": "argb8888"
+    },
+    "ft_image_20": {
+      "path": "assets/filetypes/image_20.png",
+      "format": "argb8888"
+    },
+    "ft_image_40": {
+      "path": "assets/filetypes/image_40.png",
+      "format": "argb8888"
+    },
+    "ft_markdown_18": {
+      "path": "assets/filetypes/markdown_18.png",
+      "format": "argb8888"
+    },
+    "ft_markdown_20": {
+      "path": "assets/filetypes/markdown_20.png",
+      "format": "argb8888"
+    },
+    "ft_markdown_40": {
+      "path": "assets/filetypes/markdown_40.png",
+      "format": "argb8888"
+    },
+    "ft_pdf_18": {
+      "path": "assets/filetypes/pdf_18.png",
+      "format": "argb8888"
+    },
+    "ft_pdf_20": {
+      "path": "assets/filetypes/pdf_20.png",
+      "format": "argb8888"
+    },
+    "ft_pdf_40": {
+      "path": "assets/filetypes/pdf_40.png",
+      "format": "argb8888"
+    },
+    "ft_powerpoint_18": {
+      "path": "assets/filetypes/powerpoint_18.png",
+      "format": "argb8888"
+    },
+    "ft_powerpoint_20": {
+      "path": "assets/filetypes/powerpoint_20.png",
+      "format": "argb8888"
+    },
+    "ft_powerpoint_40": {
+      "path": "assets/filetypes/powerpoint_40.png",
+      "format": "argb8888"
+    },
+    "ft_text_18": {
+      "path": "assets/filetypes/text_18.png",
+      "format": "argb8888"
+    },
+    "ft_text_20": {
+      "path": "assets/filetypes/text_20.png",
+      "format": "argb8888"
+    },
+    "ft_text_40": {
+      "path": "assets/filetypes/text_40.png",
+      "format": "argb8888"
+    },
+    "ft_video_18": {
+      "path": "assets/filetypes/video_18.png",
+      "format": "argb8888"
+    },
+    "ft_video_20": {
+      "path": "assets/filetypes/video_20.png",
+      "format": "argb8888"
+    },
+    "ft_video_40": {
+      "path": "assets/filetypes/video_40.png",
+      "format": "argb8888"
+    },
+    "ft_word_18": {
+      "path": "assets/filetypes/word_18.png",
+      "format": "argb8888"
+    },
+    "ft_word_20": {
+      "path": "assets/filetypes/word_20.png",
+      "format": "argb8888"
+    },
+    "ft_word_40": {
+      "path": "assets/filetypes/word_40.png",
+      "format": "argb8888"
+    }
+  },
+  "imports": [
+    "themes/builtins.json",
+    "styles/chrome.json",
+    "components/chrome.json",
+    "i18n/messages.json",
+    "screens/explorer.json",
+    "screens/settings.json",
+    "overlays/dialogs.json",
+    "templates/dynamic.json",
+    "overlays/context_menu.json",
+    "overlays/pane_appearance.json"
+  ],
+  "fonts": {
+    "combo_arrow": {
+      "path": "fonts/Lucide.ttf",
+      "size": 12,
+      "strip_metadata": true,
+      "subset_chars": "✓"
+    },
+    "mono": {
+      "path": "fonts/DejaVuSansMono.ttf",
+      "size": 12,
+      "strip_metadata": true,
+      "subset_chars": " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ ¡¢£¤¥¦§¨©ª«¬­®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿĀāĂăĄąĆćĈĉĊċČčĎďĐđĒēĔĕĖėĘęĚěĜĝĞğĠġĢģĤĥĦħĨĩĪīĬĭĮįİıĲĳĴĵĶķĸĹĺĻļĽľĿŀŁłŃńŅņŇňŉŊŋŌōŎŏŐőŒœŔŕŖŗŘřŚśŜŝŞşŠšŢţŤťŦŧŨũŪūŬŭŮůŰűŲųŴŵŶŷŸŹźŻżŽžſ—“”…‹›→≈★☆⚽⛺✅✈❗❤⭐️＋🇧🇷🌴🌸🍎🎬🎮🎵🏖🐈🐱🐶💡💯💰💼📚📷🔥😀😄😊😎😴🚗🚩🚲🤩🥰🥳🧑▸▾⌄✓"
+    },
+    "mono_10": {
+      "path": "fonts/DejaVuSansMono.ttf",
+      "size": 10,
+      "strip_metadata": true,
+      "subset_chars": " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ ¡¢£¤¥¦§¨©ª«¬­®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿĀāĂăĄąĆćĈĉĊċČčĎďĐđĒēĔĕĖėĘęĚěĜĝĞğĠġĢģĤĥĦħĨĩĪīĬĭĮįİıĲĳĴĵĶķĸĹĺĻļĽľĿŀŁłŃńŅņŇňŉŊŋŌōŎŏŐőŒœŔŕŖŗŘřŚśŜŝŞşŠšŢţŤťŦŧŨũŪūŬŭŮůŰűŲųŴŵŶŷŸŹźŻżŽžſ—“”…‹›→≈★☆⚽⛺✅✈❗❤⭐️＋🇧🇷🌴🌸🍎🎬🎮🎵🏖🐈🐱🐶💡💯💰💼📚📷🔥😀😄😊😎😴🚗🚩🚲🤩🥰🥳🧑▸▾⌄✓"
+    },
+    "mono_11": {
+      "path": "fonts/DejaVuSansMono.ttf",
+      "size": 11,
+      "strip_metadata": true,
+      "subset_chars": " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ ¡¢£¤¥¦§¨©ª«¬­®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿĀāĂăĄąĆćĈĉĊċČčĎďĐđĒēĔĕĖėĘęĚěĜĝĞğĠġĢģĤĥĦħĨĩĪīĬĭĮįİıĲĳĴĵĶķĸĹĺĻļĽľĿŀŁłŃńŅņŇňŉŊŋŌōŎŏŐőŒœŔŕŖŗŘřŚśŜŝŞşŠšŢţŤťŦŧŨũŪūŬŭŮůŰűŲųŴŵŶŷŸŹźŻżŽžſ—“”…‹›→≈★☆⚽⛺✅✈❗❤⭐️＋🇧🇷🌴🌸🍎🎬🎮🎵🏖🐈🐱🐶💡💯💰💼📚📷🔥😀😄😊😎😴🚗🚩🚲🤩🥰🥳🧑▸▾⌄✓"
+    },
+    "mono_lg": {
+      "path": "fonts/DejaVuSansMono.ttf",
+      "size": 13,
+      "strip_metadata": true,
+      "subset_chars": " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ ¡¢£¤¥¦§¨©ª«¬­®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿĀāĂăĄąĆćĈĉĊċČčĎďĐđĒēĔĕĖėĘęĚěĜĝĞğĠġĢģĤĥĦħĨĩĪīĬĭĮįİıĲĳĴĵĶķĸĹĺĻļĽľĿŀŁłŃńŅņŇňŉŊŋŌōŎŏŐőŒœŔŕŖŗŘřŚśŜŝŞşŠšŢţŤťŦŧŨũŪūŬŭŮůŰűŲųŴŵŶŷŸŹźŻżŽžſ—“”…‹›→≈★☆⚽⛺✅✈❗❤⭐️＋🇧🇷🌴🌸🍎🎬🎮🎵🏖🐈🐱🐶💡💯💰💼📚📷🔥😀😄😊😎😴🚗🚩🚲🤩🥰🥳🧑▸▾⌄✓"
+    },
+    "sans_11": {
+      "path": "fonts/DejaVuSans.ttf",
+      "size": 11,
+      "strip_metadata": true,
+      "subset_chars": " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ ¡¢£¤¥¦§¨©ª«¬­®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿĀāĂăĄąĆćĈĉĊċČčĎďĐđĒēĔĕĖėĘęĚěĜĝĞğĠġĢģĤĥĦħĨĩĪīĬĭĮįİıĲĳĴĵĶķĸĹĺĻļĽľĿŀŁłŃńŅņŇňŉŊŋŌōŎŏŐőŒœŔŕŖŗŘřŚśŜŝŞşŠšŢţŤťŦŧŨũŪūŬŭŮůŰűŲųŴŵŶŷŸŹźŻżŽžſ—“”…‹›→≈★☆⚽⛺✅✈❗❤⭐️＋🇧🇷🌴🌸🍎🎬🎮🎵🏖🐈🐱🐶💡💯💰💼📚📷🔥😀😄😊😎😴🚗🚩🚲🤩🥰🥳🧑▸▾⌄✓"
+    },
+    "sans_11_bold": {
+      "path": "fonts/DejaVuSans-Bold.ttf",
+      "size": 11,
+      "strip_metadata": true,
+      "subset_chars": " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ ¡¢£¤¥¦§¨©ª«¬­®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿĀāĂăĄąĆćĈĉĊċČčĎďĐđĒēĔĕĖėĘęĚěĜĝĞğĠġĢģĤĥĦħĨĩĪīĬĭĮįİıĲĳĴĵĶķĸĹĺĻļĽľĿŀŁłŃńŅņŇňŉŊŋŌōŎŏŐőŒœŔŕŖŗŘřŚśŜŝŞşŠšŢţŤťŦŧŨũŪūŬŭŮůŰűŲųŴŵŶŷŸŹźŻżŽžſ—“”…‹›→≈★☆⚽⛺✅✈❗❤⭐️＋🇧🇷🌴🌸🍎🎬🎮🎵🏖🐈🐱🐶💡💯💰💼📚📷🔥😀😄😊😎😴🚗🚩🚲🤩🥰🥳🧑▸▾⌄✓"
+    },
+    "sans_lg": {
+      "path": "fonts/DejaVuSans.ttf",
+      "size": 18,
+      "strip_metadata": true,
+      "subset_chars": " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ ¡¢£¤¥¦§¨©ª«¬­®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿĀāĂăĄąĆćĈĉĊċČčĎďĐđĒēĔĕĖėĘęĚěĜĝĞğĠġĢģĤĥĦħĨĩĪīĬĭĮįİıĲĳĴĵĶķĸĹĺĻļĽľĿŀŁłŃńŅņŇňŉŊŋŌōŎŏŐőŒœŔŕŖŗŘřŚśŜŝŞşŠšŢţŤťŦŧŨũŪūŬŭŮůŰűŲųŴŵŶŷŸŹźŻżŽžſ—“”…‹›→≈★☆⚽⛺✅✈❗❤⭐️＋🇧🇷🌴🌸🍎🎬🎮🎵🏖🐈🐱🐶💡💯💰💼📚📷🔥😀😄😊😎😴🚗🚩🚲🤩🥰🥳🧑▸▾⌄✓"
+    },
+    "sans_md": {
+      "path": "fonts/DejaVuSans.ttf",
+      "size": 16,
+      "strip_metadata": true,
+      "subset_chars": " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ ¡¢£¤¥¦§¨©ª«¬­®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿĀāĂăĄąĆćĈĉĊċČčĎďĐđĒēĔĕĖėĘęĚěĜĝĞğĠġĢģĤĥĦħĨĩĪīĬĭĮįİıĲĳĴĵĶķĸĹĺĻļĽľĿŀŁłŃńŅņŇňŉŊŋŌōŎŏŐőŒœŔŕŖŗŘřŚśŜŝŞşŠšŢţŤťŦŧŨũŪūŬŭŮůŰűŲųŴŵŶŷŸŹźŻżŽžſ—“”…‹›→≈★☆⚽⛺✅✈❗❤⭐️＋🇧🇷🌴🌸🍎🎬🎮🎵🏖🐈🐱🐶💡💯💰💼📚📷🔥😀😄😊😎😴🚗🚩🚲🤩🥰🥳🧑▸▾⌄✓"
+    },
+    "sans_md_bold": {
+      "path": "fonts/DejaVuSans-Bold.ttf",
+      "size": 16,
+      "strip_metadata": true,
+      "subset_chars": " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ ¡¢£¤¥¦§¨©ª«¬­®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿĀāĂăĄąĆćĈĉĊċČčĎďĐđĒēĔĕĖėĘęĚěĜĝĞğĠġĢģĤĥĦħĨĩĪīĬĭĮįİıĲĳĴĵĶķĸĹĺĻļĽľĿŀŁłŃńŅņŇňŉŊŋŌōŎŏŐőŒœŔŕŖŗŘřŚśŜŝŞşŠšŢţŤťŦŧŨũŪūŬŭŮůŰűŲųŴŵŶŷŸŹźŻżŽžſ—“”…‹›→≈★☆⚽⛺✅✈❗❤⭐️＋🇧🇷🌴🌸🍎🎬🎮🎵🏖🐈🐱🐶💡💯💰💼📚📷🔥😀😄😊😎😴🚗🚩🚲🤩🥰🥳🧑▸▾⌄✓"
+    },
+    "sans_ribbon": {
+      "path": "fonts/DejaVuSans.ttf",
+      "size": 10,
+      "strip_metadata": true,
+      "subset_chars": " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ ¡¢£¤¥¦§¨©ª«¬­®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿĀāĂăĄąĆćĈĉĊċČčĎďĐđĒēĔĕĖėĘęĚěĜĝĞğĠġĢģĤĥĦħĨĩĪīĬĭĮįİıĲĳĴĵĶķĸĹĺĻļĽľĿŀŁłŃńŅņŇňŉŊŋŌōŎŏŐőŒœŔŕŖŗŘřŚśŜŝŞşŠšŢţŤťŦŧŨũŪūŬŭŮůŰűŲųŴŵŶŷŸŹźŻżŽžſ—“”…‹›→≈★☆⚽⛺✅✈❗❤⭐️＋🇧🇷🌴🌸🍎🎬🎮🎵🏖🐈🐱🐶💡💯💰💼📚📷🔥😀😄😊😎😴🚗🚩🚲🤩🥰🥳🧑▸▾⌄✓"
+    },
+    "sans_sm": {
+      "path": "fonts/DejaVuSans.ttf",
+      "size": 13,
+      "strip_metadata": true,
+      "subset_chars": " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ ¡¢£¤¥¦§¨©ª«¬­®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿĀāĂăĄąĆćĈĉĊċČčĎďĐđĒēĔĕĖėĘęĚěĜĝĞğĠġĢģĤĥĦħĨĩĪīĬĭĮįİıĲĳĴĵĶķĸĹĺĻļĽľĿŀŁłŃńŅņŇňŉŊŋŌōŎŏŐőŒœŔŕŖŗŘřŚśŜŝŞşŠšŢţŤťŦŧŨũŪūŬŭŮůŰűŲųŴŵŶŷŸŹźŻżŽžſ—“”…‹›→≈★☆⚽⛺✅✈❗❤⭐️＋🇧🇷🌴🌸🍎🎬🎮🎵🏖🐈🐱🐶💡💯💰💼📚📷🔥😀😄😊😎😴🚗🚩🚲🤩🥰🥳🧑▸▾⌄✓"
+    },
+    "sans_sm_bold": {
+      "path": "fonts/DejaVuSans-Bold.ttf",
+      "size": 13,
+      "strip_metadata": true,
+      "subset_chars": " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ ¡¢£¤¥¦§¨©ª«¬­®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿĀāĂăĄąĆćĈĉĊċČčĎďĐđĒēĔĕĖėĘęĚěĜĝĞğĠġĢģĤĥĦħĨĩĪīĬĭĮįİıĲĳĴĵĶķĸĹĺĻļĽľĿŀŁłŃńŅņŇňŉŊŋŌōŎŏŐőŒœŔŕŖŗŘřŚśŜŝŞşŠšŢţŤťŦŧŨũŪūŬŭŮůŰűŲųŴŵŶŷŸŹźŻżŽžſ—“”…‹›→≈★☆⚽⛺✅✈❗❤⭐️＋🇧🇷🌴🌸🍎🎬🎮🎵🏖🐈🐱🐶💡💯💰💼📚📷🔥😀😄😊😎😴🚗🚩🚲🤩🥰🥳🧑▸▾⌄✓"
+    },
+    "sans_xl": {
+      "path": "fonts/DejaVuSans.ttf",
+      "size": 22,
+      "strip_metadata": true,
+      "subset_chars": " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ ¡¢£¤¥¦§¨©ª«¬­®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿĀāĂăĄąĆćĈĉĊċČčĎďĐđĒēĔĕĖėĘęĚěĜĝĞğĠġĢģĤĥĦħĨĩĪīĬĭĮįİıĲĳĴĵĶķĸĹĺĻļĽľĿŀŁłŃńŅņŇňŉŊŋŌōŎŏŐőŒœŔŕŖŗŘřŚśŜŝŞşŠšŢţŤťŦŧŨũŪūŬŭŮůŰűŲųŴŵŶŷŸŹźŻżŽžſ—“”…‹›→≈★☆⚽⛺✅✈❗❤⭐️＋🇧🇷🌴🌸🍎🎬🎮🎵🏖🐈🐱🐶💡💯💰💼📚📷🔥😀😄😊😎😴🚗🚩🚲🤩🥰🥳🧑▸▾⌄✓"
+    },
+    "sans_xs": {
+      "path": "fonts/DejaVuSans.ttf",
+      "size": 12,
+      "strip_metadata": true,
+      "subset_chars": " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ ¡¢£¤¥¦§¨©ª«¬­®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿĀāĂăĄąĆćĈĉĊċČčĎďĐđĒēĔĕĖėĘęĚěĜĝĞğĠġĢģĤĥĦħĨĩĪīĬĭĮįİıĲĳĴĵĶķĸĹĺĻļĽľĿŀŁłŃńŅņŇňŉŊŋŌōŎŏŐőŒœŔŕŖŗŘřŚśŜŝŞşŠšŢţŤťŦŧŨũŪūŬŭŮůŰűŲųŴŵŶŷŸŹźŻżŽžſ—“”…‹›→≈★☆⚽⛺✅✈❗❤⭐️＋🇧🇷🌴🌸🍎🎬🎮🎵🏖🐈🐱🐶💡💯💰💼📚📷🔥😀😄😊😎😴🚗🚩🚲🤩🥰🥳🧑▸▾⌄✓"
+    },
+    "sans_xs_bold": {
+      "path": "fonts/DejaVuSans-Bold.ttf",
+      "size": 12,
+      "strip_metadata": true,
+      "subset_chars": " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ ¡¢£¤¥¦§¨©ª«¬­®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿĀāĂăĄąĆćĈĉĊċČčĎďĐđĒēĔĕĖėĘęĚěĜĝĞğĠġĢģĤĥĦħĨĩĪīĬĭĮįİıĲĳĴĵĶķĸĹĺĻļĽľĿŀŁłŃńŅņŇňŉŊŋŌōŎŏŐőŒœŔŕŖŗŘřŚśŜŝŞşŠšŢţŤťŦŧŨũŪūŬŭŮůŰűŲųŴŵŶŷŸŹźŻżŽžſ—“”…‹›→≈★☆⚽⛺✅✈❗❤⭐️＋🇧🇷🌴🌸🍎🎬🎮🎵🏖🐈🐱🐶💡💯💰💼📚📷🔥😀😄😊😎😴🚗🚩🚲🤩🥰🥳🧑▸▾⌄✓"
+    }
+  },
+  "state": {
+    "show_sidebar": {
+      "type": "bool",
+      "default": true
+    },
+    "show_preview": {
+      "type": "bool",
+      "default": false
+    },
+    "show_thumbs": {
+      "type": "bool",
+      "default": true
+    },
+    "reduce_motion": {
+      "type": "bool",
+      "default": false
+    },
+    "restore_session": {
+      "type": "bool",
+      "default": true
+    },
+    "single_click": {
+      "type": "bool",
+      "default": false
+    },
+    "folder_counts": {
+      "type": "bool",
+      "default": true
+    },
+    "folder_sizes": {
+      "type": "bool",
+      "default": true
+    },
+    "show_hidden": {
+      "type": "bool",
+      "default": false
+    },
+    "show_system": {
+      "type": "bool",
+      "default": false
+    },
+    "use_trash": {
+      "type": "bool",
+      "default": true
+    },
+    "confirm_delete": {
+      "type": "bool",
+      "default": true
+    },
+    "sort_folders_first": {
+      "type": "bool",
+      "default": true
+    },
+    "search_index": {
+      "type": "bool",
+      "default": true
+    },
+    "font_size": {
+      "type": "int",
+      "default": 13,
+      "min": 11,
+      "max": 22
+    },
+    "opacity": {
+      "type": "int",
+      "default": 100,
+      "min": 60,
+      "max": 100
+    },
+    "sizer_workers": {
+      "type": "int",
+      "default": 4,
+      "min": 1,
+      "max": 16
+    },
+    "transfer_limit": {
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 102400
+    },
+    "thumb_cache": {
+      "type": "int",
+      "default": 512,
+      "min": 64,
+      "max": 2048
+    },
+    "sizer_depth": {
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 3
+    },
+    "ribbon_tab": {
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 3
+    },
+    "ribbon_visible": {
+      "type": "bool",
+      "default": false
+    },
+    "toolbar_minimal": {
+      "type": "bool",
+      "default": false
+    },
+    "settings_page": {
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 5
+    },
+    "settings_has_error": {
+      "type": "bool",
+      "default": false
+    },
+    "address_mode": {
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 2
+    },
+    "details_mode": {
+      "type": "bool",
+      "default": false
+    },
+    "sizer_calculating": {
+      "type": "bool",
+      "default": false
+    },
+    "show_calc_btn": {
+      "type": "bool",
+      "default": false
+    },
+    "has_selection": {
+      "type": "bool",
+      "default": false
+    },
+    "selection_count": {
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 1000000
+    },
+    "places_expanded": {
+      "type": "bool",
+      "default": true
+    },
+    "bookmarks_expanded": {
+      "type": "bool",
+      "default": true
+    },
+    "drives_expanded": {
+      "type": "bool",
+      "default": true
+    },
+    "folders_expanded": {
+      "type": "bool",
+      "default": true
+    },
+    "preview_mode": {
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 5
+    },
+    "pdf_show_text": {
+      "type": "bool",
+      "default": false
+    },
+    "show_search": {
+      "type": "bool",
+      "default": false
+    },
+    "show_finder": {
+      "type": "bool",
+      "default": false
+    },
+    "show_transfers": {
+      "type": "bool",
+      "default": false
+    },
+    "show_terminal": {
+      "type": "bool",
+      "default": false
+    },
+    "search_running": {
+      "type": "bool",
+      "default": false
+    },
+    "transfer_conflict": {
+      "type": "bool",
+      "default": false
+    },
+    "has_failures": {
+      "type": "bool",
+      "default": false
+    },
+    "archive_show_pass": {
+      "type": "bool",
+      "default": false
+    },
+    "dialog_visible": {
+      "type": "bool",
+      "default": false
+    },
+    "typical_file_icons": {
+      "type": "bool",
+      "default": true
+    },
+    "desktop_shortcut": {
+      "type": "bool",
+      "default": false
+    },
+    "dnd_hover": {
+      "type": "bool",
+      "default": true
+    },
+    "mouse_extra": {
+      "type": "bool",
+      "default": true
+    },
+    "ctrl_wheel_zoom": {
+      "type": "bool",
+      "default": true
+    },
+    "inherit_color": {
+      "type": "bool",
+      "default": false
+    },
+    "default_manager": {
+      "type": "bool",
+      "default": false
+    },
+    "custom_icon_colors": {
+      "type": "bool",
+      "default": false
+    },
+    "ribbon_collapsed": {
+      "type": "bool",
+      "default": true
+    },
+    "settings_error": {
+      "type": "bool",
+      "default": false
+    },
+    "pane_accent": {
+      "type": "color",
+      "default": "#89b4fa"
+    },
+    "list_mode": {
+      "type": "bool",
+      "default": true
+    },
+    "grid_mode": {
+      "type": "bool",
+      "default": false
+    },
+    "tree_mode": {
+      "type": "bool",
+      "default": false
+    },
+    "columns_mode": {
+      "type": "bool",
+      "default": false
+    },
+    "merge_disabled": {
+      "type": "bool",
+      "default": true
+    },
+    "meta_has_poster": {
+      "type": "bool",
+      "default": false
+    },
+    "pane_base_color": {
+      "type": "color",
+      "default": "#11111b"
+    },
+    "pane_surface_color": {
+      "type": "color",
+      "default": "#1e1e2e"
+    },
+    "pane_border_color": {
+      "type": "color",
+      "default": "#313244"
+    }
+  }
+}
