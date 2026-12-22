@@ -223,6 +223,7 @@ func (a *App) handleSettingsToggle(target Obj, targetKey uintptr) {
 	case "set_show_sidebar":
 		a.showSidebar = checked
 		SetSubjectBool("show_sidebar", checked)
+		a.notifyLayout()
 	case "set_show_hidden":
 		a.showHidden = checked
 		SetSubjectBool("show_hidden", checked)
@@ -389,7 +390,12 @@ func (a *App) handleSettingsText(target Obj) {
 		a.setSettingsChoice(def.Section, def.Key, splitCommaList(text))
 	case "set_custom_bindings":
 		// Stored as a raw JSON map when parseable; otherwise keep the text value.
-		a.setSettingsChoice(def.Section, def.Key, text)
+		var parsed map[string]any
+		if strings.HasPrefix(text, "{") && json.Unmarshal([]byte(text), &parsed) == nil && parsed != nil {
+			a.setSettingsChoice(def.Section, def.Key, parsed)
+		} else {
+			a.setSettingsChoice(def.Section, def.Key, text)
+		}
 	default:
 		a.setSettingsChoice(def.Section, def.Key, text)
 	}
@@ -527,6 +533,7 @@ func (a *App) resetSettingsDefaults() {
 	a.sortFoldersFirst = true
 	a.toolbarMinimal = false
 	a.ribbonVisible = true
+	a.ribbonTab = 0
 	a.sizeUnit = "iec"
 	a.dateFormat = "relative"
 	a.themeID = "catppuccin_mocha"
@@ -536,6 +543,12 @@ func (a *App) resetSettingsDefaults() {
 		MoveObjToIndex(side, 0)
 	}
 	SetWindowOpacity(1.0)
+	for _, p := range a.panes {
+		if p != nil {
+			p.Appearance = PaneAppearance{Mode: "inherit"}
+		}
+	}
+	a.defaultPaneAppearance = PaneAppearance{Mode: "inherit", Accent: "#3b82f6", Tint: 8}
 	a.paneAccent = "#3b82f6"
 	a.paneTint = 8
 	a.paneMode = "inherit"
@@ -546,9 +559,13 @@ func (a *App) resetSettingsDefaults() {
 	SetSubjectBool("show_sidebar", true)
 	SetSubjectBool("toolbar_minimal", false)
 	SetSubjectBool("ribbon_visible", true)
+	SetSubjectInt("ribbon_tab", 0)
+	a.updateRibbonTabs()
 	a.updateAppIcon()
+	a.syncActivePaneAppearanceFields()
 	a.applyPaneAppearance()
 	a.renderAll()
+	a.notifyLayout()
 	// Persist a defaults-shaped settings map by sending an empty reset marker.
 	if a.bridge != nil {
 		a.bridge.Request("ui.settings_changed", map[string]any{"settings": map[string]any{}})
@@ -591,6 +608,7 @@ func (a *App) handleSettingsSpinbox(target Obj) {
 		SetObjWidth(sb, v)
 	}
 	a.saveSettings()
+	a.notifyLayout()
 }
 
 func multiplierName(ev sdlEvent) string {
@@ -612,11 +630,11 @@ func multiplierName(ev sdlEvent) string {
 		name = string(rune(ev.Sym))
 	case ev.Sym >= '0' && ev.Sym <= '9':
 		name = string(rune(ev.Sym))
-	case ev.Sym >= 32 && ev.Sym < 127:
-		name = string(rune(ev.Sym))
+	case ev.Sym == keySpace:
+		name = "Space"
 	case ev.Sym == keyEscape:
 		name = "Esc"
-	case ev.Sym == keyReturn:
+	case ev.Sym == keyReturn || ev.Sym == keyKPEnter:
 		name = "Return"
 	case ev.Sym == keyTab:
 		name = "Tab"
@@ -640,8 +658,20 @@ func multiplierName(ev sdlEvent) string {
 		name = "PageUp"
 	case ev.Sym == keyPageDown:
 		name = "PageDown"
-	case ev.Sym >= 1073741881 && ev.Sym <= 1073741895:
-		name = fmt.Sprintf("F%d", ev.Sym-1073741880)
+	case ev.Sym >= keyF1 && ev.Sym <= keyF12:
+		name = fmt.Sprintf("F%d", ev.Sym-1073741881)
+	case ev.Sym >= 32 && ev.Sym < 127:
+		if ev.Sym == '+' {
+			name = "Plus"
+		} else if ev.Sym == keyBackslash {
+			name = "Backslash"
+		} else if ev.Sym == keyBacktick {
+			name = "Backtick"
+		} else if ev.Sym == keyComma {
+			name = "Comma"
+		} else {
+			name = string(rune(ev.Sym))
+		}
 	}
 	if name == "" || name == "Ctrl" || name == "Shift" || name == "Alt" {
 		return ""
@@ -705,12 +735,15 @@ func (a *App) handleSettingsTemplateEvent(name string, target Obj) bool {
 		a.handleSettingsText(target)
 	case "on_clear_accent":
 		a.setSettingsChoice("appearance", "accentOverride", "")
+		a.defaultPaneAppearance = a.normalizePaneAppearance(PaneAppearance{Mode: "inherit"})
 		a.paneAccent = a.globalPalette().Accent
 		if a.paneMode == "accent" {
 			a.paneMode = "inherit"
 		}
+		a.syncActivePaneAppearanceFields()
 		a.applyPaneAppearance()
 		a.saveSettings()
+		a.notifyLayout()
 	case "on_pick_accent":
 		if id := a.settingsControlID(objKey(target)); strings.HasPrefix(id, "set_kind_color_") {
 			kind := strings.TrimPrefix(id, "set_kind_color_")
@@ -749,9 +782,18 @@ func (a *App) handleSettingsTemplateEvent(name string, target Obj) bool {
 			}
 			a.paneAccent = next
 			a.paneMode = "accent"
+			tint := a.defaultPaneAppearance.Tint
+			if tint <= 0 {
+				tint = 8
+			}
+			a.defaultPaneAppearance = a.normalizePaneAppearance(PaneAppearance{
+				Mode: "accent", Accent: next, Tint: tint,
+			})
 			a.setSettingsChoice("appearance", "accentOverride", next)
+			a.syncActivePaneAppearanceFields()
 			a.applyPaneAppearance()
 			a.saveSettings()
+			a.notifyLayout()
 		}
 	case "on_import_theme":
 		a.openTextPrompt("Theme JSON file path:", "", func(path string) {

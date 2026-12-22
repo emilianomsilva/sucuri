@@ -9,7 +9,9 @@ extern "C" {
 #endif
 
 extern const lv_image_dsc_t app_icon_dark;
+extern const lv_image_dsc_t app_icon_dark_64;
 extern const lv_image_dsc_t app_icon_light;
+extern const lv_image_dsc_t app_icon_light_64;
 extern const lv_image_dsc_t ft_archive_18;
 extern const lv_image_dsc_t ft_archive_20;
 extern const lv_image_dsc_t ft_archive_40;

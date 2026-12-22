@@ -341,6 +341,9 @@ func (a *App) handleEntriesEvent(p map[string]any) {
 		a.syncActiveWidgets()
 	}
 	a.updateStatus()
+	if paneID == a.activePaneID && a.showPreview {
+		a.updatePreviewSelection()
+	}
 }
 
 func (a *App) restoreLayout(layout map[string]any) {
@@ -366,7 +369,12 @@ func (a *App) restoreLayout(layout map[string]any) {
 		}
 	}
 	a.activePaneID = activeID
+	if ui := asMap(layout["ui"]); ui != nil {
+		a.applyWorkspaceState(ui)
+	}
+	a.syncActivePaneAppearanceFields()
 	a.renderPaneTree()
+	a.applyActiveTabModeSubjects()
 	for _, pane := range a.allPanes() {
 		for _, t := range pane.Tabs {
 			if t.Path == "" {
@@ -382,6 +390,13 @@ func (a *App) restoreLayout(layout map[string]any) {
 				})
 			}
 		}
+	}
+	if a.showTerminal {
+		a.termFocused = true
+		a.ensurePTY()
+	}
+	if a.showPreview {
+		a.updatePreviewSelection()
 	}
 }
 
@@ -421,7 +436,7 @@ func (a *App) parseLayoutNode(v any) *PaneLayout {
 		// Reuse ID only when rebuilding; avoid duplicate objects.
 		paneID = a.nextPaneID()
 	}
-	pane := &Pane{ID: paneID}
+	pane := &Pane{ID: paneID, Appearance: parsePaneAppearance(m["appearance"])}
 	activeID := asString(m["active_tab_id"], "")
 	for i, tv := range asSlice(m["tabs"]) {
 		tm := asMap(tv)
@@ -439,6 +454,7 @@ func (a *App) parseLayoutNode(v any) *PaneLayout {
 			SortBy:    asString(tm["sort_by"], "name"),
 			SortOrder: asString(tm["sort_order"], "asc"),
 			Selected:  map[string]bool{},
+			Filter:    asString(tm["filter"], ""),
 		}
 		if tab.ViewMode == "" {
 			tab.ViewMode = "list"
@@ -446,7 +462,11 @@ func (a *App) parseLayoutNode(v any) *PaneLayout {
 		for _, sp := range asStringSlice(tm["selected"]) {
 			tab.Selected[sp] = true
 		}
-		if tab.Path != "" {
+		hist := asStringSlice(tm["history"])
+		if len(hist) > 0 {
+			tab.History = hist
+			tab.HistIdx = clampInt(int(asInt64(tm["hist_index"], int64(len(hist)-1))), 0, len(hist)-1)
+		} else if tab.Path != "" {
 			tab.History = []string{tab.Path}
 			tab.HistIdx = 0
 		}

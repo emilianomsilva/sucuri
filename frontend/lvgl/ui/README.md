@@ -47,8 +47,10 @@ JSON→LVGL generator; Sucuri's build and runtime never invoke the generator.
   including the menu checkmark; `fonts/Lucide.ttf` (ISC license in
   `Lucide.LICENSE`) is built from the exact Lucide SVG stroke geometry
   with smooth curve flattening for crisp icon fonts at every `icon_size`.
-- `assets/` — app icon PNGs and 18/20/40 px multicolor file-type icons rendered
-  from the canonical Qt SVG data by `tools/render_lvgl_assets.py`.
+- `assets/` — app icon PNGs (including 64 px light/dark window-icon assets)
+  and 18/20/40 px multicolor file-type icons rendered from the canonical Qt
+  SVG data by `tools/render_lvgl_assets.py` / `tools/render_app_icons.py`;
+  multi-size desktop theme PNGs live under `assets/icons/`.
 
 ## Dynamic behavior
 
@@ -56,13 +58,23 @@ Reactive `state` subjects in `app.json` drive preview mode, PDF text toggle,
 transfer conflict merge disable, folder-size placeholders, metadata poster
 visibility, settings state and hidden/system signals; per-pane view-mode
 containers are toggled through generated pane handles so split panes can show
-independent views. Pane accent/base/surface/border colors, menu anchoring
-below the pressed button/row, terminal PTY input/focus/resize, and dialog
-submissions are handled by Go calling generated handles/templates and the
-minimal C runtime helpers (SDL text/key/mouse forwarding, PNG image
-decoding/asset lookup, icon text/color updates, subject colors, slider/
-spinbox/window state, scroll, object coords/resize/border, child label text).
-No UI widgets are constructed in Go or C.
+independent views. Pane accent/theme/tint overrides are stored per split pane
+and applied locally to the generated pane widgets; global theme/appearance
+remains the inherited default. Menu anchoring below the pressed button/row,
+keyboard focus traversal, inline text editing, keyboard menu/file navigation,
+terminal PTY input/focus/resize, window icon, and dialog submissions are
+handled by Go calling generated handles/templates and the minimal generic C
+runtime helpers (SDL text/key/mouse/touch/wheel forwarding, focus traversal,
+textarea caret/selection, scroll/wheel, PNG/image assets, icon text/color
+updates, subject colors, slider/spinbox/window state, object coords/resize/
+border, child label text). No UI widgets are constructed in Go or C.
+
+The session layout JSON (`ui.close` / `ui.layout_changed`) persists split
+panes and ratios, per-pane appearance and tabs (path, view, sort, selection,
+filter, history, active tab), active pane, toolbar/ribbon mode and tab, panel
+visibility, sidebar/preview widths, sidebar sections and theme. Window geometry
+is written to `window.json`; settings (theme, shortcuts, hidden files, etc.)
+are saved to `settings.json` synchronously on close and on changes.
 
 ## Regenerate generated C
 

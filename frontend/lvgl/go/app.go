@@ -75,11 +75,19 @@ type Drive struct {
 	Mountable  bool
 }
 
+type PaneAppearance struct {
+	Mode    string `json:"mode,omitempty"`     // inherit | accent | theme
+	Accent  string `json:"accent,omitempty"`   // #rrggbb for accent mode
+	Tint    int    `json:"tint,omitempty"`     // 0..20 percent
+	ThemeID string `json:"theme_id,omitempty"` // theme palette for theme mode
+}
+
 type Pane struct {
-	ID     string
-	Tabs   []*Tab
-	Active int
-	NextID int
+	ID         string
+	Tabs       []*Tab
+	Active     int
+	NextID     int
+	Appearance PaneAppearance
 }
 
 func (p *Pane) activeTab() *Tab {
@@ -208,12 +216,13 @@ type App struct {
 	tabDragStartX int
 
 	// pane appearance
-	swatchHits  map[uintptr]string
-	paneAccent  string
-	paneTint    int
-	paneMode    string
-	paneThemeID string
-	themeID     string
+	swatchHits            map[uintptr]string
+	paneAccent            string
+	paneTint              int
+	paneMode              string
+	paneThemeID           string
+	defaultPaneAppearance PaneAppearance
+	themeID               string
 
 	// terminal ANSI renderer
 	terminalRaw    string
@@ -236,6 +245,27 @@ type App struct {
 	lastClickTime time.Time
 	clipboard     []string
 	clipboardCut  bool
+
+	// keyboard/mouse/touch input state
+	keyFocus         Obj
+	keyFocusRoot     Obj
+	editHasSel       bool
+	editSelStart     int
+	editSelEnd       int
+	editAnchor       int
+	menuItems        []ActionRowItem
+	menuActions      []func()
+	menuRows         []Obj
+	menuIndex        int
+	paletteRows      []Obj
+	paletteActions   []func()
+	paletteIndex     int
+	selAnchorPath    string
+	typeAhead        string
+	typeAheadAt      time.Time
+	touchDown        bool
+	clipboardResults chan clipboardResult
+	closedTabPaths   []string
 
 	// search/finder/transfers
 	searchHits    []Entry
@@ -323,10 +353,14 @@ func NewApp(initialPath string, explicit bool) *App {
 		paneAccent:       "#3b82f6",
 		paneTint:         8,
 		paneMode:         "inherit",
+		defaultPaneAppearance: PaneAppearance{
+			Mode: "inherit", Accent: "#3b82f6", Tint: 8,
+		},
 		themeID:          "catppuccin_mocha",
 		previewZoom:      1.0,
 		sizeUnit:         "iec",
 		dateFormat:       "relative",
+		clipboardResults: make(chan clipboardResult, 8),
 	}
 	a.home, _ = os.UserHomeDir()
 	if a.home == "" {
@@ -751,6 +785,12 @@ func (a *App) closeTabAt(idx int) {
 	if pane == nil || idx < 0 || idx >= len(pane.Tabs) {
 		return
 	}
+	if t := pane.Tabs[idx]; t != nil && t.Path != "" {
+		a.closedTabPaths = append(a.closedTabPaths, t.Path)
+		if len(a.closedTabPaths) > 32 {
+			a.closedTabPaths = a.closedTabPaths[len(a.closedTabPaths)-32:]
+		}
+	}
 	if len(pane.Tabs) <= 1 {
 		if len(a.allPanes()) > 1 {
 			a.closePane(pane.ID)
@@ -764,6 +804,7 @@ func (a *App) closeTabAt(idx int) {
 	if pane.Active > idx {
 		pane.Active--
 	}
+	a.applyActiveTabModeSubjects()
 	a.renderAll()
 	a.notifyLayout()
 	if t := pane.activeTab(); t != nil && len(t.Entries) == 0 && t.Path != "" {
@@ -785,6 +826,7 @@ func (a *App) selectTabIndex(idx int) {
 	}
 	pane.Active = idx
 	a.syncActiveWidgets()
+	a.applyActiveTabModeSubjects()
 	a.renderTabs()
 	a.renderBreadcrumbs()
 	a.renderRows()
@@ -808,7 +850,72 @@ func (a *App) layoutJSON() map[string]any {
 		a.layout = &PaneLayout{Pane: a.activePane(), Ratio: 0.5}
 	}
 	root := a.serializeLayoutNode(a.layout)
-	return map[string]any{"version": 1, "root": root, "active_pane_id": a.activePaneID}
+	return map[string]any{
+		"version": 1, "root": root, "active_pane_id": a.activePaneID,
+		"ui": a.workspaceStateJSON(),
+	}
+}
+
+func (a *App) workspaceStateJSON() map[string]any {
+	sections := make(map[string]any, len(a.sections))
+	for k, v := range a.sections {
+		sections[k] = v
+	}
+	return map[string]any{
+		"toolbar_minimal":         a.toolbarMinimal,
+		"ribbon_visible":          a.ribbonVisible,
+		"ribbon_tab":              a.ribbonTab,
+		"show_sidebar":            a.showSidebar,
+		"show_preview":            a.showPreview,
+		"show_search":             a.showSearch,
+		"show_finder":             a.showFinder,
+		"show_transfers":          a.showTransfers,
+		"show_terminal":           a.showTerminal,
+		"sidebar_width":           a.sidebarWidth,
+		"preview_width":           a.previewWidth,
+		"sections":                sections,
+		"theme_id":                a.themeID,
+		"default_pane_appearance": serializePaneAppearance(a.defaultPaneAppearance),
+	}
+}
+
+func serializePaneAppearance(ap PaneAppearance) map[string]any {
+	mode := ap.Mode
+	if mode == "" {
+		mode = "inherit"
+	}
+	return map[string]any{
+		"mode": mode, "accent": ap.Accent, "tint": ap.Tint, "theme_id": ap.ThemeID,
+	}
+}
+
+func parsePaneAppearance(v any) PaneAppearance {
+	m := asMap(v)
+	if m == nil {
+		return PaneAppearance{Mode: "inherit"}
+	}
+	mode := strings.ToLower(asString(m["mode"], "inherit"))
+	switch mode {
+	case "accent":
+		accent := strings.ToLower(strings.TrimSpace(asString(m["accent"], "#3b82f6")))
+		if !isHexColor(accent) {
+			accent = "#3b82f6"
+		}
+		tint := int(asInt64(m["tint"], 8))
+		if tint < 0 {
+			tint = 0
+		}
+		if tint > 20 {
+			tint = 20
+		}
+		return PaneAppearance{Mode: "accent", Accent: accent, Tint: tint}
+	case "theme":
+		tid := themeKey(asString(m["theme_id"], ""))
+		if _, ok := themePalettes[tid]; ok {
+			return PaneAppearance{Mode: "theme", ThemeID: tid}
+		}
+	}
+	return PaneAppearance{Mode: "inherit"}
 }
 
 func (a *App) serializeLayoutNode(n *PaneLayout) map[string]any {
@@ -818,9 +925,14 @@ func (a *App) serializeLayoutNode(n *PaneLayout) map[string]any {
 	if n.Pane != nil {
 		tabs := make([]any, 0, len(n.Pane.Tabs))
 		for _, t := range n.Pane.Tabs {
+			hist := make([]any, 0, len(t.History))
+			for _, h := range t.History {
+				hist = append(hist, h)
+			}
 			tabs = append(tabs, map[string]any{
 				"id": t.ID, "path": t.Path, "view_mode": t.ViewMode, "sort_by": t.SortBy,
 				"sort_order": t.SortOrder, "selected": keysOfSelected(t.Selected),
+				"filter": t.Filter, "history": hist, "hist_index": t.HistIdx,
 			})
 		}
 		activeID := ""
@@ -829,6 +941,7 @@ func (a *App) serializeLayoutNode(n *PaneLayout) map[string]any {
 		}
 		return map[string]any{
 			"type": "pane", "id": n.Pane.ID, "tabs": tabs, "active_tab_id": activeID,
+			"appearance": serializePaneAppearance(n.Pane.Appearance),
 		}
 	}
 	ori := n.Orientation
@@ -1001,6 +1114,8 @@ func (a *App) runCommand(id string) {
 		a.goForward()
 	case "nav.home":
 		a.navigateHome()
+	case "nav.address":
+		a.openAddressBar()
 	case "nav.bookmarkCurrent":
 		a.bookmarkCurrent()
 	case "tab.new":
@@ -1009,6 +1124,12 @@ func (a *App) runCommand(id string) {
 		if p := a.activePane(); p != nil {
 			a.closeTabAt(p.Active)
 		}
+	case "tab.restoreClosed":
+		a.restoreClosedTab()
+	case "tab.next":
+		a.stepTab(1)
+	case "tab.prev":
+		a.stepTab(-1)
 	case "pane.close":
 		if p := a.activePane(); p != nil {
 			a.closePane(p.ID)
@@ -1017,6 +1138,14 @@ func (a *App) runCommand(id string) {
 		a.focusNextPane(1)
 	case "pane.prev":
 		a.focusNextPane(-1)
+	case "pane.focusLeft":
+		a.focusPaneDirection("left")
+	case "pane.focusRight":
+		a.focusPaneDirection("right")
+	case "pane.focusUp":
+		a.focusPaneDirection("up")
+	case "pane.focusDown":
+		a.focusPaneDirection("down")
 	case "split.vertical":
 		a.splitActive(true)
 	case "split.horizontal":
@@ -1049,8 +1178,10 @@ func (a *App) runCommand(id string) {
 		a.openPalette()
 	case "tools.globalFinder":
 		a.togglePanel("show_finder")
-	case "tools.ribbon", "tools.theme":
+	case "tools.ribbon":
 		a.toggleToolbarMode()
+	case "tools.theme":
+		a.cycleTheme()
 	case "tools.sidebar":
 		a.toggleSidebar()
 	case "tools.settings":
@@ -1059,7 +1190,7 @@ func (a *App) runCommand(id string) {
 		a.togglePreview()
 	case "tools.terminal":
 		a.toggleTerminal()
-	case "toggle_transfers":
+	case "toggle_transfers", "tools.transfers":
 		a.togglePanel("show_transfers")
 	case "app.fullscreen":
 		a.toggleFullscreen()
@@ -1101,6 +1232,10 @@ func (a *App) runCommand(id string) {
 		a.pasteInto("")
 	case "file.copyPath":
 		a.copyPathToClipboard()
+	case "file.undo":
+		a.toast("Undo")
+	case "file.redo":
+		a.toast("Redo")
 	case "file.toggleStar":
 		if p := a.selectedPrimary(); p != "" && a.bridge != nil {
 			a.sendAction("file.toggleStar", map[string]any{"path": p})
@@ -1152,12 +1287,7 @@ func (a *App) setViewMode(mode string) {
 		mode = "list"
 	}
 	t.ViewMode = mode
-	a.detailsMode = mode == "details"
-	SetSubjectBool("details_mode", a.detailsMode)
-	SetSubjectBool("list_mode", mode == "list" || mode == "details" || mode == "tree")
-	SetSubjectBool("grid_mode", mode == "grid")
-	SetSubjectBool("tree_mode", mode == "tree")
-	SetSubjectBool("columns_mode", mode == "columns")
+	a.applyActiveTabModeSubjects()
 	a.renderRows()
 	a.updateStatus()
 	a.notifyLayout()
@@ -1480,10 +1610,15 @@ func (a *App) openSettings() {
 	a.setSettingsNav(0)
 	a.updateSettingsControls()
 	a.activeScreen = "settings"
+	a.clearKeyFocus()
+	a.keyFocusRoot = nil
 	a.settingsView.Show()
+	a.syncInputFocus()
 }
 
 func (a *App) closeSettings() {
+	a.clearKeyFocus()
+	a.keyFocusRoot = nil
 	a.activeScreen = "explorer"
 	a.ex.Show()
 	a.ex.ApplyRootFont()
@@ -1499,6 +1634,9 @@ func (a *App) refreshAllWidgets() {
 func (a *App) toggleSidebar() {
 	a.showSidebar = !a.showSidebar
 	SetSubjectBool("show_sidebar", a.showSidebar)
+	a.setSettingsChoice("layout", "showSidebar", a.showSidebar)
+	a.saveSettings()
+	a.notifyLayout()
 }
 
 func (a *App) togglePreview() {
@@ -1507,11 +1645,14 @@ func (a *App) togglePreview() {
 	if a.showPreview {
 		a.updatePreviewSelection()
 	}
+	a.notifyLayout()
 }
 
 func (a *App) toggleHidden() {
 	a.showHidden = !a.showHidden
 	SetSubjectBool("show_hidden", a.showHidden)
+	a.setSettingsChoice("files", "showHidden", a.showHidden)
+	a.saveSettings()
 	for _, p := range a.panes {
 		for _, t := range p.Tabs {
 			if t.Path != "" {
@@ -1531,17 +1672,10 @@ func onOff(v bool) string {
 
 func (a *App) toggleToolbarMode() {
 	if a.toolbarMinimal {
-		a.toolbarMinimal = false
-		a.ribbonVisible = true
-		a.ribbonTab = 0
+		a.setToolbarMode("ribbon")
 	} else {
-		a.toolbarMinimal = true
-		a.ribbonVisible = false
+		a.setToolbarMode("minimal")
 	}
-	SetSubjectBool("toolbar_minimal", a.toolbarMinimal)
-	SetSubjectBool("ribbon_visible", a.ribbonVisible)
-	SetSubjectInt("ribbon_tab", a.ribbonTab)
-	a.updateRibbonTabs()
 }
 
 func (a *App) togglePanel(name string) {
@@ -1549,12 +1683,25 @@ func (a *App) togglePanel(name string) {
 	case "show_search":
 		a.showSearch = !a.showSearch
 		SetSubjectBool("show_search", a.showSearch)
+		if a.showSearch {
+			a.focusEditable(a.w("search_query"), true)
+		} else if a.focusedEditable() == a.w("search_query") {
+			a.clearKeyFocus()
+		}
+		a.notifyLayout()
 	case "show_finder":
 		a.showFinder = !a.showFinder
 		SetSubjectBool("show_finder", a.showFinder)
+		if a.showFinder {
+			a.focusEditable(a.w("finder_input"), false)
+		} else if a.focusedEditable() == a.w("finder_input") {
+			a.clearKeyFocus()
+		}
+		a.notifyLayout()
 	case "show_transfers":
 		a.showTransfers = !a.showTransfers
 		SetSubjectBool("show_transfers", a.showTransfers)
+		a.notifyLayout()
 	case "show_terminal":
 		a.toggleTerminal()
 	}
@@ -1620,6 +1767,9 @@ func (a *App) applySavedSettings(s map[string]any) {
 	if v := nestedVal(s, "layout", "ribbonCollapsed"); v != nil {
 		a.ribbonVisible = !asBool(v, true)
 	}
+	if v := nestedVal(s, "layout", "ribbonTab"); v != nil {
+		a.ribbonTab = clampInt(int(asInt64(v, int64(a.ribbonTab))), 0, 3)
+	}
 	if v := nestedVal(s, "files", "sortFoldersFirst"); v != nil {
 		a.sortFoldersFirst = asBool(v, true)
 	}
@@ -1647,11 +1797,16 @@ func (a *App) applySavedSettings(s map[string]any) {
 	if v := nestedVal(s, "appearance", "accentOverride"); v != nil {
 		if hex := asString(v, ""); hex != "" {
 			if red, green, blue, ok := parseHexRGB(hex); ok {
-				a.paneAccent = fmt.Sprintf("#%02x%02x%02x", red, green, blue)
-				if a.paneMode != "accent" {
-					a.paneMode = "accent"
+				override := fmt.Sprintf("#%02x%02x%02x", red, green, blue)
+				if a.defaultPaneAppearance.Tint <= 0 {
+					a.defaultPaneAppearance.Tint = 8
 				}
+				a.defaultPaneAppearance = a.normalizePaneAppearance(PaneAppearance{
+					Mode: "accent", Accent: override, Tint: a.defaultPaneAppearance.Tint,
+				})
 			}
+		} else {
+			a.defaultPaneAppearance = a.normalizePaneAppearance(PaneAppearance{Mode: "inherit"})
 		}
 	}
 	if v := nestedVal(s, "appearance", "windowOpacity"); v != nil {
@@ -1684,6 +1839,9 @@ func (a *App) applySavedSettings(s map[string]any) {
 	SetSubjectBool("show_system", a.showSystem)
 	SetSubjectBool("toolbar_minimal", a.toolbarMinimal)
 	SetSubjectBool("ribbon_visible", a.ribbonVisible)
+	SetSubjectInt("ribbon_tab", a.ribbonTab)
+	a.updateRibbonTabs()
+	a.syncActivePaneAppearanceFields()
 	a.updateAppIcon()
 	a.applyPaneAppearance()
 	a.applyTerminalTheme()
@@ -1722,8 +1880,11 @@ func (a *App) settingValue(section, key string) any {
 }
 
 func (a *App) saveSettings() {
-	if a.bridge == nil || a.settings == nil {
+	if a.bridge == nil {
 		return
+	}
+	if a.settings == nil {
+		a.settings = map[string]any{}
 	}
 	a.bridge.Request("ui.settings_changed", map[string]any{"settings": a.settings})
 }
@@ -1761,6 +1922,7 @@ func (a *App) tickTimers() {
 
 func (a *App) pump() {
 	a.tickTimers()
+	a.applyClipboardResults()
 	for {
 		select {
 		case ev := <-uiEventQueue:
@@ -1809,9 +1971,13 @@ func (a *App) shutdown() {
 			"x": x, "y": y, "width": w, "height": h,
 			"maximized": maximized, "fullscreen": fullscreen,
 		}
-		_, _ = a.bridge.Call("ui.close", map[string]any{
+		closeParams := map[string]any{
 			"window_state": win, "session_layout": a.layoutJSON(),
-		}, 2*time.Second)
+		}
+		if a.settings != nil {
+			closeParams["settings"] = a.settings
+		}
+		_, _ = a.bridge.Call("ui.close", closeParams, 2*time.Second)
 		a.bridge.Close()
 	}
 }

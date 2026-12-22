@@ -16,12 +16,18 @@ extern void sucuri_go_sdl_mouse_move(int x, int y);
 extern void sucuri_go_sdl_key(int sym, int mod, int down);
 extern void sucuri_go_sdl_drop(const char *path);
 extern void sucuri_go_sdl_text(const char *text);
+extern void sucuri_go_sdl_touch(int phase, int x, int y);
+extern void sucuri_go_sdl_wheel(int dx, int dy, int x, int y);
 
 static SDL_Window *g_window = NULL;
 static lv_display_t *g_display = NULL;
 static volatile int g_quit = 0;
 static bool g_headless = false;
 static void *g_headless_buf = NULL;
+static int g_mouse_x = 0;
+static int g_mouse_y = 0;
+static int g_touch_active = 0;
+static SDL_FingerID g_touch_id = 0;
 
 static void headless_flush(lv_display_t *disp, const lv_area_t *area, uint8_t *px_map)
 {
@@ -65,19 +71,71 @@ static int SDLCALL sucuri_sdl_event_filter(void *userdata, SDL_Event *event)
         case SDL_KEYUP:
             sucuri_go_sdl_key((int)event->key.keysym.sym, (int)event->key.keysym.mod,
                               event->type == SDL_KEYDOWN ? 1 : 0);
-            return 1;
+            /* Go owns keyboard focus/editing; do not let LVGL's SDL keypad
+             * driver consume the same key a second time. */
+            return 0;
         case SDL_MOUSEBUTTONDOWN:
         case SDL_MOUSEBUTTONUP:
+            g_mouse_x = (int)event->button.x;
+            g_mouse_y = (int)event->button.y;
             sucuri_go_sdl_mouse((int)event->button.button,
                                 event->type == SDL_MOUSEBUTTONDOWN ? 1 : 0,
-                                (int)event->button.x, (int)event->button.y);
+                                g_mouse_x, g_mouse_y);
             return 1;
         case SDL_MOUSEMOTION:
-            sucuri_go_sdl_mouse_move((int)event->motion.x, (int)event->motion.y);
+            g_mouse_x = (int)event->motion.x;
+            g_mouse_y = (int)event->motion.y;
+            sucuri_go_sdl_mouse_move(g_mouse_x, g_mouse_y);
             return 1;
+        case SDL_MOUSEWHEEL: {
+            int dx = (int)event->wheel.x;
+            int dy = (int)event->wheel.y;
+            if((SDL_GetModState() & KMOD_SHIFT) != 0) {
+                dx = dy;
+                dy = 0;
+            }
+            sucuri_go_sdl_wheel(dx, dy, g_mouse_x, g_mouse_y);
+            return 0;
+        }
+        case SDL_FINGERDOWN:
+        case SDL_FINGERUP:
+        case SDL_FINGERMOTION: {
+            int hor = lv_display_get_horizontal_resolution(g_display);
+            int ver = lv_display_get_vertical_resolution(g_display);
+            if(hor <= 0) hor = 1;
+            if(ver <= 0) ver = 1;
+            int x = (int)(event->tfinger.x * (float)hor);
+            int y = (int)(event->tfinger.y * (float)ver);
+            if(event->type == SDL_FINGERDOWN) {
+                if(!g_touch_active) {
+                    g_touch_active = 1;
+                    g_touch_id = event->tfinger.fingerId;
+                    sucuri_go_sdl_touch(1, x, y);
+                    return 1;
+                }
+                /* Ignore additional fingers so LVGL's single-pointer driver
+                 * does not jump between touch points. */
+                return 0;
+            }
+            else if(event->type == SDL_FINGERMOTION) {
+                if(g_touch_active && event->tfinger.fingerId == g_touch_id) {
+                    sucuri_go_sdl_touch(2, x, y);
+                    return 1;
+                }
+                return 0;
+            }
+            else {
+                if(g_touch_active && event->tfinger.fingerId == g_touch_id) {
+                    g_touch_active = 0;
+                    sucuri_go_sdl_touch(0, x, y);
+                    return 1;
+                }
+                return 0;
+            }
+        }
         case SDL_TEXTINPUT:
             if(event->text.text[0] != '\0') sucuri_go_sdl_text(event->text.text);
-            return 1;
+            return 0;
         case SDL_DROPFILE:
             if(event->drop.file != NULL) {
                 sucuri_go_sdl_drop(event->drop.file);
@@ -86,6 +144,14 @@ static int SDLCALL sucuri_sdl_event_filter(void *userdata, SDL_Event *event)
             }
             return 0;
         case SDL_WINDOWEVENT:
+            if(event->window.event == SDL_WINDOWEVENT_CLOSE) {
+                /* Shut down through the Go main loop so session state, window
+                 * geometry and settings are flushed before lv_deinit(); letting
+                 * LVGL's SDL handler delete the display first crashes the
+                 * following pump. */
+                g_quit = 1;
+                return 0;
+            }
             if(event->window.event == SDL_WINDOWEVENT_SIZE_CHANGED ||
                event->window.event == SDL_WINDOWEVENT_MAXIMIZED ||
                event->window.event == SDL_WINDOWEVENT_RESTORED) {
@@ -105,6 +171,7 @@ int sucuri_runtime_init(void)
         return 0;
     }
     SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "0");
+    SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
     int win_w = 1280;
     int win_h = 800;
     SDL_Rect usable = {0, 0, 0, 0};
@@ -138,9 +205,8 @@ int sucuri_runtime_init(void)
         SDL_MaximizeWindow(g_window);
     }
     SDL_EventState(SDL_DROPFILE, SDL_ENABLE);
+    SDL_StartTextInput();
     lv_sdl_mouse_create();
-    lv_sdl_mousewheel_create();
-    lv_sdl_keyboard_create();
     g_quit = 0;
     SDL_SetEventFilter(sucuri_sdl_event_filter, NULL);
     return 1;
@@ -506,4 +572,251 @@ int sucuri_window_is_maximized(void)
 {
     if(g_window == NULL) return 0;
     return (SDL_GetWindowFlags(g_window) & SDL_WINDOW_MAXIMIZED) != 0 ? 1 : 0;
+}
+
+/* ---------- Generic focus / keyboard / touch helpers ---------- */
+
+static bool sucuri_obj_effectively_hidden(const lv_obj_t *obj)
+{
+    for(const lv_obj_t *p = obj; p != NULL; p = lv_obj_get_parent(p)) {
+        if(lv_obj_is_hidden(p)) return true;
+    }
+    return false;
+}
+
+static bool sucuri_obj_focusable_internal(const lv_obj_t *obj)
+{
+    if(obj == NULL) return false;
+    if(sucuri_obj_effectively_hidden(obj)) return false;
+    if(lv_obj_has_state(obj, LV_STATE_DISABLED)) return false;
+    if(lv_obj_check_type(obj, &lv_textarea_class)) return true;
+    if(lv_obj_is_scroll_on_focus(obj)) return true;
+    return false;
+}
+
+static void sucuri_collect_focusable(lv_obj_t *obj, lv_obj_t **out, int *count, int cap)
+{
+    if(obj == NULL || *count >= cap) return;
+    if(sucuri_obj_focusable_internal(obj)) out[(*count)++] = obj;
+    uint32_t n = lv_obj_get_child_count(obj);
+    for(uint32_t i = 0; i < n && *count < cap; ++i) {
+        sucuri_collect_focusable(lv_obj_get_child(obj, (int32_t)i), out, count, cap);
+    }
+}
+
+int sucuri_obj_is_editable(void *obj)
+{
+    if(obj == NULL) return 0;
+    return lv_obj_check_type((lv_obj_t *)obj, &lv_textarea_class) ? 1 : 0;
+}
+
+int sucuri_obj_is_focusable(void *obj)
+{
+    return sucuri_obj_focusable_internal((lv_obj_t *)obj) ? 1 : 0;
+}
+
+void *sucuri_find_focusable(void *root, void *current, int backwards)
+{
+    if(root == NULL) return NULL;
+    lv_obj_t *items[512];
+    int count = 0;
+    sucuri_collect_focusable((lv_obj_t *)root, items, &count, 512);
+    if(count == 0) return NULL;
+    int idx = -1;
+    if(current != NULL) {
+        for(int i = 0; i < count; ++i) {
+            if(items[i] == (lv_obj_t *)current) {
+                idx = i;
+                break;
+            }
+        }
+    }
+    if(idx < 0) return backwards ? items[count - 1] : items[0];
+    int next = backwards ? (idx - 1 + count) % count : (idx + 1) % count;
+    return items[next];
+}
+
+void *sucuri_find_first_editable(void *root)
+{
+    if(root == NULL) return NULL;
+    lv_obj_t *items[512];
+    int count = 0;
+    sucuri_collect_focusable((lv_obj_t *)root, items, &count, 512);
+    for(int i = 0; i < count; ++i) {
+        if(lv_obj_check_type(items[i], &lv_textarea_class)) return items[i];
+    }
+    return NULL;
+}
+
+void *sucuri_find_last_focusable(void *root)
+{
+    return sucuri_find_focusable(root, NULL, 1);
+}
+
+void sucuri_obj_set_focused(void *obj, int focused)
+{
+    if(obj == NULL) return;
+    lv_obj_t *o = (lv_obj_t *)obj;
+    if(focused) {
+        lv_obj_add_state(o, LV_STATE_FOCUSED);
+        if(lv_obj_is_scroll_on_focus(o)) {
+            lv_obj_update_layout(o);
+            lv_obj_scroll_to_view_recursive(o, LV_ANIM_OFF);
+        }
+    }
+    else {
+        lv_obj_remove_state(o, LV_STATE_FOCUSED);
+    }
+}
+
+void sucuri_obj_scroll_to_view(void *obj)
+{
+    if(obj == NULL) return;
+    lv_obj_t *o = (lv_obj_t *)obj;
+    lv_obj_t *scr = lv_obj_get_screen(o);
+    if(scr != NULL) lv_obj_update_layout(scr);
+    else lv_obj_update_layout(o);
+    lv_obj_scroll_to_view_recursive(o, LV_ANIM_OFF);
+}
+
+int sucuri_scroll_at(void *root, int x, int y, int dx, int dy)
+{
+    if(root == NULL || (dx == 0 && dy == 0)) return 0;
+    lv_point_t pt;
+    pt.x = (int32_t)x;
+    pt.y = (int32_t)y;
+    lv_obj_t *target = lv_indev_search_obj((lv_obj_t *)root, &pt);
+    for(lv_obj_t *o = target; o != NULL; o = lv_obj_get_parent(o)) {
+        lv_dir_t dir = lv_obj_get_scroll_dir(o);
+        bool can_v = (dir & LV_DIR_VER) != 0;
+        bool can_h = (dir & LV_DIR_HOR) != 0;
+        if(dy != 0 && can_v) {
+            int32_t avail = dy < 0 ? lv_obj_get_scroll_bottom(o) : lv_obj_get_scroll_top(o);
+            if(avail > 0) {
+                lv_obj_scroll_by_bounded(o, 0, dy, LV_ANIM_OFF);
+                return 1;
+            }
+        }
+        if(dx != 0 && can_h) {
+            int32_t avail = dx < 0 ? lv_obj_get_scroll_right(o) : lv_obj_get_scroll_left(o);
+            if(avail > 0) {
+                lv_obj_scroll_by_bounded(o, dx, 0, LV_ANIM_OFF);
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+
+void sucuri_obj_send_clicked(void *obj)
+{
+    if(obj == NULL) return;
+    lv_obj_t *o = (lv_obj_t *)obj;
+    if(lv_obj_has_state(o, LV_STATE_DISABLED)) return;
+    lv_obj_send_event(o, LV_EVENT_CLICKED, NULL);
+}
+
+void sucuri_obj_send_value_changed(void *obj)
+{
+    if(obj == NULL) return;
+    lv_obj_send_event((lv_obj_t *)obj, LV_EVENT_VALUE_CHANGED, NULL);
+}
+
+int sucuri_obj_activate(void *obj)
+{
+    if(obj == NULL) return 0;
+    lv_obj_t *o = (lv_obj_t *)obj;
+    if(lv_obj_has_state(o, LV_STATE_DISABLED)) return 1;
+    if(lv_obj_is_checkable(o)) {
+        bool checked = lv_obj_has_state(o, LV_STATE_CHECKED);
+        if(checked) lv_obj_remove_state(o, LV_STATE_CHECKED);
+        else lv_obj_add_state(o, LV_STATE_CHECKED);
+        lv_obj_send_event(o, LV_EVENT_VALUE_CHANGED, NULL);
+        return 1;
+    }
+    lv_obj_send_event(o, LV_EVENT_CLICKED, NULL);
+    return 1;
+}
+
+int sucuri_obj_adjust(void *obj, int delta)
+{
+    if(obj == NULL || delta == 0) return 0;
+    lv_obj_t *o = (lv_obj_t *)obj;
+    if(lv_obj_has_state(o, LV_STATE_DISABLED)) return 1;
+    if(lv_obj_check_type(o, &lv_slider_class)) {
+        int32_t cur = lv_slider_get_value(o);
+        lv_slider_set_value(o, cur + delta, LV_ANIM_OFF);
+        lv_obj_send_event(o, LV_EVENT_VALUE_CHANGED, NULL);
+        return 1;
+    }
+    if(lv_obj_check_type(o, &lv_dropdown_class)) {
+        int32_t cur = (int32_t)lv_dropdown_get_selected(o);
+        int32_t max = (int32_t)lv_dropdown_get_option_count(o) - 1;
+        int32_t next = cur + delta;
+        if(next < 0) next = 0;
+        if(next > max) next = max;
+        if(next != cur) {
+            lv_dropdown_set_selected(o, (uint32_t)next);
+            lv_obj_send_event(o, LV_EVENT_VALUE_CHANGED, NULL);
+        }
+        return 1;
+    }
+    if(lv_obj_check_type(o, &lv_spinbox_class)) {
+        lv_spinbox_set_value(o, lv_spinbox_get_value(o) + delta);
+        lv_obj_send_event(o, LV_EVENT_VALUE_CHANGED, NULL);
+        return 1;
+    }
+    return 0;
+}
+
+int sucuri_textarea_cursor_pos(void *obj)
+{
+    if(obj == NULL || !lv_obj_check_type((lv_obj_t *)obj, &lv_textarea_class)) return 0;
+    return (int)lv_textarea_get_cursor_pos((lv_obj_t *)obj);
+}
+
+void sucuri_textarea_set_cursor_pos(void *obj, int pos)
+{
+    if(obj == NULL || !lv_obj_check_type((lv_obj_t *)obj, &lv_textarea_class)) return;
+    if(pos < 0) pos = 0;
+    lv_textarea_set_cursor_pos((lv_obj_t *)obj, (int32_t)pos);
+}
+
+void sucuri_textarea_set_visual_selection(void *obj, int start, int end)
+{
+    if(obj == NULL || !lv_obj_check_type((lv_obj_t *)obj, &lv_textarea_class)) return;
+    lv_obj_t *ta = (lv_obj_t *)obj;
+    lv_obj_t *label = lv_textarea_get_label(ta);
+    if(label == NULL) return;
+    if(start < 0 || end < 0 || start == end) {
+        lv_textarea_clear_selection(ta);
+        return;
+    }
+    if(start > end) {
+        int tmp = start;
+        start = end;
+        end = tmp;
+    }
+    lv_label_set_text_selection_start(label, (uint32_t)start);
+    lv_label_set_text_selection_end(label, (uint32_t)end);
+    lv_obj_invalidate(ta);
+}
+
+int sucuri_obj_get_scroll_y(void *obj)
+{
+    if(obj == NULL) return 0;
+    return (int)lv_obj_get_scroll_y((lv_obj_t *)obj);
+}
+
+void sucuri_window_set_icon(int dark)
+{
+    if(g_window == NULL) return;
+    const lv_image_dsc_t *dsc = dark ? &app_icon_dark_64 : &app_icon_light_64;
+    if(dsc == NULL || dsc->data == NULL || dsc->header.w <= 0 || dsc->header.h <= 0) return;
+    SDL_Surface *surf = SDL_CreateRGBSurfaceWithFormatFrom(
+        (void *)dsc->data, dsc->header.w, dsc->header.h, 32, dsc->header.stride,
+        SDL_PIXELFORMAT_ARGB8888);
+    if(surf == NULL) return;
+    SDL_SetWindowIcon(g_window, surf);
+    SDL_FreeSurface(surf);
 }

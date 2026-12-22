@@ -75,12 +75,14 @@ static lv_style_transition_dsc_t ui_trans_8;
 static lv_style_t ui_style_screen_bg_explorer;
 static lv_style_t ui_style_screen_bg_settings;
 static lv_style_t ui_style_accent_btn_main_default;
+static lv_style_t ui_style_accent_btn_main_focused;
 static lv_style_t ui_style_accent_btn_main_hovered;
 static lv_style_t ui_style_accent_btn_main_pressed;
 static lv_style_t ui_style_address_bar_main_default;
 static lv_style_t ui_style_app_bar_main_default;
 static lv_style_t ui_style_app_bar_tab_main_checked;
 static lv_style_t ui_style_app_bar_tab_main_default;
+static lv_style_t ui_style_app_bar_tab_main_focused;
 static lv_style_t ui_style_app_bar_tab_main_hovered;
 static lv_style_t ui_style_app_bar_tab_main_pressed;
 static lv_style_t ui_style_app_icon_btn_main_default;
@@ -91,16 +93,19 @@ static lv_style_t ui_style_bottom_panel_main_default;
 static lv_style_t ui_style_bottom_panel_hdr_main_default;
 static lv_style_t ui_style_breadcrumb_pill_main_checked;
 static lv_style_t ui_style_breadcrumb_pill_main_default;
+static lv_style_t ui_style_breadcrumb_pill_main_focused;
 static lv_style_t ui_style_breadcrumb_pill_main_hovered;
 static lv_style_t ui_style_card_main_default;
 static lv_style_t ui_style_checkbox_label_main_default;
 static lv_style_t ui_style_chrome_btn_main_default;
 static lv_style_t ui_style_chrome_btn_main_disabled;
+static lv_style_t ui_style_chrome_btn_main_focused;
 static lv_style_t ui_style_chrome_btn_main_hovered;
 static lv_style_t ui_style_chrome_btn_main_pressed;
 static lv_style_t ui_style_chrome_divider_main_default;
 static lv_style_t ui_style_column_entry_main_checked;
 static lv_style_t ui_style_column_entry_main_default;
+static lv_style_t ui_style_column_entry_main_focused;
 static lv_style_t ui_style_column_entry_main_hovered;
 static lv_style_t ui_style_column_entry_main_pressed;
 static lv_style_t ui_style_column_panel_main_default;
@@ -111,6 +116,7 @@ static lv_style_t ui_style_combo_box_main_hovered;
 static lv_style_t ui_style_context_menu_panel_main_default;
 static lv_style_t ui_style_danger_btn_main_default;
 static lv_style_t ui_style_danger_btn_main_disabled;
+static lv_style_t ui_style_danger_btn_main_focused;
 static lv_style_t ui_style_danger_btn_main_hovered;
 static lv_style_t ui_style_danger_btn_main_pressed;
 static lv_style_t ui_style_dialog_error_main_default;
@@ -121,23 +127,28 @@ static lv_style_t ui_style_divider_v_main_default;
 static lv_style_t ui_style_emblem_badge_main_default;
 static lv_style_t ui_style_emoji_badge_main_default;
 static lv_style_t ui_style_emoji_button_main_default;
+static lv_style_t ui_style_emoji_button_main_focused;
 static lv_style_t ui_style_emoji_button_main_hovered;
 static lv_style_t ui_style_emoji_button_main_pressed;
 static lv_style_t ui_style_file_row_main_checked;
 static lv_style_t ui_style_file_row_main_default;
+static lv_style_t ui_style_file_row_main_focused;
 static lv_style_t ui_style_file_row_main_hovered;
 static lv_style_t ui_style_file_row_main_pressed;
 static lv_style_t ui_style_file_row_selected_main_default;
 static lv_style_t ui_style_filter_icon_main_default;
 static lv_style_t ui_style_flat_btn_main_default;
+static lv_style_t ui_style_flat_btn_main_focused;
 static lv_style_t ui_style_flat_btn_main_hovered;
 static lv_style_t ui_style_flat_btn_main_pressed;
 static lv_style_t ui_style_grid_item_main_checked;
 static lv_style_t ui_style_grid_item_main_default;
+static lv_style_t ui_style_grid_item_main_focused;
 static lv_style_t ui_style_grid_item_main_hovered;
 static lv_style_t ui_style_grid_item_main_pressed;
 static lv_style_t ui_style_icon_btn_main_default;
 static lv_style_t ui_style_icon_btn_main_disabled;
+static lv_style_t ui_style_icon_btn_main_focused;
 static lv_style_t ui_style_icon_btn_main_hovered;
 static lv_style_t ui_style_icon_btn_main_pressed;
 static lv_style_t ui_style_inline_toolbar_main_default;
@@ -146,7 +157,9 @@ static lv_style_t ui_style_input_box_main_focused;
 static lv_style_t ui_style_list_header_main_default;
 static lv_style_t ui_style_list_header_label_main_default;
 static lv_style_t ui_style_loading_overlay_main_default;
+static lv_style_t ui_style_menu_row_main_checked;
 static lv_style_t ui_style_menu_row_main_default;
+static lv_style_t ui_style_menu_row_main_focused;
 static lv_style_t ui_style_menu_row_main_hovered;
 static lv_style_t ui_style_menu_row_main_pressed;
 static lv_style_t ui_style_modal_card_main_default;
@@ -158,6 +171,7 @@ static lv_style_t ui_style_pane_leaf_main_default;
 static lv_style_t ui_style_pane_shell_main_default;
 static lv_style_t ui_style_pane_tab_main_checked;
 static lv_style_t ui_style_pane_tab_main_default;
+static lv_style_t ui_style_pane_tab_main_focused;
 static lv_style_t ui_style_pane_tab_main_hovered;
 static lv_style_t ui_style_pane_tab_main_pressed;
 static lv_style_t ui_style_pane_tab_active_main_default;
@@ -178,6 +192,7 @@ static lv_style_t ui_style_ribbon_divider_main_default;
 static lv_style_t ui_style_ribbon_group_main_default;
 static lv_style_t ui_style_ribbon_group_label_main_default;
 static lv_style_t ui_style_ribbon_item_main_default;
+static lv_style_t ui_style_ribbon_item_main_focused;
 static lv_style_t ui_style_ribbon_item_main_hovered;
 static lv_style_t ui_style_ribbon_item_main_pressed;
 static lv_style_t ui_style_ribbon_item_label_main_default;
@@ -191,11 +206,13 @@ static lv_style_t ui_style_settings_color_chip_main_hovered;
 static lv_style_t ui_style_settings_color_swatch_main_default;
 static lv_style_t ui_style_settings_divider_main_default;
 static lv_style_t ui_style_settings_link_btn_main_default;
+static lv_style_t ui_style_settings_link_btn_main_focused;
 static lv_style_t ui_style_settings_link_btn_main_hovered;
 static lv_style_t ui_style_settings_mono_main_default;
 static lv_style_t ui_style_settings_nav_main_default;
 static lv_style_t ui_style_settings_nav_button_main_checked;
 static lv_style_t ui_style_settings_nav_button_main_default;
+static lv_style_t ui_style_settings_nav_button_main_focused;
 static lv_style_t ui_style_settings_nav_button_main_hovered;
 static lv_style_t ui_style_settings_nav_button_main_pressed;
 static lv_style_t ui_style_settings_page_main_default;
@@ -206,6 +223,7 @@ static lv_style_t ui_style_settings_row_label_main_default;
 static lv_style_t ui_style_settings_section_caption_main_default;
 static lv_style_t ui_style_settings_segment_btn_main_checked;
 static lv_style_t ui_style_settings_segment_btn_main_default;
+static lv_style_t ui_style_settings_segment_btn_main_focused;
 static lv_style_t ui_style_settings_segment_btn_main_hovered;
 static lv_style_t ui_style_settings_shortcut_card_main_default;
 static lv_style_t ui_style_settings_shortcut_key_main_default;
@@ -219,6 +237,7 @@ static lv_style_t ui_style_sidebar_connect_btn_main_pressed;
 static lv_style_t ui_style_sidebar_hdr_main_default;
 static lv_style_t ui_style_sidebar_item_main_checked;
 static lv_style_t ui_style_sidebar_item_main_default;
+static lv_style_t ui_style_sidebar_item_main_focused;
 static lv_style_t ui_style_sidebar_item_main_hovered;
 static lv_style_t ui_style_sidebar_item_main_pressed;
 static lv_style_t ui_style_sidebar_section_main_default;
@@ -226,6 +245,7 @@ static lv_style_t ui_style_sidebar_section_header_main_default;
 static lv_style_t ui_style_sidebar_section_header_main_hovered;
 static lv_style_t ui_style_sidebar_tree_item_main_checked;
 static lv_style_t ui_style_sidebar_tree_item_main_default;
+static lv_style_t ui_style_sidebar_tree_item_main_focused;
 static lv_style_t ui_style_sidebar_tree_item_main_hovered;
 static lv_style_t ui_style_sidebar_tree_item_main_pressed;
 static lv_style_t ui_style_spacer_main_default;
@@ -248,6 +268,7 @@ static lv_style_t ui_style_toggle_switch_knob_default;
 static lv_style_t ui_style_toggle_switch_main_checked;
 static lv_style_t ui_style_toggle_switch_main_default;
 static lv_style_t ui_style_toolbar_btn_main_default;
+static lv_style_t ui_style_toolbar_btn_main_focused;
 static lv_style_t ui_style_toolbar_btn_main_hovered;
 static lv_style_t ui_style_toolbar_btn_main_pressed;
 static lv_style_t ui_style_toolbar_strip_main_default;
@@ -289,6 +310,10 @@ static void ui_init_styles(void)
     lv_style_set_text_color(&ui_style_accent_btn_main_default, lv_color_hex(0x11111B));
     lv_style_set_text_font(&ui_style_accent_btn_main_default, ui_get_font_sans_sm_bold());
     lv_style_set_transition(&ui_style_accent_btn_main_default, &ui_trans_0);
+    lv_style_init(&ui_style_accent_btn_main_focused);
+    lv_style_set_border_color(&ui_style_accent_btn_main_focused, lv_color_hex(0xCDD6F4));
+    lv_style_set_border_width(&ui_style_accent_btn_main_focused, 1);
+    lv_style_set_shadow_width(&ui_style_accent_btn_main_focused, 0);
     lv_style_init(&ui_style_accent_btn_main_hovered);
     lv_style_set_bg_color(&ui_style_accent_btn_main_hovered, lv_color_hex(0x89B4FA));
     lv_style_set_bg_opa(&ui_style_accent_btn_main_hovered, 230);
@@ -334,6 +359,10 @@ static void ui_init_styles(void)
     lv_style_set_text_color(&ui_style_app_bar_tab_main_default, lv_color_hex(0xA6ADC8));
     lv_style_set_text_font(&ui_style_app_bar_tab_main_default, ui_get_font_sans_xs());
     lv_style_set_transition(&ui_style_app_bar_tab_main_default, &ui_trans_1);
+    lv_style_init(&ui_style_app_bar_tab_main_focused);
+    lv_style_set_border_color(&ui_style_app_bar_tab_main_focused, lv_color_hex(0x89B4FA));
+    lv_style_set_border_width(&ui_style_app_bar_tab_main_focused, 1);
+    lv_style_set_shadow_width(&ui_style_app_bar_tab_main_focused, 0);
     lv_style_init(&ui_style_app_bar_tab_main_hovered);
     lv_style_set_bg_color(&ui_style_app_bar_tab_main_hovered, lv_color_hex(0x2A2B3D));
     lv_style_set_bg_opa(&ui_style_app_bar_tab_main_hovered, 255);
@@ -398,6 +427,10 @@ static void ui_init_styles(void)
     lv_style_set_text_color(&ui_style_breadcrumb_pill_main_default, lv_color_hex(0xA6ADC8));
     lv_style_set_text_font(&ui_style_breadcrumb_pill_main_default, ui_get_font_sans_sm());
     lv_style_set_transition(&ui_style_breadcrumb_pill_main_default, &ui_trans_2);
+    lv_style_init(&ui_style_breadcrumb_pill_main_focused);
+    lv_style_set_border_color(&ui_style_breadcrumb_pill_main_focused, lv_color_hex(0x89B4FA));
+    lv_style_set_border_width(&ui_style_breadcrumb_pill_main_focused, 1);
+    lv_style_set_shadow_width(&ui_style_breadcrumb_pill_main_focused, 0);
     lv_style_init(&ui_style_breadcrumb_pill_main_hovered);
     lv_style_set_bg_color(&ui_style_breadcrumb_pill_main_hovered, lv_color_hex(0x2A2B3D));
     lv_style_set_bg_opa(&ui_style_breadcrumb_pill_main_hovered, 255);
@@ -429,6 +462,10 @@ static void ui_init_styles(void)
     lv_style_set_bg_color(&ui_style_chrome_btn_main_disabled, lv_color_hex(0x1E1E2E));
     lv_style_set_shadow_width(&ui_style_chrome_btn_main_disabled, 0);
     lv_style_set_text_color(&ui_style_chrome_btn_main_disabled, lv_color_hex(0x98A0C4));
+    lv_style_init(&ui_style_chrome_btn_main_focused);
+    lv_style_set_border_color(&ui_style_chrome_btn_main_focused, lv_color_hex(0x89B4FA));
+    lv_style_set_border_width(&ui_style_chrome_btn_main_focused, 1);
+    lv_style_set_shadow_width(&ui_style_chrome_btn_main_focused, 0);
     lv_style_init(&ui_style_chrome_btn_main_hovered);
     lv_style_set_bg_color(&ui_style_chrome_btn_main_hovered, lv_color_hex(0x2A2B3D));
     lv_style_set_border_color(&ui_style_chrome_btn_main_hovered, lv_color_hex(0x6C7086));
@@ -458,6 +495,10 @@ static void ui_init_styles(void)
     lv_style_set_shadow_width(&ui_style_column_entry_main_default, 0);
     lv_style_set_text_color(&ui_style_column_entry_main_default, lv_color_hex(0xCDD6F4));
     lv_style_set_transition(&ui_style_column_entry_main_default, &ui_trans_4);
+    lv_style_init(&ui_style_column_entry_main_focused);
+    lv_style_set_border_color(&ui_style_column_entry_main_focused, lv_color_hex(0x89B4FA));
+    lv_style_set_border_width(&ui_style_column_entry_main_focused, 1);
+    lv_style_set_shadow_width(&ui_style_column_entry_main_focused, 0);
     lv_style_init(&ui_style_column_entry_main_hovered);
     lv_style_set_bg_color(&ui_style_column_entry_main_hovered, lv_color_hex(0x2A2B3D));
     lv_style_set_bg_opa(&ui_style_column_entry_main_hovered, 255);
@@ -516,6 +557,10 @@ static void ui_init_styles(void)
     lv_style_set_bg_color(&ui_style_danger_btn_main_disabled, lv_color_hex(0x1E1E2E));
     lv_style_set_shadow_width(&ui_style_danger_btn_main_disabled, 0);
     lv_style_set_text_color(&ui_style_danger_btn_main_disabled, lv_color_hex(0x98A0C4));
+    lv_style_init(&ui_style_danger_btn_main_focused);
+    lv_style_set_border_color(&ui_style_danger_btn_main_focused, lv_color_hex(0x89B4FA));
+    lv_style_set_border_width(&ui_style_danger_btn_main_focused, 1);
+    lv_style_set_shadow_width(&ui_style_danger_btn_main_focused, 0);
     lv_style_init(&ui_style_danger_btn_main_hovered);
     lv_style_set_bg_color(&ui_style_danger_btn_main_hovered, lv_color_hex(0x2A2B3D));
     lv_style_set_border_color(&ui_style_danger_btn_main_hovered, lv_color_hex(0xF38BA8));
@@ -571,6 +616,10 @@ static void ui_init_styles(void)
     lv_style_set_pad_all(&ui_style_emoji_button_main_default, 0);
     lv_style_set_radius(&ui_style_emoji_button_main_default, 0);
     lv_style_set_shadow_width(&ui_style_emoji_button_main_default, 0);
+    lv_style_init(&ui_style_emoji_button_main_focused);
+    lv_style_set_border_color(&ui_style_emoji_button_main_focused, lv_color_hex(0x89B4FA));
+    lv_style_set_border_width(&ui_style_emoji_button_main_focused, 1);
+    lv_style_set_shadow_width(&ui_style_emoji_button_main_focused, 0);
     lv_style_init(&ui_style_emoji_button_main_hovered);
     lv_style_set_bg_color(&ui_style_emoji_button_main_hovered, lv_color_hex(0x2A2B3D));
     lv_style_set_bg_opa(&ui_style_emoji_button_main_hovered, 255);
@@ -602,6 +651,10 @@ static void ui_init_styles(void)
     lv_style_set_shadow_width(&ui_style_file_row_main_default, 0);
     lv_style_set_text_color(&ui_style_file_row_main_default, lv_color_hex(0xCDD6F4));
     lv_style_set_transition(&ui_style_file_row_main_default, &ui_trans_6);
+    lv_style_init(&ui_style_file_row_main_focused);
+    lv_style_set_border_color(&ui_style_file_row_main_focused, lv_color_hex(0x89B4FA));
+    lv_style_set_border_width(&ui_style_file_row_main_focused, 1);
+    lv_style_set_shadow_width(&ui_style_file_row_main_focused, 0);
     lv_style_init(&ui_style_file_row_main_hovered);
     lv_style_set_bg_color(&ui_style_file_row_main_hovered, lv_color_hex(0x313244));
     lv_style_set_bg_opa(&ui_style_file_row_main_hovered, 180);
@@ -638,6 +691,10 @@ static void ui_init_styles(void)
     lv_style_set_shadow_width(&ui_style_flat_btn_main_default, 0);
     lv_style_set_text_color(&ui_style_flat_btn_main_default, lv_color_hex(0xA6ADC8));
     lv_style_set_transition(&ui_style_flat_btn_main_default, &ui_trans_1);
+    lv_style_init(&ui_style_flat_btn_main_focused);
+    lv_style_set_border_color(&ui_style_flat_btn_main_focused, lv_color_hex(0x89B4FA));
+    lv_style_set_border_width(&ui_style_flat_btn_main_focused, 1);
+    lv_style_set_shadow_width(&ui_style_flat_btn_main_focused, 0);
     lv_style_init(&ui_style_flat_btn_main_hovered);
     lv_style_set_bg_color(&ui_style_flat_btn_main_hovered, lv_color_hex(0x2A2B3D));
     lv_style_set_bg_opa(&ui_style_flat_btn_main_hovered, 255);
@@ -668,6 +725,10 @@ static void ui_init_styles(void)
     lv_style_set_shadow_width(&ui_style_grid_item_main_default, 0);
     lv_style_set_text_color(&ui_style_grid_item_main_default, lv_color_hex(0xCDD6F4));
     lv_style_set_transition(&ui_style_grid_item_main_default, &ui_trans_6);
+    lv_style_init(&ui_style_grid_item_main_focused);
+    lv_style_set_border_color(&ui_style_grid_item_main_focused, lv_color_hex(0x89B4FA));
+    lv_style_set_border_width(&ui_style_grid_item_main_focused, 1);
+    lv_style_set_shadow_width(&ui_style_grid_item_main_focused, 0);
     lv_style_init(&ui_style_grid_item_main_hovered);
     lv_style_set_bg_color(&ui_style_grid_item_main_hovered, lv_color_hex(0x313244));
     lv_style_set_bg_opa(&ui_style_grid_item_main_hovered, 180);
@@ -689,6 +750,10 @@ static void ui_init_styles(void)
     lv_style_set_bg_opa(&ui_style_icon_btn_main_disabled, 0);
     lv_style_set_shadow_width(&ui_style_icon_btn_main_disabled, 0);
     lv_style_set_text_color(&ui_style_icon_btn_main_disabled, lv_color_hex(0x98A0C4));
+    lv_style_init(&ui_style_icon_btn_main_focused);
+    lv_style_set_border_color(&ui_style_icon_btn_main_focused, lv_color_hex(0x89B4FA));
+    lv_style_set_border_width(&ui_style_icon_btn_main_focused, 1);
+    lv_style_set_shadow_width(&ui_style_icon_btn_main_focused, 0);
     lv_style_init(&ui_style_icon_btn_main_hovered);
     lv_style_set_bg_color(&ui_style_icon_btn_main_hovered, lv_color_hex(0x2A2B3D));
     lv_style_set_bg_opa(&ui_style_icon_btn_main_hovered, 255);
@@ -740,6 +805,11 @@ static void ui_init_styles(void)
     lv_style_set_bg_color(&ui_style_loading_overlay_main_default, lv_color_hex(0x11111B));
     lv_style_set_bg_opa(&ui_style_loading_overlay_main_default, 120);
     lv_style_set_shadow_width(&ui_style_loading_overlay_main_default, 0);
+    lv_style_init(&ui_style_menu_row_main_checked);
+    lv_style_set_bg_color(&ui_style_menu_row_main_checked, lv_color_hex(0x45475A));
+    lv_style_set_bg_opa(&ui_style_menu_row_main_checked, 255);
+    lv_style_set_shadow_width(&ui_style_menu_row_main_checked, 0);
+    lv_style_set_text_color(&ui_style_menu_row_main_checked, lv_color_hex(0xCDD6F4));
     lv_style_init(&ui_style_menu_row_main_default);
     lv_style_set_bg_color(&ui_style_menu_row_main_default, lv_color_hex(0x1E1E2E));
     lv_style_set_bg_opa(&ui_style_menu_row_main_default, 0);
@@ -750,6 +820,11 @@ static void ui_init_styles(void)
     lv_style_set_radius(&ui_style_menu_row_main_default, 3);
     lv_style_set_shadow_width(&ui_style_menu_row_main_default, 0);
     lv_style_set_text_color(&ui_style_menu_row_main_default, lv_color_hex(0xCDD6F4));
+    lv_style_init(&ui_style_menu_row_main_focused);
+    lv_style_set_bg_color(&ui_style_menu_row_main_focused, lv_color_hex(0x45475A));
+    lv_style_set_bg_opa(&ui_style_menu_row_main_focused, 255);
+    lv_style_set_shadow_width(&ui_style_menu_row_main_focused, 0);
+    lv_style_set_text_color(&ui_style_menu_row_main_focused, lv_color_hex(0xCDD6F4));
     lv_style_init(&ui_style_menu_row_main_hovered);
     lv_style_set_bg_color(&ui_style_menu_row_main_hovered, lv_color_hex(0x2A2B3D));
     lv_style_set_bg_opa(&ui_style_menu_row_main_hovered, 255);
@@ -824,6 +899,10 @@ static void ui_init_styles(void)
     lv_style_set_text_color(&ui_style_pane_tab_main_default, lv_color_hex(0xA6ADC8));
     lv_style_set_text_font(&ui_style_pane_tab_main_default, ui_get_font_sans_xs());
     lv_style_set_transition(&ui_style_pane_tab_main_default, &ui_trans_1);
+    lv_style_init(&ui_style_pane_tab_main_focused);
+    lv_style_set_border_color(&ui_style_pane_tab_main_focused, lv_color_hex(0x89B4FA));
+    lv_style_set_border_width(&ui_style_pane_tab_main_focused, 1);
+    lv_style_set_shadow_width(&ui_style_pane_tab_main_focused, 0);
     lv_style_init(&ui_style_pane_tab_main_hovered);
     lv_style_set_bg_color(&ui_style_pane_tab_main_hovered, lv_color_hex(0x2A2B3D));
     lv_style_set_bg_opa(&ui_style_pane_tab_main_hovered, 255);
@@ -952,6 +1031,10 @@ static void ui_init_styles(void)
     lv_style_set_shadow_width(&ui_style_ribbon_item_main_default, 0);
     lv_style_set_text_color(&ui_style_ribbon_item_main_default, lv_color_hex(0xCDD6F4));
     lv_style_set_transition(&ui_style_ribbon_item_main_default, &ui_trans_7);
+    lv_style_init(&ui_style_ribbon_item_main_focused);
+    lv_style_set_border_color(&ui_style_ribbon_item_main_focused, lv_color_hex(0x89B4FA));
+    lv_style_set_border_width(&ui_style_ribbon_item_main_focused, 1);
+    lv_style_set_shadow_width(&ui_style_ribbon_item_main_focused, 0);
     lv_style_init(&ui_style_ribbon_item_main_hovered);
     lv_style_set_bg_color(&ui_style_ribbon_item_main_hovered, lv_color_hex(0x2A2B3D));
     lv_style_set_bg_opa(&ui_style_ribbon_item_main_hovered, 255);
@@ -1030,6 +1113,10 @@ static void ui_init_styles(void)
     lv_style_set_shadow_width(&ui_style_settings_link_btn_main_default, 0);
     lv_style_set_text_color(&ui_style_settings_link_btn_main_default, lv_color_hex(0x89B4FA));
     lv_style_set_text_font(&ui_style_settings_link_btn_main_default, ui_get_font_sans_11());
+    lv_style_init(&ui_style_settings_link_btn_main_focused);
+    lv_style_set_border_color(&ui_style_settings_link_btn_main_focused, lv_color_hex(0x89B4FA));
+    lv_style_set_border_width(&ui_style_settings_link_btn_main_focused, 1);
+    lv_style_set_shadow_width(&ui_style_settings_link_btn_main_focused, 0);
     lv_style_init(&ui_style_settings_link_btn_main_hovered);
     lv_style_set_bg_color(&ui_style_settings_link_btn_main_hovered, lv_color_hex(0x2A2B3D));
     lv_style_set_bg_opa(&ui_style_settings_link_btn_main_hovered, 255);
@@ -1068,6 +1155,10 @@ static void ui_init_styles(void)
     lv_style_set_text_color(&ui_style_settings_nav_button_main_default, lv_color_hex(0x98A0C4));
     lv_style_set_text_font(&ui_style_settings_nav_button_main_default, ui_get_font_sans_xs());
     lv_style_set_transition(&ui_style_settings_nav_button_main_default, &ui_trans_1);
+    lv_style_init(&ui_style_settings_nav_button_main_focused);
+    lv_style_set_border_color(&ui_style_settings_nav_button_main_focused, lv_color_hex(0x89B4FA));
+    lv_style_set_border_width(&ui_style_settings_nav_button_main_focused, 1);
+    lv_style_set_shadow_width(&ui_style_settings_nav_button_main_focused, 0);
     lv_style_init(&ui_style_settings_nav_button_main_hovered);
     lv_style_set_bg_color(&ui_style_settings_nav_button_main_hovered, lv_color_hex(0x2A2B3D));
     lv_style_set_bg_opa(&ui_style_settings_nav_button_main_hovered, 255);
@@ -1124,6 +1215,10 @@ static void ui_init_styles(void)
     lv_style_set_shadow_width(&ui_style_settings_segment_btn_main_default, 0);
     lv_style_set_text_color(&ui_style_settings_segment_btn_main_default, lv_color_hex(0x98A0C4));
     lv_style_set_text_font(&ui_style_settings_segment_btn_main_default, ui_get_font_sans_xs());
+    lv_style_init(&ui_style_settings_segment_btn_main_focused);
+    lv_style_set_border_color(&ui_style_settings_segment_btn_main_focused, lv_color_hex(0x89B4FA));
+    lv_style_set_border_width(&ui_style_settings_segment_btn_main_focused, 1);
+    lv_style_set_shadow_width(&ui_style_settings_segment_btn_main_focused, 0);
     lv_style_init(&ui_style_settings_segment_btn_main_hovered);
     lv_style_set_bg_color(&ui_style_settings_segment_btn_main_hovered, lv_color_hex(0x2A2B3D));
     lv_style_set_shadow_width(&ui_style_settings_segment_btn_main_hovered, 0);
@@ -1211,6 +1306,10 @@ static void ui_init_styles(void)
     lv_style_set_shadow_width(&ui_style_sidebar_item_main_default, 0);
     lv_style_set_text_color(&ui_style_sidebar_item_main_default, lv_color_hex(0xCDD6F4));
     lv_style_set_transition(&ui_style_sidebar_item_main_default, &ui_trans_8);
+    lv_style_init(&ui_style_sidebar_item_main_focused);
+    lv_style_set_border_color(&ui_style_sidebar_item_main_focused, lv_color_hex(0x89B4FA));
+    lv_style_set_border_width(&ui_style_sidebar_item_main_focused, 1);
+    lv_style_set_shadow_width(&ui_style_sidebar_item_main_focused, 0);
     lv_style_init(&ui_style_sidebar_item_main_hovered);
     lv_style_set_bg_color(&ui_style_sidebar_item_main_hovered, lv_color_hex(0x2A2B3D));
     lv_style_set_bg_opa(&ui_style_sidebar_item_main_hovered, 255);
@@ -1260,6 +1359,10 @@ static void ui_init_styles(void)
     lv_style_set_shadow_width(&ui_style_sidebar_tree_item_main_default, 0);
     lv_style_set_text_color(&ui_style_sidebar_tree_item_main_default, lv_color_hex(0xCDD6F4));
     lv_style_set_transition(&ui_style_sidebar_tree_item_main_default, &ui_trans_8);
+    lv_style_init(&ui_style_sidebar_tree_item_main_focused);
+    lv_style_set_border_color(&ui_style_sidebar_tree_item_main_focused, lv_color_hex(0x89B4FA));
+    lv_style_set_border_width(&ui_style_sidebar_tree_item_main_focused, 1);
+    lv_style_set_shadow_width(&ui_style_sidebar_tree_item_main_focused, 0);
     lv_style_init(&ui_style_sidebar_tree_item_main_hovered);
     lv_style_set_bg_color(&ui_style_sidebar_tree_item_main_hovered, lv_color_hex(0x2A2B3D));
     lv_style_set_bg_opa(&ui_style_sidebar_tree_item_main_hovered, 255);
@@ -1403,6 +1506,10 @@ static void ui_init_styles(void)
     lv_style_set_shadow_width(&ui_style_toolbar_btn_main_default, 0);
     lv_style_set_text_color(&ui_style_toolbar_btn_main_default, lv_color_hex(0xCDD6F4));
     lv_style_set_transition(&ui_style_toolbar_btn_main_default, &ui_trans_1);
+    lv_style_init(&ui_style_toolbar_btn_main_focused);
+    lv_style_set_border_color(&ui_style_toolbar_btn_main_focused, lv_color_hex(0x89B4FA));
+    lv_style_set_border_width(&ui_style_toolbar_btn_main_focused, 1);
+    lv_style_set_shadow_width(&ui_style_toolbar_btn_main_focused, 0);
     lv_style_init(&ui_style_toolbar_btn_main_hovered);
     lv_style_set_bg_color(&ui_style_toolbar_btn_main_hovered, lv_color_hex(0x2A2B3D));
     lv_style_set_bg_opa(&ui_style_toolbar_btn_main_hovered, 255);
@@ -1492,6 +1599,7 @@ void ui_set_theme(ui_theme_id_t theme)
     const ui_theme_palette_t *p = &ui_theme_palettes[(int)theme];
     lv_style_set_bg_color(&ui_style_accent_btn_main_default, lv_color_hex(p->accent));
     lv_style_set_text_color(&ui_style_accent_btn_main_default, lv_color_hex(p->accent_fg));
+    lv_style_set_border_color(&ui_style_accent_btn_main_focused, lv_color_hex(p->text_primary));
     lv_style_set_bg_color(&ui_style_accent_btn_main_hovered, lv_color_hex(p->accent));
     lv_style_set_bg_color(&ui_style_accent_btn_main_pressed, lv_color_hex(p->accent));
     lv_style_set_bg_color(&ui_style_address_bar_main_default, lv_color_hex(p->bg_surface));
@@ -1502,6 +1610,7 @@ void ui_set_theme(ui_theme_id_t theme)
     lv_style_set_text_color(&ui_style_app_bar_tab_main_checked, lv_color_hex(p->text_primary));
     lv_style_set_bg_color(&ui_style_app_bar_tab_main_default, lv_color_hex(p->bg_surface));
     lv_style_set_text_color(&ui_style_app_bar_tab_main_default, lv_color_hex(p->text_secondary));
+    lv_style_set_border_color(&ui_style_app_bar_tab_main_focused, lv_color_hex(p->accent));
     lv_style_set_bg_color(&ui_style_app_bar_tab_main_hovered, lv_color_hex(p->bg_hover));
     lv_style_set_text_color(&ui_style_app_bar_tab_main_hovered, lv_color_hex(p->text_primary));
     lv_style_set_bg_color(&ui_style_app_bar_tab_main_pressed, lv_color_hex(p->bg_selected));
@@ -1514,6 +1623,7 @@ void ui_set_theme(ui_theme_id_t theme)
     lv_style_set_text_color(&ui_style_breadcrumb_pill_main_checked, lv_color_hex(p->text_primary));
     lv_style_set_bg_color(&ui_style_breadcrumb_pill_main_default, lv_color_hex(p->bg_surface));
     lv_style_set_text_color(&ui_style_breadcrumb_pill_main_default, lv_color_hex(p->text_secondary));
+    lv_style_set_border_color(&ui_style_breadcrumb_pill_main_focused, lv_color_hex(p->accent));
     lv_style_set_bg_color(&ui_style_breadcrumb_pill_main_hovered, lv_color_hex(p->bg_hover));
     lv_style_set_text_color(&ui_style_breadcrumb_pill_main_hovered, lv_color_hex(p->text_primary));
     lv_style_set_bg_color(&ui_style_card_main_default, lv_color_hex(p->bg_surface));
@@ -1524,6 +1634,7 @@ void ui_set_theme(ui_theme_id_t theme)
     lv_style_set_text_color(&ui_style_chrome_btn_main_default, lv_color_hex(p->text_primary));
     lv_style_set_bg_color(&ui_style_chrome_btn_main_disabled, lv_color_hex(p->bg_surface));
     lv_style_set_text_color(&ui_style_chrome_btn_main_disabled, lv_color_hex(p->text_muted));
+    lv_style_set_border_color(&ui_style_chrome_btn_main_focused, lv_color_hex(p->accent));
     lv_style_set_bg_color(&ui_style_chrome_btn_main_hovered, lv_color_hex(p->bg_hover));
     lv_style_set_border_color(&ui_style_chrome_btn_main_hovered, lv_color_hex(p->border_strong));
     lv_style_set_bg_color(&ui_style_chrome_btn_main_pressed, lv_color_hex(p->bg_selected));
@@ -1533,6 +1644,7 @@ void ui_set_theme(ui_theme_id_t theme)
     lv_style_set_text_color(&ui_style_column_entry_main_checked, lv_color_hex(p->text_primary));
     lv_style_set_bg_color(&ui_style_column_entry_main_default, lv_color_hex(p->bg_base));
     lv_style_set_text_color(&ui_style_column_entry_main_default, lv_color_hex(p->text_primary));
+    lv_style_set_border_color(&ui_style_column_entry_main_focused, lv_color_hex(p->accent));
     lv_style_set_bg_color(&ui_style_column_entry_main_hovered, lv_color_hex(p->bg_hover));
     lv_style_set_bg_color(&ui_style_column_entry_main_pressed, lv_color_hex(p->bg_selected));
     lv_style_set_bg_color(&ui_style_column_panel_main_default, lv_color_hex(p->bg_base));
@@ -1550,6 +1662,7 @@ void ui_set_theme(ui_theme_id_t theme)
     lv_style_set_text_color(&ui_style_danger_btn_main_default, lv_color_hex(p->danger));
     lv_style_set_bg_color(&ui_style_danger_btn_main_disabled, lv_color_hex(p->bg_surface));
     lv_style_set_text_color(&ui_style_danger_btn_main_disabled, lv_color_hex(p->text_muted));
+    lv_style_set_border_color(&ui_style_danger_btn_main_focused, lv_color_hex(p->accent));
     lv_style_set_bg_color(&ui_style_danger_btn_main_hovered, lv_color_hex(p->bg_hover));
     lv_style_set_border_color(&ui_style_danger_btn_main_hovered, lv_color_hex(p->danger));
     lv_style_set_bg_color(&ui_style_danger_btn_main_pressed, lv_color_hex(p->bg_selected));
@@ -1563,6 +1676,7 @@ void ui_set_theme(ui_theme_id_t theme)
     lv_style_set_bg_color(&ui_style_emoji_badge_main_default, lv_color_hex(p->bg_base));
     lv_style_set_text_color(&ui_style_emoji_badge_main_default, lv_color_hex(p->text_primary));
     lv_style_set_bg_color(&ui_style_emoji_button_main_default, lv_color_hex(p->bg_base));
+    lv_style_set_border_color(&ui_style_emoji_button_main_focused, lv_color_hex(p->accent));
     lv_style_set_bg_color(&ui_style_emoji_button_main_hovered, lv_color_hex(p->bg_hover));
     lv_style_set_bg_color(&ui_style_emoji_button_main_pressed, lv_color_hex(p->bg_selected));
     lv_style_set_bg_color(&ui_style_file_row_main_checked, lv_color_hex(p->bg_selected));
@@ -1570,6 +1684,7 @@ void ui_set_theme(ui_theme_id_t theme)
     lv_style_set_text_color(&ui_style_file_row_main_checked, lv_color_hex(p->text_primary));
     lv_style_set_bg_color(&ui_style_file_row_main_default, lv_color_hex(p->bg_base));
     lv_style_set_text_color(&ui_style_file_row_main_default, lv_color_hex(p->text_primary));
+    lv_style_set_border_color(&ui_style_file_row_main_focused, lv_color_hex(p->accent));
     lv_style_set_bg_color(&ui_style_file_row_main_hovered, lv_color_hex(p->bg_elevated));
     lv_style_set_bg_color(&ui_style_file_row_main_pressed, lv_color_hex(p->bg_selected));
     lv_style_set_bg_color(&ui_style_file_row_selected_main_default, lv_color_hex(p->bg_selected));
@@ -1578,6 +1693,7 @@ void ui_set_theme(ui_theme_id_t theme)
     lv_style_set_text_color(&ui_style_filter_icon_main_default, lv_color_hex(p->text_primary));
     lv_style_set_bg_color(&ui_style_flat_btn_main_default, lv_color_hex(p->bg_base));
     lv_style_set_text_color(&ui_style_flat_btn_main_default, lv_color_hex(p->text_secondary));
+    lv_style_set_border_color(&ui_style_flat_btn_main_focused, lv_color_hex(p->accent));
     lv_style_set_bg_color(&ui_style_flat_btn_main_hovered, lv_color_hex(p->bg_hover));
     lv_style_set_text_color(&ui_style_flat_btn_main_hovered, lv_color_hex(p->text_primary));
     lv_style_set_bg_color(&ui_style_flat_btn_main_pressed, lv_color_hex(p->bg_selected));
@@ -1586,11 +1702,13 @@ void ui_set_theme(ui_theme_id_t theme)
     lv_style_set_border_color(&ui_style_grid_item_main_checked, lv_color_hex(p->accent));
     lv_style_set_bg_color(&ui_style_grid_item_main_default, lv_color_hex(p->bg_base));
     lv_style_set_text_color(&ui_style_grid_item_main_default, lv_color_hex(p->text_primary));
+    lv_style_set_border_color(&ui_style_grid_item_main_focused, lv_color_hex(p->accent));
     lv_style_set_bg_color(&ui_style_grid_item_main_hovered, lv_color_hex(p->bg_elevated));
     lv_style_set_bg_color(&ui_style_grid_item_main_pressed, lv_color_hex(p->bg_selected));
     lv_style_set_bg_color(&ui_style_icon_btn_main_default, lv_color_hex(p->bg_base));
     lv_style_set_text_color(&ui_style_icon_btn_main_default, lv_color_hex(p->text_primary));
     lv_style_set_text_color(&ui_style_icon_btn_main_disabled, lv_color_hex(p->text_muted));
+    lv_style_set_border_color(&ui_style_icon_btn_main_focused, lv_color_hex(p->accent));
     lv_style_set_bg_color(&ui_style_icon_btn_main_hovered, lv_color_hex(p->bg_hover));
     lv_style_set_text_color(&ui_style_icon_btn_main_hovered, lv_color_hex(p->text_primary));
     lv_style_set_bg_color(&ui_style_icon_btn_main_pressed, lv_color_hex(p->bg_selected));
@@ -1604,8 +1722,12 @@ void ui_set_theme(ui_theme_id_t theme)
     lv_style_set_border_color(&ui_style_list_header_main_default, lv_color_hex(p->border_subtle));
     lv_style_set_text_color(&ui_style_list_header_label_main_default, lv_color_hex(p->text_secondary));
     lv_style_set_bg_color(&ui_style_loading_overlay_main_default, lv_color_hex(p->bg_base));
+    lv_style_set_bg_color(&ui_style_menu_row_main_checked, lv_color_hex(p->bg_selected));
+    lv_style_set_text_color(&ui_style_menu_row_main_checked, lv_color_hex(p->text_primary));
     lv_style_set_bg_color(&ui_style_menu_row_main_default, lv_color_hex(p->bg_surface));
     lv_style_set_text_color(&ui_style_menu_row_main_default, lv_color_hex(p->text_primary));
+    lv_style_set_bg_color(&ui_style_menu_row_main_focused, lv_color_hex(p->bg_selected));
+    lv_style_set_text_color(&ui_style_menu_row_main_focused, lv_color_hex(p->text_primary));
     lv_style_set_bg_color(&ui_style_menu_row_main_hovered, lv_color_hex(p->bg_hover));
     lv_style_set_bg_color(&ui_style_menu_row_main_pressed, lv_color_hex(p->bg_selected));
     lv_style_set_bg_color(&ui_style_modal_card_main_default, lv_color_hex(p->bg_surface));
@@ -1623,6 +1745,7 @@ void ui_set_theme(ui_theme_id_t theme)
     lv_style_set_text_color(&ui_style_pane_tab_main_checked, lv_color_hex(p->text_primary));
     lv_style_set_bg_color(&ui_style_pane_tab_main_default, lv_color_hex(p->bg_surface));
     lv_style_set_text_color(&ui_style_pane_tab_main_default, lv_color_hex(p->text_secondary));
+    lv_style_set_border_color(&ui_style_pane_tab_main_focused, lv_color_hex(p->accent));
     lv_style_set_bg_color(&ui_style_pane_tab_main_hovered, lv_color_hex(p->bg_hover));
     lv_style_set_text_color(&ui_style_pane_tab_main_hovered, lv_color_hex(p->text_primary));
     lv_style_set_bg_color(&ui_style_pane_tab_main_pressed, lv_color_hex(p->bg_selected));
@@ -1652,6 +1775,7 @@ void ui_set_theme(ui_theme_id_t theme)
     lv_style_set_text_color(&ui_style_ribbon_group_label_main_default, lv_color_hex(p->text_muted));
     lv_style_set_bg_color(&ui_style_ribbon_item_main_default, lv_color_hex(p->bg_surface));
     lv_style_set_text_color(&ui_style_ribbon_item_main_default, lv_color_hex(p->text_primary));
+    lv_style_set_border_color(&ui_style_ribbon_item_main_focused, lv_color_hex(p->accent));
     lv_style_set_bg_color(&ui_style_ribbon_item_main_hovered, lv_color_hex(p->bg_hover));
     lv_style_set_border_color(&ui_style_ribbon_item_main_hovered, lv_color_hex(p->border_subtle));
     lv_style_set_bg_color(&ui_style_ribbon_item_main_pressed, lv_color_hex(p->bg_selected));
@@ -1673,6 +1797,7 @@ void ui_set_theme(ui_theme_id_t theme)
     lv_style_set_bg_color(&ui_style_settings_divider_main_default, lv_color_hex(p->border_subtle));
     lv_style_set_bg_color(&ui_style_settings_link_btn_main_default, lv_color_hex(p->bg_base));
     lv_style_set_text_color(&ui_style_settings_link_btn_main_default, lv_color_hex(p->accent));
+    lv_style_set_border_color(&ui_style_settings_link_btn_main_focused, lv_color_hex(p->accent));
     lv_style_set_bg_color(&ui_style_settings_link_btn_main_hovered, lv_color_hex(p->bg_hover));
     lv_style_set_bg_color(&ui_style_settings_mono_main_default, lv_color_hex(p->bg_surface));
     lv_style_set_border_color(&ui_style_settings_mono_main_default, lv_color_hex(p->border_subtle));
@@ -1682,6 +1807,7 @@ void ui_set_theme(ui_theme_id_t theme)
     lv_style_set_text_color(&ui_style_settings_nav_button_main_checked, lv_color_hex(p->text_primary));
     lv_style_set_bg_color(&ui_style_settings_nav_button_main_default, lv_color_hex(p->bg_base));
     lv_style_set_text_color(&ui_style_settings_nav_button_main_default, lv_color_hex(p->text_muted));
+    lv_style_set_border_color(&ui_style_settings_nav_button_main_focused, lv_color_hex(p->accent));
     lv_style_set_bg_color(&ui_style_settings_nav_button_main_hovered, lv_color_hex(p->bg_hover));
     lv_style_set_text_color(&ui_style_settings_nav_button_main_hovered, lv_color_hex(p->text_primary));
     lv_style_set_bg_color(&ui_style_settings_nav_button_main_pressed, lv_color_hex(p->bg_selected));
@@ -1697,6 +1823,7 @@ void ui_set_theme(ui_theme_id_t theme)
     lv_style_set_bg_color(&ui_style_settings_segment_btn_main_default, lv_color_hex(p->bg_surface));
     lv_style_set_border_color(&ui_style_settings_segment_btn_main_default, lv_color_hex(p->border_subtle));
     lv_style_set_text_color(&ui_style_settings_segment_btn_main_default, lv_color_hex(p->text_muted));
+    lv_style_set_border_color(&ui_style_settings_segment_btn_main_focused, lv_color_hex(p->accent));
     lv_style_set_bg_color(&ui_style_settings_segment_btn_main_hovered, lv_color_hex(p->bg_hover));
     lv_style_set_text_color(&ui_style_settings_segment_btn_main_hovered, lv_color_hex(p->text_primary));
     lv_style_set_bg_color(&ui_style_settings_shortcut_card_main_default, lv_color_hex(p->bg_surface));
@@ -1716,6 +1843,7 @@ void ui_set_theme(ui_theme_id_t theme)
     lv_style_set_bg_color(&ui_style_sidebar_item_main_checked, lv_color_hex(p->bg_selected));
     lv_style_set_bg_color(&ui_style_sidebar_item_main_default, lv_color_hex(p->bg_surface));
     lv_style_set_text_color(&ui_style_sidebar_item_main_default, lv_color_hex(p->text_primary));
+    lv_style_set_border_color(&ui_style_sidebar_item_main_focused, lv_color_hex(p->accent));
     lv_style_set_bg_color(&ui_style_sidebar_item_main_hovered, lv_color_hex(p->bg_hover));
     lv_style_set_bg_color(&ui_style_sidebar_item_main_pressed, lv_color_hex(p->bg_selected));
     lv_style_set_bg_color(&ui_style_sidebar_section_main_default, lv_color_hex(p->bg_surface));
@@ -1728,6 +1856,7 @@ void ui_set_theme(ui_theme_id_t theme)
     lv_style_set_bg_color(&ui_style_sidebar_tree_item_main_checked, lv_color_hex(p->bg_selected));
     lv_style_set_bg_color(&ui_style_sidebar_tree_item_main_default, lv_color_hex(p->bg_surface));
     lv_style_set_text_color(&ui_style_sidebar_tree_item_main_default, lv_color_hex(p->text_primary));
+    lv_style_set_border_color(&ui_style_sidebar_tree_item_main_focused, lv_color_hex(p->accent));
     lv_style_set_bg_color(&ui_style_sidebar_tree_item_main_hovered, lv_color_hex(p->bg_hover));
     lv_style_set_bg_color(&ui_style_sidebar_tree_item_main_pressed, lv_color_hex(p->bg_selected));
     lv_style_set_bg_color(&ui_style_split_host_main_default, lv_color_hex(p->border_subtle));
@@ -1758,6 +1887,7 @@ void ui_set_theme(ui_theme_id_t theme)
     lv_style_set_border_color(&ui_style_toggle_switch_main_default, lv_color_hex(p->text_muted));
     lv_style_set_bg_color(&ui_style_toolbar_btn_main_default, lv_color_hex(p->bg_base));
     lv_style_set_text_color(&ui_style_toolbar_btn_main_default, lv_color_hex(p->text_primary));
+    lv_style_set_border_color(&ui_style_toolbar_btn_main_focused, lv_color_hex(p->accent));
     lv_style_set_bg_color(&ui_style_toolbar_btn_main_hovered, lv_color_hex(p->bg_hover));
     lv_style_set_text_color(&ui_style_toolbar_btn_main_hovered, lv_color_hex(p->text_primary));
     lv_style_set_bg_color(&ui_style_toolbar_btn_main_pressed, lv_color_hex(p->bg_selected));
@@ -2643,6 +2773,7 @@ lv_obj_t *ui_open_overlay_command_palette_ex(ui_overlay_command_palette_t *handl
     if (handles) handles->node_2 = ui_node_2;
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_node_2, 26, 26);
@@ -2753,6 +2884,7 @@ lv_obj_t *ui_open_overlay_create_archive_ex(ui_overlay_create_archive_t *handles
     if (handles) handles->node_2 = ui_node_2;
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_node_2, 26, 26);
@@ -2893,6 +3025,7 @@ lv_obj_t *ui_open_overlay_create_archive_ex(ui_overlay_create_archive_t *handles
     if (handles) handles->ca_cancel = ui_ca_cancel;
     lv_obj_add_style(ui_ca_cancel, &ui_style_chrome_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_ca_cancel, &ui_style_chrome_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_ca_cancel, &ui_style_chrome_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_ca_cancel, &ui_style_chrome_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_ca_cancel, &ui_style_chrome_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_layout(ui_ca_cancel, LV_LAYOUT_FLEX);
@@ -2906,6 +3039,7 @@ lv_obj_t *ui_open_overlay_create_archive_ex(ui_overlay_create_archive_t *handles
     lv_obj_t *ui_ca_ok = lv_button_create(ui_node_11);
     if (handles) handles->ca_ok = ui_ca_ok;
     lv_obj_add_style(ui_ca_ok, &ui_style_accent_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_ca_ok, &ui_style_accent_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_ca_ok, &ui_style_accent_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_ca_ok, &ui_style_accent_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_layout(ui_ca_ok, LV_LAYOUT_FLEX);
@@ -3009,6 +3143,7 @@ lv_obj_t *ui_open_overlay_extract_archive_ex(ui_overlay_extract_archive_t *handl
     if (handles) handles->node_2 = ui_node_2;
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_node_2, 26, 26);
@@ -3088,6 +3223,7 @@ lv_obj_t *ui_open_overlay_extract_archive_ex(ui_overlay_extract_archive_t *handl
     if (handles) handles->ea_cancel = ui_ea_cancel;
     lv_obj_add_style(ui_ea_cancel, &ui_style_chrome_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_ea_cancel, &ui_style_chrome_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_ea_cancel, &ui_style_chrome_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_ea_cancel, &ui_style_chrome_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_ea_cancel, &ui_style_chrome_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_layout(ui_ea_cancel, LV_LAYOUT_FLEX);
@@ -3101,6 +3237,7 @@ lv_obj_t *ui_open_overlay_extract_archive_ex(ui_overlay_extract_archive_t *handl
     lv_obj_t *ui_ea_ok = lv_button_create(ui_node_7);
     if (handles) handles->ea_ok = ui_ea_ok;
     lv_obj_add_style(ui_ea_ok, &ui_style_accent_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_ea_ok, &ui_style_accent_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_ea_ok, &ui_style_accent_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_ea_ok, &ui_style_accent_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_layout(ui_ea_ok, LV_LAYOUT_FLEX);
@@ -3197,6 +3334,7 @@ lv_obj_t *ui_open_overlay_batch_rename_ex(ui_overlay_batch_rename_t *handles)
     if (handles) handles->node_2 = ui_node_2;
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_node_2, 26, 26);
@@ -3324,6 +3462,7 @@ lv_obj_t *ui_open_overlay_batch_rename_ex(ui_overlay_batch_rename_t *handles)
     if (handles) handles->br_cancel = ui_br_cancel;
     lv_obj_add_style(ui_br_cancel, &ui_style_chrome_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_br_cancel, &ui_style_chrome_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_br_cancel, &ui_style_chrome_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_br_cancel, &ui_style_chrome_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_br_cancel, &ui_style_chrome_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_layout(ui_br_cancel, LV_LAYOUT_FLEX);
@@ -3337,6 +3476,7 @@ lv_obj_t *ui_open_overlay_batch_rename_ex(ui_overlay_batch_rename_t *handles)
     lv_obj_t *ui_br_ok = lv_button_create(ui_node_9);
     if (handles) handles->br_ok = ui_br_ok;
     lv_obj_add_style(ui_br_ok, &ui_style_accent_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_br_ok, &ui_style_accent_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_br_ok, &ui_style_accent_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_br_ok, &ui_style_accent_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_layout(ui_br_ok, LV_LAYOUT_FLEX);
@@ -3440,6 +3580,7 @@ lv_obj_t *ui_open_overlay_column_chooser_ex(ui_overlay_column_chooser_t *handles
     if (handles) handles->node_2 = ui_node_2;
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_node_2, 26, 26);
@@ -3513,6 +3654,7 @@ lv_obj_t *ui_open_overlay_column_chooser_ex(ui_overlay_column_chooser_t *handles
     if (handles) handles->cc_up = ui_cc_up;
     lv_obj_add_style(ui_cc_up, &ui_style_chrome_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_cc_up, &ui_style_chrome_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_cc_up, &ui_style_chrome_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_cc_up, &ui_style_chrome_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_cc_up, &ui_style_chrome_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_layout(ui_cc_up, LV_LAYOUT_FLEX);
@@ -3527,6 +3669,7 @@ lv_obj_t *ui_open_overlay_column_chooser_ex(ui_overlay_column_chooser_t *handles
     if (handles) handles->cc_down = ui_cc_down;
     lv_obj_add_style(ui_cc_down, &ui_style_chrome_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_cc_down, &ui_style_chrome_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_cc_down, &ui_style_chrome_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_cc_down, &ui_style_chrome_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_cc_down, &ui_style_chrome_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_layout(ui_cc_down, LV_LAYOUT_FLEX);
@@ -3550,6 +3693,7 @@ lv_obj_t *ui_open_overlay_column_chooser_ex(ui_overlay_column_chooser_t *handles
     if (handles) handles->cc_reset = ui_cc_reset;
     lv_obj_add_style(ui_cc_reset, &ui_style_chrome_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_cc_reset, &ui_style_chrome_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_cc_reset, &ui_style_chrome_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_cc_reset, &ui_style_chrome_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_cc_reset, &ui_style_chrome_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_layout(ui_cc_reset, LV_LAYOUT_FLEX);
@@ -3632,6 +3776,7 @@ lv_obj_t *ui_open_overlay_column_chooser_ex(ui_overlay_column_chooser_t *handles
     if (handles) handles->cc_cancel = ui_cc_cancel;
     lv_obj_add_style(ui_cc_cancel, &ui_style_chrome_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_cc_cancel, &ui_style_chrome_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_cc_cancel, &ui_style_chrome_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_cc_cancel, &ui_style_chrome_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_cc_cancel, &ui_style_chrome_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_layout(ui_cc_cancel, LV_LAYOUT_FLEX);
@@ -3645,6 +3790,7 @@ lv_obj_t *ui_open_overlay_column_chooser_ex(ui_overlay_column_chooser_t *handles
     lv_obj_t *ui_cc_ok = lv_button_create(ui_node_12);
     if (handles) handles->cc_ok = ui_cc_ok;
     lv_obj_add_style(ui_cc_ok, &ui_style_accent_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_cc_ok, &ui_style_accent_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_cc_ok, &ui_style_accent_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_cc_ok, &ui_style_accent_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_layout(ui_cc_ok, LV_LAYOUT_FLEX);
@@ -3758,6 +3904,7 @@ lv_obj_t *ui_open_overlay_connect_server_ex(ui_overlay_connect_server_t *handles
     if (handles) handles->node_2 = ui_node_2;
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_node_2, 26, 26);
@@ -3916,6 +4063,7 @@ lv_obj_t *ui_open_overlay_connect_server_ex(ui_overlay_connect_server_t *handles
     if (handles) handles->cs_cancel = ui_cs_cancel;
     lv_obj_add_style(ui_cs_cancel, &ui_style_chrome_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_cs_cancel, &ui_style_chrome_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_cs_cancel, &ui_style_chrome_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_cs_cancel, &ui_style_chrome_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_cs_cancel, &ui_style_chrome_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_layout(ui_cs_cancel, LV_LAYOUT_FLEX);
@@ -3929,6 +4077,7 @@ lv_obj_t *ui_open_overlay_connect_server_ex(ui_overlay_connect_server_t *handles
     lv_obj_t *ui_cs_ok = lv_button_create(ui_node_13);
     if (handles) handles->cs_ok = ui_cs_ok;
     lv_obj_add_style(ui_cs_ok, &ui_style_accent_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_cs_ok, &ui_style_accent_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_cs_ok, &ui_style_accent_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_cs_ok, &ui_style_accent_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_layout(ui_cs_ok, LV_LAYOUT_FLEX);
@@ -4035,6 +4184,7 @@ lv_obj_t *ui_open_overlay_confirm_delete_ex(ui_overlay_confirm_delete_t *handles
     if (handles) handles->node_2 = ui_node_2;
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_node_2, 26, 26);
@@ -4068,6 +4218,7 @@ lv_obj_t *ui_open_overlay_confirm_delete_ex(ui_overlay_confirm_delete_t *handles
     if (handles) handles->cd_cancel = ui_cd_cancel;
     lv_obj_add_style(ui_cd_cancel, &ui_style_chrome_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_cd_cancel, &ui_style_chrome_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_cd_cancel, &ui_style_chrome_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_cd_cancel, &ui_style_chrome_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_cd_cancel, &ui_style_chrome_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_layout(ui_cd_cancel, LV_LAYOUT_FLEX);
@@ -4082,6 +4233,7 @@ lv_obj_t *ui_open_overlay_confirm_delete_ex(ui_overlay_confirm_delete_t *handles
     if (handles) handles->cd_ok = ui_cd_ok;
     lv_obj_add_style(ui_cd_ok, &ui_style_danger_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_cd_ok, &ui_style_danger_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_cd_ok, &ui_style_danger_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_cd_ok, &ui_style_danger_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_cd_ok, &ui_style_danger_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_layout(ui_cd_ok, LV_LAYOUT_FLEX);
@@ -4173,6 +4325,7 @@ lv_obj_t *ui_open_overlay_emoji_picker_ex(ui_overlay_emoji_picker_t *handles)
     if (handles) handles->node_2 = ui_node_2;
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_node_2, 26, 26);
@@ -4247,6 +4400,7 @@ lv_obj_t *ui_open_overlay_emoji_picker_ex(ui_overlay_emoji_picker_t *handles)
     if (handles) handles->ep_cancel = ui_ep_cancel;
     lv_obj_add_style(ui_ep_cancel, &ui_style_chrome_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_ep_cancel, &ui_style_chrome_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_ep_cancel, &ui_style_chrome_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_ep_cancel, &ui_style_chrome_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_ep_cancel, &ui_style_chrome_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_layout(ui_ep_cancel, LV_LAYOUT_FLEX);
@@ -4260,6 +4414,7 @@ lv_obj_t *ui_open_overlay_emoji_picker_ex(ui_overlay_emoji_picker_t *handles)
     lv_obj_t *ui_ep_insert = lv_button_create(ui_node_3);
     if (handles) handles->ep_insert = ui_ep_insert;
     lv_obj_add_style(ui_ep_insert, &ui_style_accent_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_ep_insert, &ui_style_accent_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_ep_insert, &ui_style_accent_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_ep_insert, &ui_style_accent_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_layout(ui_ep_insert, LV_LAYOUT_FLEX);
@@ -4356,6 +4511,7 @@ lv_obj_t *ui_open_overlay_properties_ex(ui_overlay_properties_t *handles)
     if (handles) handles->node_2 = ui_node_2;
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_node_2, 26, 26);
@@ -4414,6 +4570,7 @@ lv_obj_t *ui_open_overlay_properties_ex(ui_overlay_properties_t *handles)
     if (handles) handles->pr_emoji_apply = ui_pr_emoji_apply;
     lv_obj_add_style(ui_pr_emoji_apply, &ui_style_chrome_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_pr_emoji_apply, &ui_style_chrome_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_pr_emoji_apply, &ui_style_chrome_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_pr_emoji_apply, &ui_style_chrome_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_pr_emoji_apply, &ui_style_chrome_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_layout(ui_pr_emoji_apply, LV_LAYOUT_FLEX);
@@ -4428,6 +4585,7 @@ lv_obj_t *ui_open_overlay_properties_ex(ui_overlay_properties_t *handles)
     if (handles) handles->pr_emoji_clear = ui_pr_emoji_clear;
     lv_obj_add_style(ui_pr_emoji_clear, &ui_style_chrome_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_pr_emoji_clear, &ui_style_chrome_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_pr_emoji_clear, &ui_style_chrome_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_pr_emoji_clear, &ui_style_chrome_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_pr_emoji_clear, &ui_style_chrome_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_layout(ui_pr_emoji_clear, LV_LAYOUT_FLEX);
@@ -4453,6 +4611,7 @@ lv_obj_t *ui_open_overlay_properties_ex(ui_overlay_properties_t *handles)
     lv_obj_t *ui_pr_sug_0 = lv_button_create(ui_pr_suggested);
     if (handles) handles->pr_sug_0 = ui_pr_sug_0;
     lv_obj_add_style(ui_pr_sug_0, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_pr_sug_0, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_pr_sug_0, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_pr_sug_0, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_pr_sug_0, 32, 32);
@@ -4467,6 +4626,7 @@ lv_obj_t *ui_open_overlay_properties_ex(ui_overlay_properties_t *handles)
     lv_obj_t *ui_pr_sug_1 = lv_button_create(ui_pr_suggested);
     if (handles) handles->pr_sug_1 = ui_pr_sug_1;
     lv_obj_add_style(ui_pr_sug_1, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_pr_sug_1, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_pr_sug_1, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_pr_sug_1, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_pr_sug_1, 32, 32);
@@ -4481,6 +4641,7 @@ lv_obj_t *ui_open_overlay_properties_ex(ui_overlay_properties_t *handles)
     lv_obj_t *ui_pr_sug_2 = lv_button_create(ui_pr_suggested);
     if (handles) handles->pr_sug_2 = ui_pr_sug_2;
     lv_obj_add_style(ui_pr_sug_2, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_pr_sug_2, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_pr_sug_2, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_pr_sug_2, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_pr_sug_2, 32, 32);
@@ -4495,6 +4656,7 @@ lv_obj_t *ui_open_overlay_properties_ex(ui_overlay_properties_t *handles)
     lv_obj_t *ui_pr_sug_3 = lv_button_create(ui_pr_suggested);
     if (handles) handles->pr_sug_3 = ui_pr_sug_3;
     lv_obj_add_style(ui_pr_sug_3, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_pr_sug_3, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_pr_sug_3, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_pr_sug_3, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_pr_sug_3, 32, 32);
@@ -4509,6 +4671,7 @@ lv_obj_t *ui_open_overlay_properties_ex(ui_overlay_properties_t *handles)
     lv_obj_t *ui_pr_sug_4 = lv_button_create(ui_pr_suggested);
     if (handles) handles->pr_sug_4 = ui_pr_sug_4;
     lv_obj_add_style(ui_pr_sug_4, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_pr_sug_4, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_pr_sug_4, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_pr_sug_4, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_pr_sug_4, 32, 32);
@@ -4523,6 +4686,7 @@ lv_obj_t *ui_open_overlay_properties_ex(ui_overlay_properties_t *handles)
     lv_obj_t *ui_pr_sug_5 = lv_button_create(ui_pr_suggested);
     if (handles) handles->pr_sug_5 = ui_pr_sug_5;
     lv_obj_add_style(ui_pr_sug_5, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_pr_sug_5, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_pr_sug_5, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_pr_sug_5, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_pr_sug_5, 32, 32);
@@ -4537,6 +4701,7 @@ lv_obj_t *ui_open_overlay_properties_ex(ui_overlay_properties_t *handles)
     lv_obj_t *ui_pr_sug_6 = lv_button_create(ui_pr_suggested);
     if (handles) handles->pr_sug_6 = ui_pr_sug_6;
     lv_obj_add_style(ui_pr_sug_6, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_pr_sug_6, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_pr_sug_6, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_pr_sug_6, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_pr_sug_6, 32, 32);
@@ -4551,6 +4716,7 @@ lv_obj_t *ui_open_overlay_properties_ex(ui_overlay_properties_t *handles)
     lv_obj_t *ui_pr_sug_7 = lv_button_create(ui_pr_suggested);
     if (handles) handles->pr_sug_7 = ui_pr_sug_7;
     lv_obj_add_style(ui_pr_sug_7, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_pr_sug_7, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_pr_sug_7, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_pr_sug_7, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_pr_sug_7, 32, 32);
@@ -4565,6 +4731,7 @@ lv_obj_t *ui_open_overlay_properties_ex(ui_overlay_properties_t *handles)
     lv_obj_t *ui_pr_sug_8 = lv_button_create(ui_pr_suggested);
     if (handles) handles->pr_sug_8 = ui_pr_sug_8;
     lv_obj_add_style(ui_pr_sug_8, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_pr_sug_8, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_pr_sug_8, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_pr_sug_8, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_pr_sug_8, 32, 32);
@@ -4579,6 +4746,7 @@ lv_obj_t *ui_open_overlay_properties_ex(ui_overlay_properties_t *handles)
     lv_obj_t *ui_pr_sug_9 = lv_button_create(ui_pr_suggested);
     if (handles) handles->pr_sug_9 = ui_pr_sug_9;
     lv_obj_add_style(ui_pr_sug_9, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_pr_sug_9, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_pr_sug_9, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_pr_sug_9, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_pr_sug_9, 32, 32);
@@ -4593,6 +4761,7 @@ lv_obj_t *ui_open_overlay_properties_ex(ui_overlay_properties_t *handles)
     lv_obj_t *ui_pr_sug_10 = lv_button_create(ui_pr_suggested);
     if (handles) handles->pr_sug_10 = ui_pr_sug_10;
     lv_obj_add_style(ui_pr_sug_10, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_pr_sug_10, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_pr_sug_10, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_pr_sug_10, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_pr_sug_10, 32, 32);
@@ -4607,6 +4776,7 @@ lv_obj_t *ui_open_overlay_properties_ex(ui_overlay_properties_t *handles)
     lv_obj_t *ui_pr_sug_11 = lv_button_create(ui_pr_suggested);
     if (handles) handles->pr_sug_11 = ui_pr_sug_11;
     lv_obj_add_style(ui_pr_sug_11, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_pr_sug_11, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_pr_sug_11, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_pr_sug_11, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_pr_sug_11, 32, 32);
@@ -4621,6 +4791,7 @@ lv_obj_t *ui_open_overlay_properties_ex(ui_overlay_properties_t *handles)
     lv_obj_t *ui_pr_sug_12 = lv_button_create(ui_pr_suggested);
     if (handles) handles->pr_sug_12 = ui_pr_sug_12;
     lv_obj_add_style(ui_pr_sug_12, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_pr_sug_12, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_pr_sug_12, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_pr_sug_12, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_pr_sug_12, 32, 32);
@@ -4635,6 +4806,7 @@ lv_obj_t *ui_open_overlay_properties_ex(ui_overlay_properties_t *handles)
     lv_obj_t *ui_pr_sug_13 = lv_button_create(ui_pr_suggested);
     if (handles) handles->pr_sug_13 = ui_pr_sug_13;
     lv_obj_add_style(ui_pr_sug_13, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_pr_sug_13, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_pr_sug_13, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_pr_sug_13, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_pr_sug_13, 32, 32);
@@ -4649,6 +4821,7 @@ lv_obj_t *ui_open_overlay_properties_ex(ui_overlay_properties_t *handles)
     lv_obj_t *ui_pr_sug_14 = lv_button_create(ui_pr_suggested);
     if (handles) handles->pr_sug_14 = ui_pr_sug_14;
     lv_obj_add_style(ui_pr_sug_14, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_pr_sug_14, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_pr_sug_14, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_pr_sug_14, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_pr_sug_14, 32, 32);
@@ -4663,6 +4836,7 @@ lv_obj_t *ui_open_overlay_properties_ex(ui_overlay_properties_t *handles)
     lv_obj_t *ui_pr_sug_15 = lv_button_create(ui_pr_suggested);
     if (handles) handles->pr_sug_15 = ui_pr_sug_15;
     lv_obj_add_style(ui_pr_sug_15, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_pr_sug_15, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_pr_sug_15, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_pr_sug_15, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_pr_sug_15, 32, 32);
@@ -4677,6 +4851,7 @@ lv_obj_t *ui_open_overlay_properties_ex(ui_overlay_properties_t *handles)
     lv_obj_t *ui_pr_sug_16 = lv_button_create(ui_pr_suggested);
     if (handles) handles->pr_sug_16 = ui_pr_sug_16;
     lv_obj_add_style(ui_pr_sug_16, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_pr_sug_16, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_pr_sug_16, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_pr_sug_16, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_pr_sug_16, 32, 32);
@@ -4691,6 +4866,7 @@ lv_obj_t *ui_open_overlay_properties_ex(ui_overlay_properties_t *handles)
     lv_obj_t *ui_pr_sug_17 = lv_button_create(ui_pr_suggested);
     if (handles) handles->pr_sug_17 = ui_pr_sug_17;
     lv_obj_add_style(ui_pr_sug_17, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_pr_sug_17, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_pr_sug_17, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_pr_sug_17, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_pr_sug_17, 32, 32);
@@ -4705,6 +4881,7 @@ lv_obj_t *ui_open_overlay_properties_ex(ui_overlay_properties_t *handles)
     lv_obj_t *ui_pr_sug_18 = lv_button_create(ui_pr_suggested);
     if (handles) handles->pr_sug_18 = ui_pr_sug_18;
     lv_obj_add_style(ui_pr_sug_18, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_pr_sug_18, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_pr_sug_18, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_pr_sug_18, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_pr_sug_18, 32, 32);
@@ -4719,6 +4896,7 @@ lv_obj_t *ui_open_overlay_properties_ex(ui_overlay_properties_t *handles)
     lv_obj_t *ui_pr_sug_19 = lv_button_create(ui_pr_suggested);
     if (handles) handles->pr_sug_19 = ui_pr_sug_19;
     lv_obj_add_style(ui_pr_sug_19, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_pr_sug_19, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_pr_sug_19, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_pr_sug_19, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_pr_sug_19, 32, 32);
@@ -4733,6 +4911,7 @@ lv_obj_t *ui_open_overlay_properties_ex(ui_overlay_properties_t *handles)
     lv_obj_t *ui_pr_sug_20 = lv_button_create(ui_pr_suggested);
     if (handles) handles->pr_sug_20 = ui_pr_sug_20;
     lv_obj_add_style(ui_pr_sug_20, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_pr_sug_20, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_pr_sug_20, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_pr_sug_20, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_pr_sug_20, 32, 32);
@@ -4747,6 +4926,7 @@ lv_obj_t *ui_open_overlay_properties_ex(ui_overlay_properties_t *handles)
     lv_obj_t *ui_pr_sug_21 = lv_button_create(ui_pr_suggested);
     if (handles) handles->pr_sug_21 = ui_pr_sug_21;
     lv_obj_add_style(ui_pr_sug_21, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_pr_sug_21, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_pr_sug_21, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_pr_sug_21, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_pr_sug_21, 32, 32);
@@ -4761,6 +4941,7 @@ lv_obj_t *ui_open_overlay_properties_ex(ui_overlay_properties_t *handles)
     lv_obj_t *ui_pr_sug_22 = lv_button_create(ui_pr_suggested);
     if (handles) handles->pr_sug_22 = ui_pr_sug_22;
     lv_obj_add_style(ui_pr_sug_22, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_pr_sug_22, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_pr_sug_22, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_pr_sug_22, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_pr_sug_22, 32, 32);
@@ -4775,6 +4956,7 @@ lv_obj_t *ui_open_overlay_properties_ex(ui_overlay_properties_t *handles)
     lv_obj_t *ui_pr_sug_23 = lv_button_create(ui_pr_suggested);
     if (handles) handles->pr_sug_23 = ui_pr_sug_23;
     lv_obj_add_style(ui_pr_sug_23, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_pr_sug_23, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_pr_sug_23, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_pr_sug_23, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_pr_sug_23, 32, 32);
@@ -4789,6 +4971,7 @@ lv_obj_t *ui_open_overlay_properties_ex(ui_overlay_properties_t *handles)
     lv_obj_t *ui_pr_sug_24 = lv_button_create(ui_pr_suggested);
     if (handles) handles->pr_sug_24 = ui_pr_sug_24;
     lv_obj_add_style(ui_pr_sug_24, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_pr_sug_24, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_pr_sug_24, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_pr_sug_24, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_pr_sug_24, 32, 32);
@@ -4803,6 +4986,7 @@ lv_obj_t *ui_open_overlay_properties_ex(ui_overlay_properties_t *handles)
     lv_obj_t *ui_pr_sug_25 = lv_button_create(ui_pr_suggested);
     if (handles) handles->pr_sug_25 = ui_pr_sug_25;
     lv_obj_add_style(ui_pr_sug_25, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_pr_sug_25, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_pr_sug_25, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_pr_sug_25, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_pr_sug_25, 32, 32);
@@ -4817,6 +5001,7 @@ lv_obj_t *ui_open_overlay_properties_ex(ui_overlay_properties_t *handles)
     lv_obj_t *ui_pr_sug_26 = lv_button_create(ui_pr_suggested);
     if (handles) handles->pr_sug_26 = ui_pr_sug_26;
     lv_obj_add_style(ui_pr_sug_26, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_pr_sug_26, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_pr_sug_26, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_pr_sug_26, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_pr_sug_26, 32, 32);
@@ -4831,6 +5016,7 @@ lv_obj_t *ui_open_overlay_properties_ex(ui_overlay_properties_t *handles)
     lv_obj_t *ui_pr_sug_27 = lv_button_create(ui_pr_suggested);
     if (handles) handles->pr_sug_27 = ui_pr_sug_27;
     lv_obj_add_style(ui_pr_sug_27, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_pr_sug_27, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_pr_sug_27, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_pr_sug_27, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_pr_sug_27, 32, 32);
@@ -4845,6 +5031,7 @@ lv_obj_t *ui_open_overlay_properties_ex(ui_overlay_properties_t *handles)
     lv_obj_t *ui_pr_sug_28 = lv_button_create(ui_pr_suggested);
     if (handles) handles->pr_sug_28 = ui_pr_sug_28;
     lv_obj_add_style(ui_pr_sug_28, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_pr_sug_28, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_pr_sug_28, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_pr_sug_28, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_pr_sug_28, 32, 32);
@@ -4859,6 +5046,7 @@ lv_obj_t *ui_open_overlay_properties_ex(ui_overlay_properties_t *handles)
     lv_obj_t *ui_pr_sug_29 = lv_button_create(ui_pr_suggested);
     if (handles) handles->pr_sug_29 = ui_pr_sug_29;
     lv_obj_add_style(ui_pr_sug_29, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_pr_sug_29, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_pr_sug_29, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_pr_sug_29, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_pr_sug_29, 32, 32);
@@ -4873,6 +5061,7 @@ lv_obj_t *ui_open_overlay_properties_ex(ui_overlay_properties_t *handles)
     lv_obj_t *ui_pr_sug_30 = lv_button_create(ui_pr_suggested);
     if (handles) handles->pr_sug_30 = ui_pr_sug_30;
     lv_obj_add_style(ui_pr_sug_30, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_pr_sug_30, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_pr_sug_30, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_pr_sug_30, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_pr_sug_30, 32, 32);
@@ -4887,6 +5076,7 @@ lv_obj_t *ui_open_overlay_properties_ex(ui_overlay_properties_t *handles)
     lv_obj_t *ui_pr_sug_31 = lv_button_create(ui_pr_suggested);
     if (handles) handles->pr_sug_31 = ui_pr_sug_31;
     lv_obj_add_style(ui_pr_sug_31, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_pr_sug_31, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_pr_sug_31, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_pr_sug_31, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_pr_sug_31, 32, 32);
@@ -4923,6 +5113,7 @@ lv_obj_t *ui_open_overlay_properties_ex(ui_overlay_properties_t *handles)
     if (handles) handles->pr_all_emojis = ui_pr_all_emojis;
     lv_obj_add_style(ui_pr_all_emojis, &ui_style_chrome_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_pr_all_emojis, &ui_style_chrome_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_pr_all_emojis, &ui_style_chrome_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_pr_all_emojis, &ui_style_chrome_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_pr_all_emojis, &ui_style_chrome_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_layout(ui_pr_all_emojis, LV_LAYOUT_FLEX);
@@ -5084,6 +5275,7 @@ lv_obj_t *ui_open_overlay_properties_ex(ui_overlay_properties_t *handles)
     if (handles) handles->pr_close = ui_pr_close;
     lv_obj_add_style(ui_pr_close, &ui_style_chrome_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_pr_close, &ui_style_chrome_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_pr_close, &ui_style_chrome_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_pr_close, &ui_style_chrome_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_pr_close, &ui_style_chrome_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_layout(ui_pr_close, LV_LAYOUT_FLEX);
@@ -5097,6 +5289,7 @@ lv_obj_t *ui_open_overlay_properties_ex(ui_overlay_properties_t *handles)
     lv_obj_t *ui_pr_ok = lv_button_create(ui_node_58);
     if (handles) handles->pr_ok = ui_pr_ok;
     lv_obj_add_style(ui_pr_ok, &ui_style_accent_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_pr_ok, &ui_style_accent_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_pr_ok, &ui_style_accent_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_pr_ok, &ui_style_accent_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_layout(ui_pr_ok, LV_LAYOUT_FLEX);
@@ -5382,6 +5575,7 @@ lv_obj_t *ui_open_overlay_open_with_ex(ui_overlay_open_with_t *handles)
     if (handles) handles->node_2 = ui_node_2;
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_node_2, 26, 26);
@@ -5428,6 +5622,7 @@ lv_obj_t *ui_open_overlay_open_with_ex(ui_overlay_open_with_t *handles)
     if (handles) handles->ow_cancel = ui_ow_cancel;
     lv_obj_add_style(ui_ow_cancel, &ui_style_chrome_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_ow_cancel, &ui_style_chrome_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_ow_cancel, &ui_style_chrome_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_ow_cancel, &ui_style_chrome_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_ow_cancel, &ui_style_chrome_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_layout(ui_ow_cancel, LV_LAYOUT_FLEX);
@@ -5441,6 +5636,7 @@ lv_obj_t *ui_open_overlay_open_with_ex(ui_overlay_open_with_t *handles)
     lv_obj_t *ui_ow_ok = lv_button_create(ui_node_3);
     if (handles) handles->ow_ok = ui_ow_ok;
     lv_obj_add_style(ui_ow_ok, &ui_style_accent_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_ow_ok, &ui_style_accent_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_ow_ok, &ui_style_accent_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_ow_ok, &ui_style_accent_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_layout(ui_ow_ok, LV_LAYOUT_FLEX);
@@ -5534,6 +5730,7 @@ lv_obj_t *ui_open_overlay_move_copy_ex(ui_overlay_move_copy_t *handles)
     if (handles) handles->node_2 = ui_node_2;
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_node_2, 26, 26);
@@ -5570,6 +5767,7 @@ lv_obj_t *ui_open_overlay_move_copy_ex(ui_overlay_move_copy_t *handles)
     if (handles) handles->mc_browse = ui_mc_browse;
     lv_obj_add_style(ui_mc_browse, &ui_style_chrome_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_mc_browse, &ui_style_chrome_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_mc_browse, &ui_style_chrome_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_mc_browse, &ui_style_chrome_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_mc_browse, &ui_style_chrome_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_layout(ui_mc_browse, LV_LAYOUT_FLEX);
@@ -5634,6 +5832,7 @@ lv_obj_t *ui_open_overlay_move_copy_ex(ui_overlay_move_copy_t *handles)
     if (handles) handles->mc_cancel = ui_mc_cancel;
     lv_obj_add_style(ui_mc_cancel, &ui_style_chrome_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_mc_cancel, &ui_style_chrome_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_mc_cancel, &ui_style_chrome_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_mc_cancel, &ui_style_chrome_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_mc_cancel, &ui_style_chrome_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_layout(ui_mc_cancel, LV_LAYOUT_FLEX);
@@ -5647,6 +5846,7 @@ lv_obj_t *ui_open_overlay_move_copy_ex(ui_overlay_move_copy_t *handles)
     lv_obj_t *ui_mc_ok = lv_button_create(ui_node_7);
     if (handles) handles->mc_ok = ui_mc_ok;
     lv_obj_add_style(ui_mc_ok, &ui_style_accent_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_mc_ok, &ui_style_accent_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_mc_ok, &ui_style_accent_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_mc_ok, &ui_style_accent_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_layout(ui_mc_ok, LV_LAYOUT_FLEX);
@@ -5745,6 +5945,7 @@ lv_obj_t *ui_open_overlay_select_matching_ex(ui_overlay_select_matching_t *handl
     if (handles) handles->node_2 = ui_node_2;
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_node_2, 26, 26);
@@ -5785,6 +5986,7 @@ lv_obj_t *ui_open_overlay_select_matching_ex(ui_overlay_select_matching_t *handl
     if (handles) handles->sm_cancel = ui_sm_cancel;
     lv_obj_add_style(ui_sm_cancel, &ui_style_chrome_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_sm_cancel, &ui_style_chrome_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_sm_cancel, &ui_style_chrome_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sm_cancel, &ui_style_chrome_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sm_cancel, &ui_style_chrome_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_layout(ui_sm_cancel, LV_LAYOUT_FLEX);
@@ -5798,6 +6000,7 @@ lv_obj_t *ui_open_overlay_select_matching_ex(ui_overlay_select_matching_t *handl
     lv_obj_t *ui_sm_ok = lv_button_create(ui_node_3);
     if (handles) handles->sm_ok = ui_sm_ok;
     lv_obj_add_style(ui_sm_ok, &ui_style_accent_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sm_ok, &ui_style_accent_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sm_ok, &ui_style_accent_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sm_ok, &ui_style_accent_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_layout(ui_sm_ok, LV_LAYOUT_FLEX);
@@ -5890,6 +6093,7 @@ lv_obj_t *ui_open_overlay_run_program_ex(ui_overlay_run_program_t *handles)
     if (handles) handles->node_2 = ui_node_2;
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_node_2, 26, 26);
@@ -5928,6 +6132,7 @@ lv_obj_t *ui_open_overlay_run_program_ex(ui_overlay_run_program_t *handles)
     if (handles) handles->rp_cancel = ui_rp_cancel;
     lv_obj_add_style(ui_rp_cancel, &ui_style_chrome_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_rp_cancel, &ui_style_chrome_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_rp_cancel, &ui_style_chrome_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_rp_cancel, &ui_style_chrome_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_rp_cancel, &ui_style_chrome_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_layout(ui_rp_cancel, LV_LAYOUT_FLEX);
@@ -5954,6 +6159,7 @@ lv_obj_t *ui_open_overlay_run_program_ex(ui_overlay_run_program_t *handles)
     if (handles) handles->rp_display = ui_rp_display;
     lv_obj_add_style(ui_rp_display, &ui_style_chrome_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_rp_display, &ui_style_chrome_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_rp_display, &ui_style_chrome_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_rp_display, &ui_style_chrome_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_rp_display, &ui_style_chrome_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_layout(ui_rp_display, LV_LAYOUT_FLEX);
@@ -5968,6 +6174,7 @@ lv_obj_t *ui_open_overlay_run_program_ex(ui_overlay_run_program_t *handles)
     if (handles) handles->rp_terminal = ui_rp_terminal;
     lv_obj_add_style(ui_rp_terminal, &ui_style_chrome_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_rp_terminal, &ui_style_chrome_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_rp_terminal, &ui_style_chrome_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_rp_terminal, &ui_style_chrome_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_rp_terminal, &ui_style_chrome_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_layout(ui_rp_terminal, LV_LAYOUT_FLEX);
@@ -5981,6 +6188,7 @@ lv_obj_t *ui_open_overlay_run_program_ex(ui_overlay_run_program_t *handles)
     lv_obj_t *ui_rp_run = lv_button_create(ui_node_5);
     if (handles) handles->rp_run = ui_rp_run;
     lv_obj_add_style(ui_rp_run, &ui_style_accent_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_rp_run, &ui_style_accent_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_rp_run, &ui_style_accent_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_rp_run, &ui_style_accent_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_layout(ui_rp_run, LV_LAYOUT_FLEX);
@@ -6078,6 +6286,7 @@ lv_obj_t *ui_open_overlay_text_result_ex(ui_overlay_text_result_t *handles)
     if (handles) handles->node_2 = ui_node_2;
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_node_2, 26, 26);
@@ -6120,6 +6329,7 @@ lv_obj_t *ui_open_overlay_text_result_ex(ui_overlay_text_result_t *handles)
     if (handles) handles->tr_result_close = ui_tr_result_close;
     lv_obj_add_style(ui_tr_result_close, &ui_style_chrome_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_tr_result_close, &ui_style_chrome_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_tr_result_close, &ui_style_chrome_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_tr_result_close, &ui_style_chrome_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_tr_result_close, &ui_style_chrome_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_layout(ui_tr_result_close, LV_LAYOUT_FLEX);
@@ -6210,6 +6420,7 @@ lv_obj_t *ui_open_overlay_text_prompt_ex(ui_overlay_text_prompt_t *handles)
     if (handles) handles->node_2 = ui_node_2;
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_node_2, 26, 26);
@@ -6249,6 +6460,7 @@ lv_obj_t *ui_open_overlay_text_prompt_ex(ui_overlay_text_prompt_t *handles)
     if (handles) handles->tp_cancel = ui_tp_cancel;
     lv_obj_add_style(ui_tp_cancel, &ui_style_chrome_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_tp_cancel, &ui_style_chrome_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_tp_cancel, &ui_style_chrome_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_tp_cancel, &ui_style_chrome_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_tp_cancel, &ui_style_chrome_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_layout(ui_tp_cancel, LV_LAYOUT_FLEX);
@@ -6262,6 +6474,7 @@ lv_obj_t *ui_open_overlay_text_prompt_ex(ui_overlay_text_prompt_t *handles)
     lv_obj_t *ui_tp_ok = lv_button_create(ui_node_3);
     if (handles) handles->tp_ok = ui_tp_ok;
     lv_obj_add_style(ui_tp_ok, &ui_style_accent_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_tp_ok, &ui_style_accent_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_tp_ok, &ui_style_accent_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_tp_ok, &ui_style_accent_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_layout(ui_tp_ok, LV_LAYOUT_FLEX);
@@ -6354,6 +6567,7 @@ lv_obj_t *ui_open_overlay_message_box_ex(ui_overlay_message_box_t *handles)
     if (handles) handles->node_2 = ui_node_2;
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_node_2, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_node_2, 26, 26);
@@ -6385,6 +6599,7 @@ lv_obj_t *ui_open_overlay_message_box_ex(ui_overlay_message_box_t *handles)
     lv_obj_t *ui_mb_ok = lv_button_create(ui_node_3);
     if (handles) handles->mb_ok = ui_mb_ok;
     lv_obj_add_style(ui_mb_ok, &ui_style_accent_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_mb_ok, &ui_style_accent_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_mb_ok, &ui_style_accent_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_mb_ok, &ui_style_accent_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_layout(ui_mb_ok, LV_LAYOUT_FLEX);
@@ -6451,6 +6666,7 @@ lv_obj_t *ui_open_overlay_context_menu_ex(ui_overlay_context_menu_t *handles)
     lv_obj_add_style(ui_context_menu_panel, &ui_style_context_menu_panel_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_scrollbar_mode(ui_context_menu_panel, LV_SCROLLBAR_MODE_OFF);
     lv_obj_set_size(ui_context_menu_panel, 220, LV_SIZE_CONTENT);
+    lv_obj_set_style_max_height(ui_context_menu_panel, 520, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_align(ui_context_menu_panel, LV_ALIGN_TOP_LEFT, 0, 0);
     lv_obj_set_layout(ui_context_menu_panel, LV_LAYOUT_FLEX);
     lv_obj_set_flex_flow(ui_context_menu_panel, LV_FLEX_FLOW_COLUMN);
@@ -6532,6 +6748,7 @@ lv_obj_t *ui_open_overlay_pane_appearance_ex(ui_overlay_pane_appearance_t *handl
     if (handles) handles->pa_inherit_btn = ui_pa_inherit_btn;
     lv_obj_add_style(ui_pa_inherit_btn, &ui_style_chrome_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_pa_inherit_btn, &ui_style_chrome_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_pa_inherit_btn, &ui_style_chrome_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_pa_inherit_btn, &ui_style_chrome_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_pa_inherit_btn, &ui_style_chrome_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_layout(ui_pa_inherit_btn, LV_LAYOUT_FLEX);
@@ -6871,6 +7088,7 @@ lv_obj_t *ui_open_overlay_pane_appearance_ex(ui_overlay_pane_appearance_t *handl
     if (handles) handles->pa_close_btn = ui_pa_close_btn;
     lv_obj_add_style(ui_pa_close_btn, &ui_style_chrome_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_pa_close_btn, &ui_style_chrome_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_pa_close_btn, &ui_style_chrome_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_pa_close_btn, &ui_style_chrome_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_pa_close_btn, &ui_style_chrome_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_layout(ui_pa_close_btn, LV_LAYOUT_FLEX);
@@ -7906,7 +8124,9 @@ void ui_template_action_row_create(lv_obj_t *parent, const ui_template_action_ro
     ui_init_translations();
     lv_obj_t *ui_action_row_root = lv_button_create(parent);
     if (out) out->root = ui_action_row_root;
+    lv_obj_add_style(ui_action_row_root, &ui_style_menu_row_main_checked, LV_PART_MAIN | LV_STATE_CHECKED);
     lv_obj_add_style(ui_action_row_root, &ui_style_menu_row_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_action_row_root, &ui_style_menu_row_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_action_row_root, &ui_style_menu_row_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_action_row_root, &ui_style_menu_row_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_action_row_root, lv_pct(100), 28);
@@ -7975,6 +8195,7 @@ void ui_template_breadcrumb_seg_create(lv_obj_t *parent, const ui_template_bread
     if (out) out->root = ui_breadcrumb_seg_root;
     lv_obj_add_style(ui_breadcrumb_seg_root, &ui_style_breadcrumb_pill_main_checked, LV_PART_MAIN | LV_STATE_CHECKED);
     lv_obj_add_style(ui_breadcrumb_seg_root, &ui_style_breadcrumb_pill_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_breadcrumb_seg_root, &ui_style_breadcrumb_pill_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_breadcrumb_seg_root, &ui_style_breadcrumb_pill_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_set_size(ui_breadcrumb_seg_root, LV_SIZE_CONTENT, 24);
     lv_obj_set_layout(ui_breadcrumb_seg_root, LV_LAYOUT_FLEX);
@@ -8066,6 +8287,7 @@ void ui_template_column_entry_create(lv_obj_t *parent, const ui_template_column_
     if (out) out->root = ui_column_entry_root;
     lv_obj_add_style(ui_column_entry_root, &ui_style_column_entry_main_checked, LV_PART_MAIN | LV_STATE_CHECKED);
     lv_obj_add_style(ui_column_entry_root, &ui_style_column_entry_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_column_entry_root, &ui_style_column_entry_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_column_entry_root, &ui_style_column_entry_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_column_entry_root, &ui_style_column_entry_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_column_entry_root, lv_pct(100), 24);
@@ -8202,6 +8424,7 @@ void ui_template_emoji_cell_create(lv_obj_t *parent, const ui_template_emoji_cel
     lv_obj_t *ui_emoji_cell_root = lv_button_create(parent);
     if (out) out->root = ui_emoji_cell_root;
     lv_obj_add_style(ui_emoji_cell_root, &ui_style_emoji_button_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_emoji_cell_root, &ui_style_emoji_button_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_emoji_cell_root, &ui_style_emoji_button_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_emoji_cell_root, &ui_style_emoji_button_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_emoji_cell_root, 46, 46);
@@ -8254,6 +8477,7 @@ void ui_template_file_row_create(lv_obj_t *parent, const ui_template_file_row_pa
     if (out) out->root = ui_file_row_root;
     lv_obj_add_style(ui_file_row_root, &ui_style_file_row_main_checked, LV_PART_MAIN | LV_STATE_CHECKED);
     lv_obj_add_style(ui_file_row_root, &ui_style_file_row_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_file_row_root, &ui_style_file_row_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_file_row_root, &ui_style_file_row_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_file_row_root, &ui_style_file_row_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_file_row_root, lv_pct(100), 28);
@@ -8401,6 +8625,7 @@ void ui_template_grid_item_create(lv_obj_t *parent, const ui_template_grid_item_
     if (out) out->root = ui_grid_item_root;
     lv_obj_add_style(ui_grid_item_root, &ui_style_grid_item_main_checked, LV_PART_MAIN | LV_STATE_CHECKED);
     lv_obj_add_style(ui_grid_item_root, &ui_style_grid_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_grid_item_root, &ui_style_grid_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_grid_item_root, &ui_style_grid_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_grid_item_root, &ui_style_grid_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_grid_item_root, 116, 128);
@@ -8606,6 +8831,7 @@ void ui_template_pane_leaf_create(lv_obj_t *parent, const ui_template_pane_leaf_
     if (out) out->pane_new_tab_btn = ui_pane_new_tab_btn;
     lv_obj_add_style(ui_pane_new_tab_btn, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_pane_new_tab_btn, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_pane_new_tab_btn, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_pane_new_tab_btn, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_pane_new_tab_btn, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_pane_new_tab_btn, 22, 22);
@@ -8623,6 +8849,7 @@ void ui_template_pane_leaf_create(lv_obj_t *parent, const ui_template_pane_leaf_
     if (out) out->pane_color_btn = ui_pane_color_btn;
     lv_obj_add_style(ui_pane_color_btn, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_pane_color_btn, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_pane_color_btn, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_pane_color_btn, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_pane_color_btn, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_pane_color_btn, 22, 22);
@@ -8652,6 +8879,7 @@ void ui_template_pane_leaf_create(lv_obj_t *parent, const ui_template_pane_leaf_
     if (out) out->ab_back = ui_ab_back;
     lv_obj_add_style(ui_ab_back, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_ab_back, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_ab_back, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_ab_back, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_ab_back, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_ab_back, 24, 24);
@@ -8669,6 +8897,7 @@ void ui_template_pane_leaf_create(lv_obj_t *parent, const ui_template_pane_leaf_
     if (out) out->ab_forward = ui_ab_forward;
     lv_obj_add_style(ui_ab_forward, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_ab_forward, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_ab_forward, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_ab_forward, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_ab_forward, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_ab_forward, 24, 24);
@@ -8686,6 +8915,7 @@ void ui_template_pane_leaf_create(lv_obj_t *parent, const ui_template_pane_leaf_
     if (out) out->ab_up = ui_ab_up;
     lv_obj_add_style(ui_ab_up, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_ab_up, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_ab_up, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_ab_up, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_ab_up, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_ab_up, 24, 24);
@@ -8703,6 +8933,7 @@ void ui_template_pane_leaf_create(lv_obj_t *parent, const ui_template_pane_leaf_
     if (out) out->ab_fav = ui_ab_fav;
     lv_obj_add_style(ui_ab_fav, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_ab_fav, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_ab_fav, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_ab_fav, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_ab_fav, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_ab_fav, 24, 24);
@@ -8720,6 +8951,7 @@ void ui_template_pane_leaf_create(lv_obj_t *parent, const ui_template_pane_leaf_
     if (out) out->ab_copy_path = ui_ab_copy_path;
     lv_obj_add_style(ui_ab_copy_path, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_ab_copy_path, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_ab_copy_path, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_ab_copy_path, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_ab_copy_path, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_ab_copy_path, 24, 24);
@@ -8808,6 +9040,7 @@ void ui_template_pane_leaf_create(lv_obj_t *parent, const ui_template_pane_leaf_
     if (out) out->filter_close = ui_filter_close;
     lv_obj_add_style(ui_filter_close, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_filter_close, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_filter_close, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_filter_close, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_filter_close, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_filter_close, 24, 24);
@@ -8825,6 +9058,7 @@ void ui_template_pane_leaf_create(lv_obj_t *parent, const ui_template_pane_leaf_
     if (out) out->filter_toggle_btn = ui_filter_toggle_btn;
     lv_obj_add_style(ui_filter_toggle_btn, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_filter_toggle_btn, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_filter_toggle_btn, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_filter_toggle_btn, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_filter_toggle_btn, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_filter_toggle_btn, 24, 24);
@@ -8842,6 +9076,7 @@ void ui_template_pane_leaf_create(lv_obj_t *parent, const ui_template_pane_leaf_
     if (out) out->view_mode_btn = ui_view_mode_btn;
     lv_obj_add_style(ui_view_mode_btn, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_view_mode_btn, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_view_mode_btn, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_view_mode_btn, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_view_mode_btn, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_view_mode_btn, 28, 24);
@@ -8859,6 +9094,7 @@ void ui_template_pane_leaf_create(lv_obj_t *parent, const ui_template_pane_leaf_
     if (out) out->pane_close_btn = ui_pane_close_btn;
     lv_obj_add_style(ui_pane_close_btn, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_pane_close_btn, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_pane_close_btn, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_pane_close_btn, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_pane_close_btn, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_pane_close_btn, 24, 24);
@@ -9066,6 +9302,7 @@ void ui_template_sidebar_item_create(lv_obj_t *parent, const ui_template_sidebar
     if (out) out->root = ui_sidebar_item_root;
     lv_obj_add_style(ui_sidebar_item_root, &ui_style_sidebar_item_main_checked, LV_PART_MAIN | LV_STATE_CHECKED);
     lv_obj_add_style(ui_sidebar_item_root, &ui_style_sidebar_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sidebar_item_root, &ui_style_sidebar_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sidebar_item_root, &ui_style_sidebar_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sidebar_item_root, &ui_style_sidebar_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_sidebar_item_root, lv_pct(100), 26);
@@ -9129,6 +9366,7 @@ void ui_template_sidebar_tree_item_create(lv_obj_t *parent, const ui_template_si
     if (out) out->root = ui_sidebar_tree_root;
     lv_obj_add_style(ui_sidebar_tree_root, &ui_style_sidebar_tree_item_main_checked, LV_PART_MAIN | LV_STATE_CHECKED);
     lv_obj_add_style(ui_sidebar_tree_root, &ui_style_sidebar_tree_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sidebar_tree_root, &ui_style_sidebar_tree_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sidebar_tree_root, &ui_style_sidebar_tree_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sidebar_tree_root, &ui_style_sidebar_tree_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_sidebar_tree_root, lv_pct(100), 24);
@@ -9286,6 +9524,7 @@ void ui_template_tab_item_create(lv_obj_t *parent, const ui_template_tab_item_pa
     if (out) out->root = ui_tab_item_root;
     lv_obj_add_style(ui_tab_item_root, &ui_style_pane_tab_main_checked, LV_PART_MAIN | LV_STATE_CHECKED);
     lv_obj_add_style(ui_tab_item_root, &ui_style_pane_tab_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_tab_item_root, &ui_style_pane_tab_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_tab_item_root, &ui_style_pane_tab_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_tab_item_root, &ui_style_pane_tab_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_tab_item_root, LV_SIZE_CONTENT, 26);
@@ -9356,6 +9595,7 @@ void ui_template_tree_row_create(lv_obj_t *parent, const ui_template_tree_row_pa
     if (out) out->root = ui_tree_row_root;
     lv_obj_add_style(ui_tree_row_root, &ui_style_file_row_main_checked, LV_PART_MAIN | LV_STATE_CHECKED);
     lv_obj_add_style(ui_tree_row_root, &ui_style_file_row_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_tree_row_root, &ui_style_file_row_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_tree_row_root, &ui_style_file_row_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_tree_row_root, &ui_style_file_row_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_tree_row_root, lv_pct(100), 24);
@@ -9373,6 +9613,7 @@ void ui_template_tree_row_create(lv_obj_t *parent, const ui_template_tree_row_pa
     lv_obj_t *ui_tree_row_toggle = lv_button_create(ui_tree_row_root);
     if (out) out->tree_row_toggle = ui_tree_row_toggle;
     lv_obj_add_style(ui_tree_row_toggle, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_tree_row_toggle, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_tree_row_toggle, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_tree_row_toggle, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_tree_row_toggle, 18, 18);
@@ -9525,6 +9766,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     if (handles) handles->ribbon_tab_0 = ui_ribbon_tab_0;
     lv_obj_add_style(ui_ribbon_tab_0, &ui_style_app_bar_tab_main_checked, LV_PART_MAIN | LV_STATE_CHECKED);
     lv_obj_add_style(ui_ribbon_tab_0, &ui_style_app_bar_tab_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_ribbon_tab_0, &ui_style_app_bar_tab_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_ribbon_tab_0, &ui_style_app_bar_tab_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_ribbon_tab_0, &ui_style_app_bar_tab_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_ribbon_tab_0, LV_SIZE_CONTENT, 24);
@@ -9540,6 +9782,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     if (handles) handles->ribbon_tab_1 = ui_ribbon_tab_1;
     lv_obj_add_style(ui_ribbon_tab_1, &ui_style_app_bar_tab_main_checked, LV_PART_MAIN | LV_STATE_CHECKED);
     lv_obj_add_style(ui_ribbon_tab_1, &ui_style_app_bar_tab_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_ribbon_tab_1, &ui_style_app_bar_tab_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_ribbon_tab_1, &ui_style_app_bar_tab_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_ribbon_tab_1, &ui_style_app_bar_tab_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_ribbon_tab_1, LV_SIZE_CONTENT, 24);
@@ -9555,6 +9798,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     if (handles) handles->ribbon_tab_2 = ui_ribbon_tab_2;
     lv_obj_add_style(ui_ribbon_tab_2, &ui_style_app_bar_tab_main_checked, LV_PART_MAIN | LV_STATE_CHECKED);
     lv_obj_add_style(ui_ribbon_tab_2, &ui_style_app_bar_tab_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_ribbon_tab_2, &ui_style_app_bar_tab_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_ribbon_tab_2, &ui_style_app_bar_tab_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_ribbon_tab_2, &ui_style_app_bar_tab_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_ribbon_tab_2, LV_SIZE_CONTENT, 24);
@@ -9570,6 +9814,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     if (handles) handles->ribbon_tab_3 = ui_ribbon_tab_3;
     lv_obj_add_style(ui_ribbon_tab_3, &ui_style_app_bar_tab_main_checked, LV_PART_MAIN | LV_STATE_CHECKED);
     lv_obj_add_style(ui_ribbon_tab_3, &ui_style_app_bar_tab_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_ribbon_tab_3, &ui_style_app_bar_tab_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_ribbon_tab_3, &ui_style_app_bar_tab_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_ribbon_tab_3, &ui_style_app_bar_tab_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_ribbon_tab_3, LV_SIZE_CONTENT, 24);
@@ -9596,6 +9841,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     if (handles) handles->tb_back = ui_tb_back;
     lv_obj_add_style(ui_tb_back, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_tb_back, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_tb_back, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_tb_back, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_tb_back, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_tb_back, 26, 26);
@@ -9614,6 +9860,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     if (handles) handles->tb_fwd = ui_tb_fwd;
     lv_obj_add_style(ui_tb_fwd, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_tb_fwd, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_tb_fwd, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_tb_fwd, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_tb_fwd, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_tb_fwd, 26, 26);
@@ -9632,6 +9879,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     if (handles) handles->tb_up = ui_tb_up;
     lv_obj_add_style(ui_tb_up, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_tb_up, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_tb_up, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_tb_up, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_tb_up, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_tb_up, 26, 26);
@@ -9650,6 +9898,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     if (handles) handles->tb_new_tab = ui_tb_new_tab;
     lv_obj_add_style(ui_tb_new_tab, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_tb_new_tab, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_tb_new_tab, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_tb_new_tab, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_tb_new_tab, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_tb_new_tab, 26, 26);
@@ -9686,6 +9935,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     if (handles) handles->tb_new_folder = ui_tb_new_folder;
     lv_obj_add_style(ui_tb_new_folder, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_tb_new_folder, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_tb_new_folder, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_tb_new_folder, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_tb_new_folder, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_tb_new_folder, 26, 26);
@@ -9704,6 +9954,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     if (handles) handles->tb_new_file = ui_tb_new_file;
     lv_obj_add_style(ui_tb_new_file, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_tb_new_file, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_tb_new_file, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_tb_new_file, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_tb_new_file, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_tb_new_file, 26, 26);
@@ -9722,6 +9973,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     if (handles) handles->tb_copy = ui_tb_copy;
     lv_obj_add_style(ui_tb_copy, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_tb_copy, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_tb_copy, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_tb_copy, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_tb_copy, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_tb_copy, 26, 26);
@@ -9740,6 +9992,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     if (handles) handles->tb_cut = ui_tb_cut;
     lv_obj_add_style(ui_tb_cut, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_tb_cut, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_tb_cut, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_tb_cut, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_tb_cut, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_tb_cut, 26, 26);
@@ -9758,6 +10011,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     if (handles) handles->tb_paste = ui_tb_paste;
     lv_obj_add_style(ui_tb_paste, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_tb_paste, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_tb_paste, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_tb_paste, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_tb_paste, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_tb_paste, 26, 26);
@@ -9776,6 +10030,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     if (handles) handles->tb_rename = ui_tb_rename;
     lv_obj_add_style(ui_tb_rename, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_tb_rename, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_tb_rename, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_tb_rename, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_tb_rename, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_tb_rename, 26, 26);
@@ -9794,6 +10049,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     if (handles) handles->tb_trash = ui_tb_trash;
     lv_obj_add_style(ui_tb_trash, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_tb_trash, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_tb_trash, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_tb_trash, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_tb_trash, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_tb_trash, 26, 26);
@@ -9812,6 +10068,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     if (handles) handles->tb_props = ui_tb_props;
     lv_obj_add_style(ui_tb_props, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_tb_props, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_tb_props, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_tb_props, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_tb_props, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_tb_props, 26, 26);
@@ -9848,6 +10105,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     if (handles) handles->tb_hidden = ui_tb_hidden;
     lv_obj_add_style(ui_tb_hidden, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_tb_hidden, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_tb_hidden, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_tb_hidden, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_tb_hidden, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_tb_hidden, 26, 26);
@@ -9866,6 +10124,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     if (handles) handles->tb_refresh = ui_tb_refresh;
     lv_obj_add_style(ui_tb_refresh, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_tb_refresh, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_tb_refresh, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_tb_refresh, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_tb_refresh, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_tb_refresh, 26, 26);
@@ -9884,6 +10143,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     if (handles) handles->tb_search = ui_tb_search;
     lv_obj_add_style(ui_tb_search, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_tb_search, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_tb_search, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_tb_search, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_tb_search, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_tb_search, 26, 26);
@@ -9902,6 +10162,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     if (handles) handles->tb_quicklook = ui_tb_quicklook;
     lv_obj_add_style(ui_tb_quicklook, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_tb_quicklook, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_tb_quicklook, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_tb_quicklook, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_tb_quicklook, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_tb_quicklook, 26, 26);
@@ -9938,6 +10199,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     if (handles) handles->tb_split_v = ui_tb_split_v;
     lv_obj_add_style(ui_tb_split_v, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_tb_split_v, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_tb_split_v, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_tb_split_v, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_tb_split_v, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_tb_split_v, 26, 26);
@@ -9955,6 +10217,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     if (handles) handles->tb_split_h = ui_tb_split_h;
     lv_obj_add_style(ui_tb_split_h, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_tb_split_h, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_tb_split_h, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_tb_split_h, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_tb_split_h, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_tb_split_h, 26, 26);
@@ -9972,6 +10235,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     if (handles) handles->tb_sidebar = ui_tb_sidebar;
     lv_obj_add_style(ui_tb_sidebar, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_tb_sidebar, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_tb_sidebar, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_tb_sidebar, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_tb_sidebar, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_tb_sidebar, 26, 26);
@@ -9990,6 +10254,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     if (handles) handles->tb_term = ui_tb_term;
     lv_obj_add_style(ui_tb_term, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_tb_term, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_tb_term, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_tb_term, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_tb_term, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_tb_term, 26, 26);
@@ -10008,6 +10273,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     if (handles) handles->tb_transfers = ui_tb_transfers;
     lv_obj_add_style(ui_tb_transfers, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_tb_transfers, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_tb_transfers, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_tb_transfers, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_tb_transfers, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_tb_transfers, 26, 26);
@@ -10035,6 +10301,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     if (handles) handles->btn_palette = ui_btn_palette;
     lv_obj_add_style(ui_btn_palette, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_btn_palette, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_btn_palette, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_btn_palette, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_btn_palette, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_btn_palette, 28, 28);
@@ -10053,6 +10320,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     if (handles) handles->btn_settings = ui_btn_settings;
     lv_obj_add_style(ui_btn_settings, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_btn_settings, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_btn_settings, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_btn_settings, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_btn_settings, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_btn_settings, 28, 28);
@@ -10071,6 +10339,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     if (handles) handles->btn_toolbar_mode = ui_btn_toolbar_mode;
     lv_obj_add_style(ui_btn_toolbar_mode, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_btn_toolbar_mode, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_btn_toolbar_mode, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_btn_toolbar_mode, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_btn_toolbar_mode, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_btn_toolbar_mode, 30, 28);
@@ -10133,6 +10402,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     lv_obj_t *ui_rb_copy = lv_button_create(ui_node_17);
     if (handles) handles->rb_copy = ui_rb_copy;
     lv_obj_add_style(ui_rb_copy, &ui_style_ribbon_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_rb_copy, &ui_style_ribbon_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_rb_copy, &ui_style_ribbon_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_rb_copy, &ui_style_ribbon_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_rb_copy, 82, 60);
@@ -10155,6 +10425,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     lv_obj_t *ui_rb_cut = lv_button_create(ui_node_17);
     if (handles) handles->rb_cut = ui_rb_cut;
     lv_obj_add_style(ui_rb_cut, &ui_style_ribbon_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_rb_cut, &ui_style_ribbon_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_rb_cut, &ui_style_ribbon_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_rb_cut, &ui_style_ribbon_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_rb_cut, 82, 60);
@@ -10177,6 +10448,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     lv_obj_t *ui_rb_paste = lv_button_create(ui_node_17);
     if (handles) handles->rb_paste = ui_rb_paste;
     lv_obj_add_style(ui_rb_paste, &ui_style_ribbon_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_rb_paste, &ui_style_ribbon_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_rb_paste, &ui_style_ribbon_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_rb_paste, &ui_style_ribbon_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_rb_paste, 82, 60);
@@ -10199,6 +10471,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     lv_obj_t *ui_rb_copy_path = lv_button_create(ui_node_17);
     if (handles) handles->rb_copy_path = ui_rb_copy_path;
     lv_obj_add_style(ui_rb_copy_path, &ui_style_ribbon_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_rb_copy_path, &ui_style_ribbon_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_rb_copy_path, &ui_style_ribbon_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_rb_copy_path, &ui_style_ribbon_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_rb_copy_path, 82, 60);
@@ -10254,6 +10527,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     lv_obj_t *ui_rb_rename = lv_button_create(ui_node_25);
     if (handles) handles->rb_rename = ui_rb_rename;
     lv_obj_add_style(ui_rb_rename, &ui_style_ribbon_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_rb_rename, &ui_style_ribbon_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_rb_rename, &ui_style_ribbon_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_rb_rename, &ui_style_ribbon_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_rb_rename, 82, 60);
@@ -10276,6 +10550,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     lv_obj_t *ui_rb_trash = lv_button_create(ui_node_25);
     if (handles) handles->rb_trash = ui_rb_trash;
     lv_obj_add_style(ui_rb_trash, &ui_style_ribbon_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_rb_trash, &ui_style_ribbon_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_rb_trash, &ui_style_ribbon_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_rb_trash, &ui_style_ribbon_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_rb_trash, 82, 60);
@@ -10298,6 +10573,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     lv_obj_t *ui_rb_delete = lv_button_create(ui_node_25);
     if (handles) handles->rb_delete = ui_rb_delete;
     lv_obj_add_style(ui_rb_delete, &ui_style_ribbon_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_rb_delete, &ui_style_ribbon_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_rb_delete, &ui_style_ribbon_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_rb_delete, &ui_style_ribbon_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_rb_delete, 82, 60);
@@ -10320,6 +10596,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     lv_obj_t *ui_rb_props = lv_button_create(ui_node_25);
     if (handles) handles->rb_props = ui_rb_props;
     lv_obj_add_style(ui_rb_props, &ui_style_ribbon_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_rb_props, &ui_style_ribbon_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_rb_props, &ui_style_ribbon_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_rb_props, &ui_style_ribbon_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_rb_props, 82, 60);
@@ -10342,6 +10619,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     lv_obj_t *ui_rb_select_all = lv_button_create(ui_node_25);
     if (handles) handles->rb_select_all = ui_rb_select_all;
     lv_obj_add_style(ui_rb_select_all, &ui_style_ribbon_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_rb_select_all, &ui_style_ribbon_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_rb_select_all, &ui_style_ribbon_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_rb_select_all, &ui_style_ribbon_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_rb_select_all, 82, 60);
@@ -10364,6 +10642,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     lv_obj_t *ui_rb_invert = lv_button_create(ui_node_25);
     if (handles) handles->rb_invert = ui_rb_invert;
     lv_obj_add_style(ui_rb_invert, &ui_style_ribbon_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_rb_invert, &ui_style_ribbon_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_rb_invert, &ui_style_ribbon_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_rb_invert, &ui_style_ribbon_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_rb_invert, 82, 60);
@@ -10386,6 +10665,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     lv_obj_t *ui_rb_bookmark = lv_button_create(ui_node_25);
     if (handles) handles->rb_bookmark = ui_rb_bookmark;
     lv_obj_add_style(ui_rb_bookmark, &ui_style_ribbon_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_rb_bookmark, &ui_style_ribbon_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_rb_bookmark, &ui_style_ribbon_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_rb_bookmark, &ui_style_ribbon_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_rb_bookmark, 82, 60);
@@ -10441,6 +10721,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     lv_obj_t *ui_rb_new_folder = lv_button_create(ui_node_36);
     if (handles) handles->rb_new_folder = ui_rb_new_folder;
     lv_obj_add_style(ui_rb_new_folder, &ui_style_ribbon_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_rb_new_folder, &ui_style_ribbon_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_rb_new_folder, &ui_style_ribbon_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_rb_new_folder, &ui_style_ribbon_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_rb_new_folder, 82, 60);
@@ -10463,6 +10744,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     lv_obj_t *ui_rb_new_file = lv_button_create(ui_node_36);
     if (handles) handles->rb_new_file = ui_rb_new_file;
     lv_obj_add_style(ui_rb_new_file, &ui_style_ribbon_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_rb_new_file, &ui_style_ribbon_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_rb_new_file, &ui_style_ribbon_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_rb_new_file, &ui_style_ribbon_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_rb_new_file, 82, 60);
@@ -10485,6 +10767,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     lv_obj_t *ui_rb_new_window = lv_button_create(ui_node_36);
     if (handles) handles->rb_new_window = ui_rb_new_window;
     lv_obj_add_style(ui_rb_new_window, &ui_style_ribbon_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_rb_new_window, &ui_style_ribbon_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_rb_new_window, &ui_style_ribbon_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_rb_new_window, &ui_style_ribbon_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_rb_new_window, 82, 60);
@@ -10556,6 +10839,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     lv_obj_t *ui_rb_view_list = lv_button_create(ui_node_43);
     if (handles) handles->rb_view_list = ui_rb_view_list;
     lv_obj_add_style(ui_rb_view_list, &ui_style_ribbon_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_rb_view_list, &ui_style_ribbon_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_rb_view_list, &ui_style_ribbon_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_rb_view_list, &ui_style_ribbon_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_rb_view_list, 82, 60);
@@ -10578,6 +10862,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     lv_obj_t *ui_rb_view_grid = lv_button_create(ui_node_43);
     if (handles) handles->rb_view_grid = ui_rb_view_grid;
     lv_obj_add_style(ui_rb_view_grid, &ui_style_ribbon_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_rb_view_grid, &ui_style_ribbon_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_rb_view_grid, &ui_style_ribbon_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_rb_view_grid, &ui_style_ribbon_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_rb_view_grid, 82, 60);
@@ -10600,6 +10885,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     lv_obj_t *ui_rb_view_columns = lv_button_create(ui_node_43);
     if (handles) handles->rb_view_columns = ui_rb_view_columns;
     lv_obj_add_style(ui_rb_view_columns, &ui_style_ribbon_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_rb_view_columns, &ui_style_ribbon_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_rb_view_columns, &ui_style_ribbon_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_rb_view_columns, &ui_style_ribbon_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_rb_view_columns, 82, 60);
@@ -10622,6 +10908,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     lv_obj_t *ui_rb_view_details = lv_button_create(ui_node_43);
     if (handles) handles->rb_view_details = ui_rb_view_details;
     lv_obj_add_style(ui_rb_view_details, &ui_style_ribbon_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_rb_view_details, &ui_style_ribbon_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_rb_view_details, &ui_style_ribbon_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_rb_view_details, &ui_style_ribbon_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_rb_view_details, 82, 60);
@@ -10644,6 +10931,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     lv_obj_t *ui_rb_view_tree = lv_button_create(ui_node_43);
     if (handles) handles->rb_view_tree = ui_rb_view_tree;
     lv_obj_add_style(ui_rb_view_tree, &ui_style_ribbon_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_rb_view_tree, &ui_style_ribbon_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_rb_view_tree, &ui_style_ribbon_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_rb_view_tree, &ui_style_ribbon_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_rb_view_tree, 82, 60);
@@ -10700,6 +10988,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     lv_obj_t *ui_rb_toggle_hidden = lv_button_create(ui_node_52);
     if (handles) handles->rb_toggle_hidden = ui_rb_toggle_hidden;
     lv_obj_add_style(ui_rb_toggle_hidden, &ui_style_ribbon_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_rb_toggle_hidden, &ui_style_ribbon_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_rb_toggle_hidden, &ui_style_ribbon_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_rb_toggle_hidden, &ui_style_ribbon_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_rb_toggle_hidden, 82, 60);
@@ -10722,6 +11011,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     lv_obj_t *ui_rb_refresh = lv_button_create(ui_node_52);
     if (handles) handles->rb_refresh = ui_rb_refresh;
     lv_obj_add_style(ui_rb_refresh, &ui_style_ribbon_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_rb_refresh, &ui_style_ribbon_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_rb_refresh, &ui_style_ribbon_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_rb_refresh, &ui_style_ribbon_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_rb_refresh, 82, 60);
@@ -10744,6 +11034,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     lv_obj_t *ui_rb_sidebar = lv_button_create(ui_node_52);
     if (handles) handles->rb_sidebar = ui_rb_sidebar;
     lv_obj_add_style(ui_rb_sidebar, &ui_style_ribbon_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_rb_sidebar, &ui_style_ribbon_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_rb_sidebar, &ui_style_ribbon_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_rb_sidebar, &ui_style_ribbon_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_rb_sidebar, 82, 60);
@@ -10766,6 +11057,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     lv_obj_t *ui_rb_fullscreen = lv_button_create(ui_node_52);
     if (handles) handles->rb_fullscreen = ui_rb_fullscreen;
     lv_obj_add_style(ui_rb_fullscreen, &ui_style_ribbon_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_rb_fullscreen, &ui_style_ribbon_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_rb_fullscreen, &ui_style_ribbon_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_rb_fullscreen, &ui_style_ribbon_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_rb_fullscreen, 82, 60);
@@ -10822,6 +11114,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     lv_obj_t *ui_rb_sort_name = lv_button_create(ui_node_60);
     if (handles) handles->rb_sort_name = ui_rb_sort_name;
     lv_obj_add_style(ui_rb_sort_name, &ui_style_ribbon_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_rb_sort_name, &ui_style_ribbon_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_rb_sort_name, &ui_style_ribbon_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_rb_sort_name, &ui_style_ribbon_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_rb_sort_name, 82, 60);
@@ -10843,6 +11136,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     lv_obj_t *ui_rb_sort_size = lv_button_create(ui_node_60);
     if (handles) handles->rb_sort_size = ui_rb_sort_size;
     lv_obj_add_style(ui_rb_sort_size, &ui_style_ribbon_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_rb_sort_size, &ui_style_ribbon_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_rb_sort_size, &ui_style_ribbon_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_rb_sort_size, &ui_style_ribbon_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_rb_sort_size, 82, 60);
@@ -10864,6 +11158,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     lv_obj_t *ui_rb_sort_modified = lv_button_create(ui_node_60);
     if (handles) handles->rb_sort_modified = ui_rb_sort_modified;
     lv_obj_add_style(ui_rb_sort_modified, &ui_style_ribbon_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_rb_sort_modified, &ui_style_ribbon_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_rb_sort_modified, &ui_style_ribbon_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_rb_sort_modified, &ui_style_ribbon_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_rb_sort_modified, 82, 60);
@@ -10885,6 +11180,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     lv_obj_t *ui_rb_sort_order = lv_button_create(ui_node_60);
     if (handles) handles->rb_sort_order = ui_rb_sort_order;
     lv_obj_add_style(ui_rb_sort_order, &ui_style_ribbon_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_rb_sort_order, &ui_style_ribbon_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_rb_sort_order, &ui_style_ribbon_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_rb_sort_order, &ui_style_ribbon_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_rb_sort_order, 82, 60);
@@ -10955,6 +11251,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     lv_obj_t *ui_rb_split_v = lv_button_create(ui_node_68);
     if (handles) handles->rb_split_v = ui_rb_split_v;
     lv_obj_add_style(ui_rb_split_v, &ui_style_ribbon_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_rb_split_v, &ui_style_ribbon_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_rb_split_v, &ui_style_ribbon_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_rb_split_v, &ui_style_ribbon_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_rb_split_v, 82, 60);
@@ -10976,6 +11273,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     lv_obj_t *ui_rb_split_h = lv_button_create(ui_node_68);
     if (handles) handles->rb_split_h = ui_rb_split_h;
     lv_obj_add_style(ui_rb_split_h, &ui_style_ribbon_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_rb_split_h, &ui_style_ribbon_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_rb_split_h, &ui_style_ribbon_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_rb_split_h, &ui_style_ribbon_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_rb_split_h, 82, 60);
@@ -10997,6 +11295,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     lv_obj_t *ui_rb_close_pane = lv_button_create(ui_node_68);
     if (handles) handles->rb_close_pane = ui_rb_close_pane;
     lv_obj_add_style(ui_rb_close_pane, &ui_style_ribbon_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_rb_close_pane, &ui_style_ribbon_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_rb_close_pane, &ui_style_ribbon_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_rb_close_pane, &ui_style_ribbon_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_rb_close_pane, 82, 60);
@@ -11053,6 +11352,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     lv_obj_t *ui_rb_new_tab = lv_button_create(ui_node_75);
     if (handles) handles->rb_new_tab = ui_rb_new_tab;
     lv_obj_add_style(ui_rb_new_tab, &ui_style_ribbon_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_rb_new_tab, &ui_style_ribbon_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_rb_new_tab, &ui_style_ribbon_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_rb_new_tab, &ui_style_ribbon_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_rb_new_tab, 82, 60);
@@ -11075,6 +11375,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     lv_obj_t *ui_rb_close_tab = lv_button_create(ui_node_75);
     if (handles) handles->rb_close_tab = ui_rb_close_tab;
     lv_obj_add_style(ui_rb_close_tab, &ui_style_ribbon_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_rb_close_tab, &ui_style_ribbon_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_rb_close_tab, &ui_style_ribbon_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_rb_close_tab, &ui_style_ribbon_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_rb_close_tab, 82, 60);
@@ -11097,6 +11398,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     lv_obj_t *ui_rb_next_pane = lv_button_create(ui_node_75);
     if (handles) handles->rb_next_pane = ui_rb_next_pane;
     lv_obj_add_style(ui_rb_next_pane, &ui_style_ribbon_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_rb_next_pane, &ui_style_ribbon_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_rb_next_pane, &ui_style_ribbon_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_rb_next_pane, &ui_style_ribbon_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_rb_next_pane, 82, 60);
@@ -11119,6 +11421,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     lv_obj_t *ui_rb_swap_panes = lv_button_create(ui_node_75);
     if (handles) handles->rb_swap_panes = ui_rb_swap_panes;
     lv_obj_add_style(ui_rb_swap_panes, &ui_style_ribbon_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_rb_swap_panes, &ui_style_ribbon_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_rb_swap_panes, &ui_style_ribbon_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_rb_swap_panes, &ui_style_ribbon_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_rb_swap_panes, 82, 60);
@@ -11175,6 +11478,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     lv_obj_t *ui_rb_nav_up = lv_button_create(ui_node_83);
     if (handles) handles->rb_nav_up = ui_rb_nav_up;
     lv_obj_add_style(ui_rb_nav_up, &ui_style_ribbon_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_rb_nav_up, &ui_style_ribbon_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_rb_nav_up, &ui_style_ribbon_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_rb_nav_up, &ui_style_ribbon_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_rb_nav_up, 82, 60);
@@ -11197,6 +11501,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     lv_obj_t *ui_rb_nav_back = lv_button_create(ui_node_83);
     if (handles) handles->rb_nav_back = ui_rb_nav_back;
     lv_obj_add_style(ui_rb_nav_back, &ui_style_ribbon_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_rb_nav_back, &ui_style_ribbon_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_rb_nav_back, &ui_style_ribbon_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_rb_nav_back, &ui_style_ribbon_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_rb_nav_back, 82, 60);
@@ -11219,6 +11524,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     lv_obj_t *ui_rb_nav_forward = lv_button_create(ui_node_83);
     if (handles) handles->rb_nav_forward = ui_rb_nav_forward;
     lv_obj_add_style(ui_rb_nav_forward, &ui_style_ribbon_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_rb_nav_forward, &ui_style_ribbon_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_rb_nav_forward, &ui_style_ribbon_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_rb_nav_forward, &ui_style_ribbon_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_rb_nav_forward, 82, 60);
@@ -11241,6 +11547,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     lv_obj_t *ui_rb_nav_home = lv_button_create(ui_node_83);
     if (handles) handles->rb_nav_home = ui_rb_nav_home;
     lv_obj_add_style(ui_rb_nav_home, &ui_style_ribbon_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_rb_nav_home, &ui_style_ribbon_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_rb_nav_home, &ui_style_ribbon_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_rb_nav_home, &ui_style_ribbon_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_rb_nav_home, 82, 60);
@@ -11312,6 +11619,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     lv_obj_t *ui_rb_search = lv_button_create(ui_node_91);
     if (handles) handles->rb_search = ui_rb_search;
     lv_obj_add_style(ui_rb_search, &ui_style_ribbon_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_rb_search, &ui_style_ribbon_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_rb_search, &ui_style_ribbon_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_rb_search, &ui_style_ribbon_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_rb_search, 82, 60);
@@ -11334,6 +11642,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     lv_obj_t *ui_rb_finder = lv_button_create(ui_node_91);
     if (handles) handles->rb_finder = ui_rb_finder;
     lv_obj_add_style(ui_rb_finder, &ui_style_ribbon_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_rb_finder, &ui_style_ribbon_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_rb_finder, &ui_style_ribbon_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_rb_finder, &ui_style_ribbon_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_rb_finder, 82, 60);
@@ -11390,6 +11699,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     lv_obj_t *ui_rb_batch_rename = lv_button_create(ui_node_97);
     if (handles) handles->rb_batch_rename = ui_rb_batch_rename;
     lv_obj_add_style(ui_rb_batch_rename, &ui_style_ribbon_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_rb_batch_rename, &ui_style_ribbon_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_rb_batch_rename, &ui_style_ribbon_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_rb_batch_rename, &ui_style_ribbon_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_rb_batch_rename, 82, 60);
@@ -11412,6 +11722,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     lv_obj_t *ui_rb_undo = lv_button_create(ui_node_97);
     if (handles) handles->rb_undo = ui_rb_undo;
     lv_obj_add_style(ui_rb_undo, &ui_style_ribbon_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_rb_undo, &ui_style_ribbon_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_rb_undo, &ui_style_ribbon_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_rb_undo, &ui_style_ribbon_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_rb_undo, 82, 60);
@@ -11434,6 +11745,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     lv_obj_t *ui_rb_redo = lv_button_create(ui_node_97);
     if (handles) handles->rb_redo = ui_rb_redo;
     lv_obj_add_style(ui_rb_redo, &ui_style_ribbon_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_rb_redo, &ui_style_ribbon_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_rb_redo, &ui_style_ribbon_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_rb_redo, &ui_style_ribbon_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_rb_redo, 82, 60);
@@ -11490,6 +11802,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     lv_obj_t *ui_rb_props_info = lv_button_create(ui_node_104);
     if (handles) handles->rb_props_info = ui_rb_props_info;
     lv_obj_add_style(ui_rb_props_info, &ui_style_ribbon_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_rb_props_info, &ui_style_ribbon_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_rb_props_info, &ui_style_ribbon_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_rb_props_info, &ui_style_ribbon_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_rb_props_info, 82, 60);
@@ -11511,6 +11824,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     lv_obj_t *ui_rb_quicklook = lv_button_create(ui_node_104);
     if (handles) handles->rb_quicklook = ui_rb_quicklook;
     lv_obj_add_style(ui_rb_quicklook, &ui_style_ribbon_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_rb_quicklook, &ui_style_ribbon_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_rb_quicklook, &ui_style_ribbon_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_rb_quicklook, &ui_style_ribbon_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_rb_quicklook, 82, 60);
@@ -11567,6 +11881,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     lv_obj_t *ui_rb_terminal = lv_button_create(ui_node_110);
     if (handles) handles->rb_terminal = ui_rb_terminal;
     lv_obj_add_style(ui_rb_terminal, &ui_style_ribbon_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_rb_terminal, &ui_style_ribbon_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_rb_terminal, &ui_style_ribbon_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_rb_terminal, &ui_style_ribbon_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_rb_terminal, 82, 60);
@@ -11589,6 +11904,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     lv_obj_t *ui_rb_transfers = lv_button_create(ui_node_110);
     if (handles) handles->rb_transfers = ui_rb_transfers;
     lv_obj_add_style(ui_rb_transfers, &ui_style_ribbon_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_rb_transfers, &ui_style_ribbon_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_rb_transfers, &ui_style_ribbon_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_rb_transfers, &ui_style_ribbon_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_rb_transfers, 82, 60);
@@ -11611,6 +11927,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     lv_obj_t *ui_rb_open_editor = lv_button_create(ui_node_110);
     if (handles) handles->rb_open_editor = ui_rb_open_editor;
     lv_obj_add_style(ui_rb_open_editor, &ui_style_ribbon_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_rb_open_editor, &ui_style_ribbon_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_rb_open_editor, &ui_style_ribbon_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_rb_open_editor, &ui_style_ribbon_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_rb_open_editor, 82, 60);
@@ -11632,6 +11949,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     lv_obj_t *ui_rb_hash = lv_button_create(ui_node_110);
     if (handles) handles->rb_hash = ui_rb_hash;
     lv_obj_add_style(ui_rb_hash, &ui_style_ribbon_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_rb_hash, &ui_style_ribbon_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_rb_hash, &ui_style_ribbon_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_rb_hash, &ui_style_ribbon_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_rb_hash, 82, 60);
@@ -11653,6 +11971,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     lv_obj_t *ui_rb_compress = lv_button_create(ui_node_110);
     if (handles) handles->rb_compress = ui_rb_compress;
     lv_obj_add_style(ui_rb_compress, &ui_style_ribbon_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_rb_compress, &ui_style_ribbon_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_rb_compress, &ui_style_ribbon_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_rb_compress, &ui_style_ribbon_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_rb_compress, 82, 60);
@@ -11674,6 +11993,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     lv_obj_t *ui_rb_server = lv_button_create(ui_node_110);
     if (handles) handles->rb_server = ui_rb_server;
     lv_obj_add_style(ui_rb_server, &ui_style_ribbon_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_rb_server, &ui_style_ribbon_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_rb_server, &ui_style_ribbon_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_rb_server, &ui_style_ribbon_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_rb_server, 82, 60);
@@ -11959,6 +12279,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     if (handles) handles->term_close_btn = ui_term_close_btn;
     lv_obj_add_style(ui_term_close_btn, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_term_close_btn, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_term_close_btn, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_term_close_btn, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_term_close_btn, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_term_close_btn, 18, 18);
@@ -12098,6 +12419,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     if (handles) handles->pv_pdf_prev = ui_pv_pdf_prev;
     lv_obj_add_style(ui_pv_pdf_prev, &ui_style_chrome_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_pv_pdf_prev, &ui_style_chrome_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_pv_pdf_prev, &ui_style_chrome_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_pv_pdf_prev, &ui_style_chrome_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_pv_pdf_prev, &ui_style_chrome_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_height(ui_pv_pdf_prev, 24);
@@ -12117,6 +12439,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     if (handles) handles->pv_pdf_next = ui_pv_pdf_next;
     lv_obj_add_style(ui_pv_pdf_next, &ui_style_chrome_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_pv_pdf_next, &ui_style_chrome_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_pv_pdf_next, &ui_style_chrome_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_pv_pdf_next, &ui_style_chrome_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_pv_pdf_next, &ui_style_chrome_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_height(ui_pv_pdf_next, 24);
@@ -12252,6 +12575,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     if (handles) handles->pv_open_ext = ui_pv_open_ext;
     lv_obj_add_style(ui_pv_open_ext, &ui_style_chrome_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_pv_open_ext, &ui_style_chrome_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_pv_open_ext, &ui_style_chrome_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_pv_open_ext, &ui_style_chrome_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_pv_open_ext, &ui_style_chrome_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_layout(ui_pv_open_ext, LV_LAYOUT_FLEX);
@@ -12297,6 +12621,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     lv_obj_t *ui_search_start_btn = lv_button_create(ui_search_top);
     if (handles) handles->search_start_btn = ui_search_start_btn;
     lv_obj_add_style(ui_search_start_btn, &ui_style_accent_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_search_start_btn, &ui_style_accent_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_search_start_btn, &ui_style_accent_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_search_start_btn, &ui_style_accent_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_layout(ui_search_start_btn, LV_LAYOUT_FLEX);
@@ -12311,6 +12636,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     if (handles) handles->search_stop_btn = ui_search_stop_btn;
     lv_obj_add_style(ui_search_stop_btn, &ui_style_chrome_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_search_stop_btn, &ui_style_chrome_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_search_stop_btn, &ui_style_chrome_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_search_stop_btn, &ui_style_chrome_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_search_stop_btn, &ui_style_chrome_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_layout(ui_search_stop_btn, LV_LAYOUT_FLEX);
@@ -12326,6 +12652,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     if (handles) handles->search_close_btn = ui_search_close_btn;
     lv_obj_add_style(ui_search_close_btn, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_search_close_btn, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_search_close_btn, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_search_close_btn, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_search_close_btn, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_search_close_btn, 24, 24);
@@ -12416,6 +12743,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     if (handles) handles->search_copy_path = ui_search_copy_path;
     lv_obj_add_style(ui_search_copy_path, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_search_copy_path, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_search_copy_path, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_search_copy_path, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_search_copy_path, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_search_copy_path, 24, 24);
@@ -12465,6 +12793,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     if (handles) handles->finder_close_btn = ui_finder_close_btn;
     lv_obj_add_style(ui_finder_close_btn, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_finder_close_btn, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_finder_close_btn, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_finder_close_btn, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_finder_close_btn, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_finder_close_btn, 24, 24);
@@ -12530,6 +12859,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     if (handles) handles->tr_pause_btn = ui_tr_pause_btn;
     lv_obj_add_style(ui_tr_pause_btn, &ui_style_chrome_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_tr_pause_btn, &ui_style_chrome_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_tr_pause_btn, &ui_style_chrome_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_tr_pause_btn, &ui_style_chrome_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_tr_pause_btn, &ui_style_chrome_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_layout(ui_tr_pause_btn, LV_LAYOUT_FLEX);
@@ -12544,6 +12874,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     if (handles) handles->tr_resume_btn = ui_tr_resume_btn;
     lv_obj_add_style(ui_tr_resume_btn, &ui_style_chrome_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_tr_resume_btn, &ui_style_chrome_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_tr_resume_btn, &ui_style_chrome_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_tr_resume_btn, &ui_style_chrome_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_tr_resume_btn, &ui_style_chrome_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_layout(ui_tr_resume_btn, LV_LAYOUT_FLEX);
@@ -12558,6 +12889,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     if (handles) handles->tr_cancel_btn = ui_tr_cancel_btn;
     lv_obj_add_style(ui_tr_cancel_btn, &ui_style_chrome_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_tr_cancel_btn, &ui_style_chrome_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_tr_cancel_btn, &ui_style_chrome_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_tr_cancel_btn, &ui_style_chrome_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_tr_cancel_btn, &ui_style_chrome_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_layout(ui_tr_cancel_btn, LV_LAYOUT_FLEX);
@@ -12572,6 +12904,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     if (handles) handles->tr_clear_btn = ui_tr_clear_btn;
     lv_obj_add_style(ui_tr_clear_btn, &ui_style_chrome_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_tr_clear_btn, &ui_style_chrome_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_tr_clear_btn, &ui_style_chrome_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_tr_clear_btn, &ui_style_chrome_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_tr_clear_btn, &ui_style_chrome_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_layout(ui_tr_clear_btn, LV_LAYOUT_FLEX);
@@ -12586,6 +12919,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     if (handles) handles->tr_close_btn = ui_tr_close_btn;
     lv_obj_add_style(ui_tr_close_btn, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_tr_close_btn, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_tr_close_btn, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_tr_close_btn, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_tr_close_btn, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_tr_close_btn, 24, 24);
@@ -12643,6 +12977,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     if (handles) handles->tr_c_skip = ui_tr_c_skip;
     lv_obj_add_style(ui_tr_c_skip, &ui_style_chrome_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_tr_c_skip, &ui_style_chrome_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_tr_c_skip, &ui_style_chrome_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_tr_c_skip, &ui_style_chrome_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_tr_c_skip, &ui_style_chrome_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_layout(ui_tr_c_skip, LV_LAYOUT_FLEX);
@@ -12656,6 +12991,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     if (handles) handles->tr_c_overwrite = ui_tr_c_overwrite;
     lv_obj_add_style(ui_tr_c_overwrite, &ui_style_chrome_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_tr_c_overwrite, &ui_style_chrome_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_tr_c_overwrite, &ui_style_chrome_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_tr_c_overwrite, &ui_style_chrome_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_tr_c_overwrite, &ui_style_chrome_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_layout(ui_tr_c_overwrite, LV_LAYOUT_FLEX);
@@ -12669,6 +13005,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     if (handles) handles->tr_c_merge = ui_tr_c_merge;
     lv_obj_add_style(ui_tr_c_merge, &ui_style_chrome_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_tr_c_merge, &ui_style_chrome_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_tr_c_merge, &ui_style_chrome_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_tr_c_merge, &ui_style_chrome_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_tr_c_merge, &ui_style_chrome_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_layout(ui_tr_c_merge, LV_LAYOUT_FLEX);
@@ -12683,6 +13020,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     if (handles) handles->tr_c_keep = ui_tr_c_keep;
     lv_obj_add_style(ui_tr_c_keep, &ui_style_chrome_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_tr_c_keep, &ui_style_chrome_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_tr_c_keep, &ui_style_chrome_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_tr_c_keep, &ui_style_chrome_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_tr_c_keep, &ui_style_chrome_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_layout(ui_tr_c_keep, LV_LAYOUT_FLEX);
@@ -12696,6 +13034,7 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     if (handles) handles->tr_c_cancel = ui_tr_c_cancel;
     lv_obj_add_style(ui_tr_c_cancel, &ui_style_danger_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_tr_c_cancel, &ui_style_danger_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_tr_c_cancel, &ui_style_danger_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_tr_c_cancel, &ui_style_danger_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_tr_c_cancel, &ui_style_danger_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_layout(ui_tr_c_cancel, LV_LAYOUT_FLEX);
@@ -12747,219 +13086,227 @@ void ui_create_screen_explorer_ex(lv_obj_t *parent, ui_explorer_t *handles)
     lv_obj_t *ui_node_146 = lv_image_create(ui_asset_bank);
     if (handles) handles->node_146 = ui_node_146;
     lv_obj_set_size(ui_node_146, 1, 1);
-    lv_image_set_src(ui_node_146, &ft_archive_18);
+    lv_image_set_src(ui_node_146, &app_icon_dark_64);
     lv_obj_t *ui_node_147 = lv_image_create(ui_asset_bank);
     if (handles) handles->node_147 = ui_node_147;
     lv_obj_set_size(ui_node_147, 1, 1);
-    lv_image_set_src(ui_node_147, &ft_archive_20);
+    lv_image_set_src(ui_node_147, &app_icon_light_64);
     lv_obj_t *ui_node_148 = lv_image_create(ui_asset_bank);
     if (handles) handles->node_148 = ui_node_148;
     lv_obj_set_size(ui_node_148, 1, 1);
-    lv_image_set_src(ui_node_148, &ft_archive_40);
+    lv_image_set_src(ui_node_148, &ft_archive_18);
     lv_obj_t *ui_node_149 = lv_image_create(ui_asset_bank);
     if (handles) handles->node_149 = ui_node_149;
     lv_obj_set_size(ui_node_149, 1, 1);
-    lv_image_set_src(ui_node_149, &ft_audio_18);
+    lv_image_set_src(ui_node_149, &ft_archive_20);
     lv_obj_t *ui_node_150 = lv_image_create(ui_asset_bank);
     if (handles) handles->node_150 = ui_node_150;
     lv_obj_set_size(ui_node_150, 1, 1);
-    lv_image_set_src(ui_node_150, &ft_audio_20);
+    lv_image_set_src(ui_node_150, &ft_archive_40);
     lv_obj_t *ui_node_151 = lv_image_create(ui_asset_bank);
     if (handles) handles->node_151 = ui_node_151;
     lv_obj_set_size(ui_node_151, 1, 1);
-    lv_image_set_src(ui_node_151, &ft_audio_40);
+    lv_image_set_src(ui_node_151, &ft_audio_18);
     lv_obj_t *ui_node_152 = lv_image_create(ui_asset_bank);
     if (handles) handles->node_152 = ui_node_152;
     lv_obj_set_size(ui_node_152, 1, 1);
-    lv_image_set_src(ui_node_152, &ft_code_18);
+    lv_image_set_src(ui_node_152, &ft_audio_20);
     lv_obj_t *ui_node_153 = lv_image_create(ui_asset_bank);
     if (handles) handles->node_153 = ui_node_153;
     lv_obj_set_size(ui_node_153, 1, 1);
-    lv_image_set_src(ui_node_153, &ft_code_20);
+    lv_image_set_src(ui_node_153, &ft_audio_40);
     lv_obj_t *ui_node_154 = lv_image_create(ui_asset_bank);
     if (handles) handles->node_154 = ui_node_154;
     lv_obj_set_size(ui_node_154, 1, 1);
-    lv_image_set_src(ui_node_154, &ft_code_40);
+    lv_image_set_src(ui_node_154, &ft_code_18);
     lv_obj_t *ui_node_155 = lv_image_create(ui_asset_bank);
     if (handles) handles->node_155 = ui_node_155;
     lv_obj_set_size(ui_node_155, 1, 1);
-    lv_image_set_src(ui_node_155, &ft_database_18);
+    lv_image_set_src(ui_node_155, &ft_code_20);
     lv_obj_t *ui_node_156 = lv_image_create(ui_asset_bank);
     if (handles) handles->node_156 = ui_node_156;
     lv_obj_set_size(ui_node_156, 1, 1);
-    lv_image_set_src(ui_node_156, &ft_database_20);
+    lv_image_set_src(ui_node_156, &ft_code_40);
     lv_obj_t *ui_node_157 = lv_image_create(ui_asset_bank);
     if (handles) handles->node_157 = ui_node_157;
     lv_obj_set_size(ui_node_157, 1, 1);
-    lv_image_set_src(ui_node_157, &ft_database_40);
+    lv_image_set_src(ui_node_157, &ft_database_18);
     lv_obj_t *ui_node_158 = lv_image_create(ui_asset_bank);
     if (handles) handles->node_158 = ui_node_158;
     lv_obj_set_size(ui_node_158, 1, 1);
-    lv_image_set_src(ui_node_158, &ft_disc_18);
+    lv_image_set_src(ui_node_158, &ft_database_20);
     lv_obj_t *ui_node_159 = lv_image_create(ui_asset_bank);
     if (handles) handles->node_159 = ui_node_159;
     lv_obj_set_size(ui_node_159, 1, 1);
-    lv_image_set_src(ui_node_159, &ft_disc_20);
+    lv_image_set_src(ui_node_159, &ft_database_40);
     lv_obj_t *ui_node_160 = lv_image_create(ui_asset_bank);
     if (handles) handles->node_160 = ui_node_160;
     lv_obj_set_size(ui_node_160, 1, 1);
-    lv_image_set_src(ui_node_160, &ft_disc_40);
+    lv_image_set_src(ui_node_160, &ft_disc_18);
     lv_obj_t *ui_node_161 = lv_image_create(ui_asset_bank);
     if (handles) handles->node_161 = ui_node_161;
     lv_obj_set_size(ui_node_161, 1, 1);
-    lv_image_set_src(ui_node_161, &ft_excel_18);
+    lv_image_set_src(ui_node_161, &ft_disc_20);
     lv_obj_t *ui_node_162 = lv_image_create(ui_asset_bank);
     if (handles) handles->node_162 = ui_node_162;
     lv_obj_set_size(ui_node_162, 1, 1);
-    lv_image_set_src(ui_node_162, &ft_excel_20);
+    lv_image_set_src(ui_node_162, &ft_disc_40);
     lv_obj_t *ui_node_163 = lv_image_create(ui_asset_bank);
     if (handles) handles->node_163 = ui_node_163;
     lv_obj_set_size(ui_node_163, 1, 1);
-    lv_image_set_src(ui_node_163, &ft_excel_40);
+    lv_image_set_src(ui_node_163, &ft_excel_18);
     lv_obj_t *ui_node_164 = lv_image_create(ui_asset_bank);
     if (handles) handles->node_164 = ui_node_164;
     lv_obj_set_size(ui_node_164, 1, 1);
-    lv_image_set_src(ui_node_164, &ft_exec_18);
+    lv_image_set_src(ui_node_164, &ft_excel_20);
     lv_obj_t *ui_node_165 = lv_image_create(ui_asset_bank);
     if (handles) handles->node_165 = ui_node_165;
     lv_obj_set_size(ui_node_165, 1, 1);
-    lv_image_set_src(ui_node_165, &ft_exec_20);
+    lv_image_set_src(ui_node_165, &ft_excel_40);
     lv_obj_t *ui_node_166 = lv_image_create(ui_asset_bank);
     if (handles) handles->node_166 = ui_node_166;
     lv_obj_set_size(ui_node_166, 1, 1);
-    lv_image_set_src(ui_node_166, &ft_exec_40);
+    lv_image_set_src(ui_node_166, &ft_exec_18);
     lv_obj_t *ui_node_167 = lv_image_create(ui_asset_bank);
     if (handles) handles->node_167 = ui_node_167;
     lv_obj_set_size(ui_node_167, 1, 1);
-    lv_image_set_src(ui_node_167, &ft_folder_18);
+    lv_image_set_src(ui_node_167, &ft_exec_20);
     lv_obj_t *ui_node_168 = lv_image_create(ui_asset_bank);
     if (handles) handles->node_168 = ui_node_168;
     lv_obj_set_size(ui_node_168, 1, 1);
-    lv_image_set_src(ui_node_168, &ft_folder_20);
+    lv_image_set_src(ui_node_168, &ft_exec_40);
     lv_obj_t *ui_node_169 = lv_image_create(ui_asset_bank);
     if (handles) handles->node_169 = ui_node_169;
     lv_obj_set_size(ui_node_169, 1, 1);
-    lv_image_set_src(ui_node_169, &ft_folder_40);
+    lv_image_set_src(ui_node_169, &ft_folder_18);
     lv_obj_t *ui_node_170 = lv_image_create(ui_asset_bank);
     if (handles) handles->node_170 = ui_node_170;
     lv_obj_set_size(ui_node_170, 1, 1);
-    lv_image_set_src(ui_node_170, &ft_folder_open_18);
+    lv_image_set_src(ui_node_170, &ft_folder_20);
     lv_obj_t *ui_node_171 = lv_image_create(ui_asset_bank);
     if (handles) handles->node_171 = ui_node_171;
     lv_obj_set_size(ui_node_171, 1, 1);
-    lv_image_set_src(ui_node_171, &ft_folder_open_20);
+    lv_image_set_src(ui_node_171, &ft_folder_40);
     lv_obj_t *ui_node_172 = lv_image_create(ui_asset_bank);
     if (handles) handles->node_172 = ui_node_172;
     lv_obj_set_size(ui_node_172, 1, 1);
-    lv_image_set_src(ui_node_172, &ft_folder_open_40);
+    lv_image_set_src(ui_node_172, &ft_folder_open_18);
     lv_obj_t *ui_node_173 = lv_image_create(ui_asset_bank);
     if (handles) handles->node_173 = ui_node_173;
     lv_obj_set_size(ui_node_173, 1, 1);
-    lv_image_set_src(ui_node_173, &ft_font_18);
+    lv_image_set_src(ui_node_173, &ft_folder_open_20);
     lv_obj_t *ui_node_174 = lv_image_create(ui_asset_bank);
     if (handles) handles->node_174 = ui_node_174;
     lv_obj_set_size(ui_node_174, 1, 1);
-    lv_image_set_src(ui_node_174, &ft_font_20);
+    lv_image_set_src(ui_node_174, &ft_folder_open_40);
     lv_obj_t *ui_node_175 = lv_image_create(ui_asset_bank);
     if (handles) handles->node_175 = ui_node_175;
     lv_obj_set_size(ui_node_175, 1, 1);
-    lv_image_set_src(ui_node_175, &ft_font_40);
+    lv_image_set_src(ui_node_175, &ft_font_18);
     lv_obj_t *ui_node_176 = lv_image_create(ui_asset_bank);
     if (handles) handles->node_176 = ui_node_176;
     lv_obj_set_size(ui_node_176, 1, 1);
-    lv_image_set_src(ui_node_176, &ft_generic_18);
+    lv_image_set_src(ui_node_176, &ft_font_20);
     lv_obj_t *ui_node_177 = lv_image_create(ui_asset_bank);
     if (handles) handles->node_177 = ui_node_177;
     lv_obj_set_size(ui_node_177, 1, 1);
-    lv_image_set_src(ui_node_177, &ft_generic_20);
+    lv_image_set_src(ui_node_177, &ft_font_40);
     lv_obj_t *ui_node_178 = lv_image_create(ui_asset_bank);
     if (handles) handles->node_178 = ui_node_178;
     lv_obj_set_size(ui_node_178, 1, 1);
-    lv_image_set_src(ui_node_178, &ft_generic_40);
+    lv_image_set_src(ui_node_178, &ft_generic_18);
     lv_obj_t *ui_node_179 = lv_image_create(ui_asset_bank);
     if (handles) handles->node_179 = ui_node_179;
     lv_obj_set_size(ui_node_179, 1, 1);
-    lv_image_set_src(ui_node_179, &ft_image_18);
+    lv_image_set_src(ui_node_179, &ft_generic_20);
     lv_obj_t *ui_node_180 = lv_image_create(ui_asset_bank);
     if (handles) handles->node_180 = ui_node_180;
     lv_obj_set_size(ui_node_180, 1, 1);
-    lv_image_set_src(ui_node_180, &ft_image_20);
+    lv_image_set_src(ui_node_180, &ft_generic_40);
     lv_obj_t *ui_node_181 = lv_image_create(ui_asset_bank);
     if (handles) handles->node_181 = ui_node_181;
     lv_obj_set_size(ui_node_181, 1, 1);
-    lv_image_set_src(ui_node_181, &ft_image_40);
+    lv_image_set_src(ui_node_181, &ft_image_18);
     lv_obj_t *ui_node_182 = lv_image_create(ui_asset_bank);
     if (handles) handles->node_182 = ui_node_182;
     lv_obj_set_size(ui_node_182, 1, 1);
-    lv_image_set_src(ui_node_182, &ft_markdown_18);
+    lv_image_set_src(ui_node_182, &ft_image_20);
     lv_obj_t *ui_node_183 = lv_image_create(ui_asset_bank);
     if (handles) handles->node_183 = ui_node_183;
     lv_obj_set_size(ui_node_183, 1, 1);
-    lv_image_set_src(ui_node_183, &ft_markdown_20);
+    lv_image_set_src(ui_node_183, &ft_image_40);
     lv_obj_t *ui_node_184 = lv_image_create(ui_asset_bank);
     if (handles) handles->node_184 = ui_node_184;
     lv_obj_set_size(ui_node_184, 1, 1);
-    lv_image_set_src(ui_node_184, &ft_markdown_40);
+    lv_image_set_src(ui_node_184, &ft_markdown_18);
     lv_obj_t *ui_node_185 = lv_image_create(ui_asset_bank);
     if (handles) handles->node_185 = ui_node_185;
     lv_obj_set_size(ui_node_185, 1, 1);
-    lv_image_set_src(ui_node_185, &ft_pdf_18);
+    lv_image_set_src(ui_node_185, &ft_markdown_20);
     lv_obj_t *ui_node_186 = lv_image_create(ui_asset_bank);
     if (handles) handles->node_186 = ui_node_186;
     lv_obj_set_size(ui_node_186, 1, 1);
-    lv_image_set_src(ui_node_186, &ft_pdf_20);
+    lv_image_set_src(ui_node_186, &ft_markdown_40);
     lv_obj_t *ui_node_187 = lv_image_create(ui_asset_bank);
     if (handles) handles->node_187 = ui_node_187;
     lv_obj_set_size(ui_node_187, 1, 1);
-    lv_image_set_src(ui_node_187, &ft_pdf_40);
+    lv_image_set_src(ui_node_187, &ft_pdf_18);
     lv_obj_t *ui_node_188 = lv_image_create(ui_asset_bank);
     if (handles) handles->node_188 = ui_node_188;
     lv_obj_set_size(ui_node_188, 1, 1);
-    lv_image_set_src(ui_node_188, &ft_powerpoint_18);
+    lv_image_set_src(ui_node_188, &ft_pdf_20);
     lv_obj_t *ui_node_189 = lv_image_create(ui_asset_bank);
     if (handles) handles->node_189 = ui_node_189;
     lv_obj_set_size(ui_node_189, 1, 1);
-    lv_image_set_src(ui_node_189, &ft_powerpoint_20);
+    lv_image_set_src(ui_node_189, &ft_pdf_40);
     lv_obj_t *ui_node_190 = lv_image_create(ui_asset_bank);
     if (handles) handles->node_190 = ui_node_190;
     lv_obj_set_size(ui_node_190, 1, 1);
-    lv_image_set_src(ui_node_190, &ft_powerpoint_40);
+    lv_image_set_src(ui_node_190, &ft_powerpoint_18);
     lv_obj_t *ui_node_191 = lv_image_create(ui_asset_bank);
     if (handles) handles->node_191 = ui_node_191;
     lv_obj_set_size(ui_node_191, 1, 1);
-    lv_image_set_src(ui_node_191, &ft_text_18);
+    lv_image_set_src(ui_node_191, &ft_powerpoint_20);
     lv_obj_t *ui_node_192 = lv_image_create(ui_asset_bank);
     if (handles) handles->node_192 = ui_node_192;
     lv_obj_set_size(ui_node_192, 1, 1);
-    lv_image_set_src(ui_node_192, &ft_text_20);
+    lv_image_set_src(ui_node_192, &ft_powerpoint_40);
     lv_obj_t *ui_node_193 = lv_image_create(ui_asset_bank);
     if (handles) handles->node_193 = ui_node_193;
     lv_obj_set_size(ui_node_193, 1, 1);
-    lv_image_set_src(ui_node_193, &ft_text_40);
+    lv_image_set_src(ui_node_193, &ft_text_18);
     lv_obj_t *ui_node_194 = lv_image_create(ui_asset_bank);
     if (handles) handles->node_194 = ui_node_194;
     lv_obj_set_size(ui_node_194, 1, 1);
-    lv_image_set_src(ui_node_194, &ft_video_18);
+    lv_image_set_src(ui_node_194, &ft_text_20);
     lv_obj_t *ui_node_195 = lv_image_create(ui_asset_bank);
     if (handles) handles->node_195 = ui_node_195;
     lv_obj_set_size(ui_node_195, 1, 1);
-    lv_image_set_src(ui_node_195, &ft_video_20);
+    lv_image_set_src(ui_node_195, &ft_text_40);
     lv_obj_t *ui_node_196 = lv_image_create(ui_asset_bank);
     if (handles) handles->node_196 = ui_node_196;
     lv_obj_set_size(ui_node_196, 1, 1);
-    lv_image_set_src(ui_node_196, &ft_video_40);
+    lv_image_set_src(ui_node_196, &ft_video_18);
     lv_obj_t *ui_node_197 = lv_image_create(ui_asset_bank);
     if (handles) handles->node_197 = ui_node_197;
     lv_obj_set_size(ui_node_197, 1, 1);
-    lv_image_set_src(ui_node_197, &ft_word_18);
+    lv_image_set_src(ui_node_197, &ft_video_20);
     lv_obj_t *ui_node_198 = lv_image_create(ui_asset_bank);
     if (handles) handles->node_198 = ui_node_198;
     lv_obj_set_size(ui_node_198, 1, 1);
-    lv_image_set_src(ui_node_198, &ft_word_20);
+    lv_image_set_src(ui_node_198, &ft_video_40);
     lv_obj_t *ui_node_199 = lv_image_create(ui_asset_bank);
     if (handles) handles->node_199 = ui_node_199;
     lv_obj_set_size(ui_node_199, 1, 1);
-    lv_image_set_src(ui_node_199, &ft_word_40);
+    lv_image_set_src(ui_node_199, &ft_word_18);
+    lv_obj_t *ui_node_200 = lv_image_create(ui_asset_bank);
+    if (handles) handles->node_200 = ui_node_200;
+    lv_obj_set_size(ui_node_200, 1, 1);
+    lv_image_set_src(ui_node_200, &ft_word_20);
+    lv_obj_t *ui_node_201 = lv_image_create(ui_asset_bank);
+    if (handles) handles->node_201 = ui_node_201;
+    lv_obj_set_size(ui_node_201, 1, 1);
+    lv_image_set_src(ui_node_201, &ft_word_40);
     lv_group_add_obj(ui_focus_group_explorer, ui_ribbon_tab_0);
     lv_group_add_obj(ui_focus_group_explorer, ui_ribbon_tab_1);
     lv_group_add_obj(ui_focus_group_explorer, ui_ribbon_tab_2);
@@ -13452,6 +13799,8 @@ lv_obj_t *ui_explorer_lookup(ui_explorer_t *handles, const char *id)
     if (strcmp(id, "node_197") == 0) return handles->node_197;
     if (strcmp(id, "node_198") == 0) return handles->node_198;
     if (strcmp(id, "node_199") == 0) return handles->node_199;
+    if (strcmp(id, "node_200") == 0) return handles->node_200;
+    if (strcmp(id, "node_201") == 0) return handles->node_201;
     return NULL;
 }
 
@@ -13516,6 +13865,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     if (handles) handles->set_close_btn = ui_set_close_btn;
     lv_obj_add_style(ui_set_close_btn, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_set_close_btn, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_set_close_btn, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_set_close_btn, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_set_close_btn, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_set_close_btn, 26, 26);
@@ -13562,6 +13912,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     if (handles) handles->set_nav_appearance = ui_set_nav_appearance;
     lv_obj_add_style(ui_set_nav_appearance, &ui_style_settings_nav_button_main_checked, LV_PART_MAIN | LV_STATE_CHECKED);
     lv_obj_add_style(ui_set_nav_appearance, &ui_style_settings_nav_button_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_set_nav_appearance, &ui_style_settings_nav_button_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_set_nav_appearance, &ui_style_settings_nav_button_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_set_nav_appearance, &ui_style_settings_nav_button_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_set_nav_appearance, lv_pct(100), 28);
@@ -13582,6 +13933,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     if (handles) handles->set_nav_layout = ui_set_nav_layout;
     lv_obj_add_style(ui_set_nav_layout, &ui_style_settings_nav_button_main_checked, LV_PART_MAIN | LV_STATE_CHECKED);
     lv_obj_add_style(ui_set_nav_layout, &ui_style_settings_nav_button_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_set_nav_layout, &ui_style_settings_nav_button_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_set_nav_layout, &ui_style_settings_nav_button_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_set_nav_layout, &ui_style_settings_nav_button_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_set_nav_layout, lv_pct(100), 28);
@@ -13601,6 +13953,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     if (handles) handles->set_nav_files = ui_set_nav_files;
     lv_obj_add_style(ui_set_nav_files, &ui_style_settings_nav_button_main_checked, LV_PART_MAIN | LV_STATE_CHECKED);
     lv_obj_add_style(ui_set_nav_files, &ui_style_settings_nav_button_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_set_nav_files, &ui_style_settings_nav_button_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_set_nav_files, &ui_style_settings_nav_button_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_set_nav_files, &ui_style_settings_nav_button_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_set_nav_files, lv_pct(100), 28);
@@ -13620,6 +13973,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     if (handles) handles->set_nav_performance = ui_set_nav_performance;
     lv_obj_add_style(ui_set_nav_performance, &ui_style_settings_nav_button_main_checked, LV_PART_MAIN | LV_STATE_CHECKED);
     lv_obj_add_style(ui_set_nav_performance, &ui_style_settings_nav_button_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_set_nav_performance, &ui_style_settings_nav_button_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_set_nav_performance, &ui_style_settings_nav_button_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_set_nav_performance, &ui_style_settings_nav_button_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_set_nav_performance, lv_pct(100), 28);
@@ -13639,6 +13993,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     if (handles) handles->set_nav_shortcuts = ui_set_nav_shortcuts;
     lv_obj_add_style(ui_set_nav_shortcuts, &ui_style_settings_nav_button_main_checked, LV_PART_MAIN | LV_STATE_CHECKED);
     lv_obj_add_style(ui_set_nav_shortcuts, &ui_style_settings_nav_button_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_set_nav_shortcuts, &ui_style_settings_nav_button_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_set_nav_shortcuts, &ui_style_settings_nav_button_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_set_nav_shortcuts, &ui_style_settings_nav_button_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_set_nav_shortcuts, lv_pct(100), 28);
@@ -13658,6 +14013,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     if (handles) handles->set_nav_about = ui_set_nav_about;
     lv_obj_add_style(ui_set_nav_about, &ui_style_settings_nav_button_main_checked, LV_PART_MAIN | LV_STATE_CHECKED);
     lv_obj_add_style(ui_set_nav_about, &ui_style_settings_nav_button_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_set_nav_about, &ui_style_settings_nav_button_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_set_nav_about, &ui_style_settings_nav_button_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_set_nav_about, &ui_style_settings_nav_button_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_set_nav_about, lv_pct(100), 28);
@@ -13694,6 +14050,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     if (handles) handles->set_reset_defaults = ui_set_reset_defaults;
     lv_obj_add_style(ui_set_reset_defaults, &ui_style_danger_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_set_reset_defaults, &ui_style_danger_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_set_reset_defaults, &ui_style_danger_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_set_reset_defaults, &ui_style_danger_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_set_reset_defaults, &ui_style_danger_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_set_reset_defaults, lv_pct(100), 30);
@@ -13822,6 +14179,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     if (handles) handles->set_theme_import = ui_set_theme_import;
     lv_obj_add_style(ui_set_theme_import, &ui_style_chrome_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_add_style(ui_set_theme_import, &ui_style_chrome_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_add_style(ui_set_theme_import, &ui_style_chrome_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_set_theme_import, &ui_style_chrome_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_set_theme_import, &ui_style_chrome_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_layout(ui_set_theme_import, LV_LAYOUT_FLEX);
@@ -13874,6 +14232,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     if (handles) handles->set_scheme_system = ui_set_scheme_system;
     lv_obj_add_style(ui_set_scheme_system, &ui_style_settings_segment_btn_main_checked, LV_PART_MAIN | LV_STATE_CHECKED);
     lv_obj_add_style(ui_set_scheme_system, &ui_style_settings_segment_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_set_scheme_system, &ui_style_settings_segment_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_set_scheme_system, &ui_style_settings_segment_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_set_layout(ui_set_scheme_system, LV_LAYOUT_FLEX);
     lv_obj_set_flex_flow(ui_set_scheme_system, LV_FLEX_FLOW_ROW);
@@ -13887,6 +14246,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     if (handles) handles->set_scheme_light = ui_set_scheme_light;
     lv_obj_add_style(ui_set_scheme_light, &ui_style_settings_segment_btn_main_checked, LV_PART_MAIN | LV_STATE_CHECKED);
     lv_obj_add_style(ui_set_scheme_light, &ui_style_settings_segment_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_set_scheme_light, &ui_style_settings_segment_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_set_scheme_light, &ui_style_settings_segment_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_set_layout(ui_set_scheme_light, LV_LAYOUT_FLEX);
     lv_obj_set_flex_flow(ui_set_scheme_light, LV_FLEX_FLOW_ROW);
@@ -13900,6 +14260,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     if (handles) handles->set_scheme_dark = ui_set_scheme_dark;
     lv_obj_add_style(ui_set_scheme_dark, &ui_style_settings_segment_btn_main_checked, LV_PART_MAIN | LV_STATE_CHECKED);
     lv_obj_add_style(ui_set_scheme_dark, &ui_style_settings_segment_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_set_scheme_dark, &ui_style_settings_segment_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_set_scheme_dark, &ui_style_settings_segment_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_set_layout(ui_set_scheme_dark, LV_LAYOUT_FLEX);
     lv_obj_set_flex_flow(ui_set_scheme_dark, LV_FLEX_FLOW_ROW);
@@ -13957,6 +14318,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_set_accent_default = lv_button_create(ui_set_accent_row);
     if (handles) handles->set_accent_default = ui_set_accent_default;
     lv_obj_add_style(ui_set_accent_default, &ui_style_settings_link_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_set_accent_default, &ui_style_settings_link_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_set_accent_default, &ui_style_settings_link_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_set_layout(ui_set_accent_default, LV_LAYOUT_FLEX);
     lv_obj_set_flex_flow(ui_set_accent_default, LV_FLEX_FLOW_ROW);
@@ -16084,6 +16446,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_clear_custom_bindings = lv_button_create(ui_node_203);
     if (handles) handles->clear_custom_bindings = ui_clear_custom_bindings;
     lv_obj_add_style(ui_clear_custom_bindings, &ui_style_settings_link_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_clear_custom_bindings, &ui_style_settings_link_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_clear_custom_bindings, &ui_style_settings_link_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_set_layout(ui_clear_custom_bindings, LV_LAYOUT_FLEX);
     lv_obj_set_flex_flow(ui_clear_custom_bindings, LV_FLEX_FLOW_ROW);
@@ -16164,6 +16527,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_sc_nav_up_clear = lv_button_create(ui_node_209);
     if (handles) handles->sc_nav_up_clear = ui_sc_nav_up_clear;
     lv_obj_add_style(ui_sc_nav_up_clear, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sc_nav_up_clear, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sc_nav_up_clear, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sc_nav_up_clear, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_sc_nav_up_clear, 22, 22);
@@ -16225,6 +16589,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_sc_nav_back_clear = lv_button_create(ui_node_214);
     if (handles) handles->sc_nav_back_clear = ui_sc_nav_back_clear;
     lv_obj_add_style(ui_sc_nav_back_clear, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sc_nav_back_clear, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sc_nav_back_clear, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sc_nav_back_clear, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_sc_nav_back_clear, 22, 22);
@@ -16286,6 +16651,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_sc_nav_forward_clear = lv_button_create(ui_node_219);
     if (handles) handles->sc_nav_forward_clear = ui_sc_nav_forward_clear;
     lv_obj_add_style(ui_sc_nav_forward_clear, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sc_nav_forward_clear, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sc_nav_forward_clear, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sc_nav_forward_clear, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_sc_nav_forward_clear, 22, 22);
@@ -16347,6 +16713,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_sc_nav_home_clear = lv_button_create(ui_node_224);
     if (handles) handles->sc_nav_home_clear = ui_sc_nav_home_clear;
     lv_obj_add_style(ui_sc_nav_home_clear, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sc_nav_home_clear, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sc_nav_home_clear, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sc_nav_home_clear, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_sc_nav_home_clear, 22, 22);
@@ -16408,6 +16775,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_sc_nav_address_clear = lv_button_create(ui_node_229);
     if (handles) handles->sc_nav_address_clear = ui_sc_nav_address_clear;
     lv_obj_add_style(ui_sc_nav_address_clear, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sc_nav_address_clear, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sc_nav_address_clear, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sc_nav_address_clear, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_sc_nav_address_clear, 22, 22);
@@ -16469,6 +16837,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_sc_nav_bookmarkCurrent_clear = lv_button_create(ui_node_234);
     if (handles) handles->sc_nav_bookmarkCurrent_clear = ui_sc_nav_bookmarkCurrent_clear;
     lv_obj_add_style(ui_sc_nav_bookmarkCurrent_clear, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sc_nav_bookmarkCurrent_clear, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sc_nav_bookmarkCurrent_clear, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sc_nav_bookmarkCurrent_clear, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_sc_nav_bookmarkCurrent_clear, 22, 22);
@@ -16530,6 +16899,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_sc_tab_new_clear = lv_button_create(ui_node_239);
     if (handles) handles->sc_tab_new_clear = ui_sc_tab_new_clear;
     lv_obj_add_style(ui_sc_tab_new_clear, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sc_tab_new_clear, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sc_tab_new_clear, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sc_tab_new_clear, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_sc_tab_new_clear, 22, 22);
@@ -16591,6 +16961,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_sc_tab_close_clear = lv_button_create(ui_node_244);
     if (handles) handles->sc_tab_close_clear = ui_sc_tab_close_clear;
     lv_obj_add_style(ui_sc_tab_close_clear, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sc_tab_close_clear, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sc_tab_close_clear, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sc_tab_close_clear, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_sc_tab_close_clear, 22, 22);
@@ -16652,6 +17023,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_sc_tab_restoreClosed_clear = lv_button_create(ui_node_249);
     if (handles) handles->sc_tab_restoreClosed_clear = ui_sc_tab_restoreClosed_clear;
     lv_obj_add_style(ui_sc_tab_restoreClosed_clear, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sc_tab_restoreClosed_clear, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sc_tab_restoreClosed_clear, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sc_tab_restoreClosed_clear, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_sc_tab_restoreClosed_clear, 22, 22);
@@ -16713,6 +17085,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_sc_tab_next_clear = lv_button_create(ui_node_254);
     if (handles) handles->sc_tab_next_clear = ui_sc_tab_next_clear;
     lv_obj_add_style(ui_sc_tab_next_clear, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sc_tab_next_clear, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sc_tab_next_clear, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sc_tab_next_clear, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_sc_tab_next_clear, 22, 22);
@@ -16774,6 +17147,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_sc_tab_prev_clear = lv_button_create(ui_node_259);
     if (handles) handles->sc_tab_prev_clear = ui_sc_tab_prev_clear;
     lv_obj_add_style(ui_sc_tab_prev_clear, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sc_tab_prev_clear, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sc_tab_prev_clear, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sc_tab_prev_clear, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_sc_tab_prev_clear, 22, 22);
@@ -16835,6 +17209,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_sc_view_hidden_clear = lv_button_create(ui_node_264);
     if (handles) handles->sc_view_hidden_clear = ui_sc_view_hidden_clear;
     lv_obj_add_style(ui_sc_view_hidden_clear, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sc_view_hidden_clear, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sc_view_hidden_clear, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sc_view_hidden_clear, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_sc_view_hidden_clear, 22, 22);
@@ -16896,6 +17271,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_sc_view_list_clear = lv_button_create(ui_node_269);
     if (handles) handles->sc_view_list_clear = ui_sc_view_list_clear;
     lv_obj_add_style(ui_sc_view_list_clear, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sc_view_list_clear, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sc_view_list_clear, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sc_view_list_clear, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_sc_view_list_clear, 22, 22);
@@ -16957,6 +17333,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_sc_view_grid_clear = lv_button_create(ui_node_274);
     if (handles) handles->sc_view_grid_clear = ui_sc_view_grid_clear;
     lv_obj_add_style(ui_sc_view_grid_clear, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sc_view_grid_clear, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sc_view_grid_clear, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sc_view_grid_clear, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_sc_view_grid_clear, 22, 22);
@@ -17018,6 +17395,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_sc_view_details_clear = lv_button_create(ui_node_279);
     if (handles) handles->sc_view_details_clear = ui_sc_view_details_clear;
     lv_obj_add_style(ui_sc_view_details_clear, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sc_view_details_clear, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sc_view_details_clear, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sc_view_details_clear, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_sc_view_details_clear, 22, 22);
@@ -17079,6 +17457,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_sc_file_newFolder_clear = lv_button_create(ui_node_284);
     if (handles) handles->sc_file_newFolder_clear = ui_sc_file_newFolder_clear;
     lv_obj_add_style(ui_sc_file_newFolder_clear, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sc_file_newFolder_clear, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sc_file_newFolder_clear, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sc_file_newFolder_clear, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_sc_file_newFolder_clear, 22, 22);
@@ -17140,6 +17519,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_sc_file_newFile_clear = lv_button_create(ui_node_289);
     if (handles) handles->sc_file_newFile_clear = ui_sc_file_newFile_clear;
     lv_obj_add_style(ui_sc_file_newFile_clear, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sc_file_newFile_clear, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sc_file_newFile_clear, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sc_file_newFile_clear, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_sc_file_newFile_clear, 22, 22);
@@ -17201,6 +17581,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_sc_file_newWindow_clear = lv_button_create(ui_node_294);
     if (handles) handles->sc_file_newWindow_clear = ui_sc_file_newWindow_clear;
     lv_obj_add_style(ui_sc_file_newWindow_clear, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sc_file_newWindow_clear, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sc_file_newWindow_clear, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sc_file_newWindow_clear, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_sc_file_newWindow_clear, 22, 22);
@@ -17262,6 +17643,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_sc_file_selectAll_clear = lv_button_create(ui_node_299);
     if (handles) handles->sc_file_selectAll_clear = ui_sc_file_selectAll_clear;
     lv_obj_add_style(ui_sc_file_selectAll_clear, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sc_file_selectAll_clear, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sc_file_selectAll_clear, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sc_file_selectAll_clear, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_sc_file_selectAll_clear, 22, 22);
@@ -17323,6 +17705,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_sc_file_invertSelection_clear = lv_button_create(ui_node_304);
     if (handles) handles->sc_file_invertSelection_clear = ui_sc_file_invertSelection_clear;
     lv_obj_add_style(ui_sc_file_invertSelection_clear, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sc_file_invertSelection_clear, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sc_file_invertSelection_clear, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sc_file_invertSelection_clear, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_sc_file_invertSelection_clear, 22, 22);
@@ -17384,6 +17767,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_sc_file_rename_clear = lv_button_create(ui_node_309);
     if (handles) handles->sc_file_rename_clear = ui_sc_file_rename_clear;
     lv_obj_add_style(ui_sc_file_rename_clear, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sc_file_rename_clear, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sc_file_rename_clear, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sc_file_rename_clear, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_sc_file_rename_clear, 22, 22);
@@ -17445,6 +17829,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_sc_file_trash_clear = lv_button_create(ui_node_314);
     if (handles) handles->sc_file_trash_clear = ui_sc_file_trash_clear;
     lv_obj_add_style(ui_sc_file_trash_clear, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sc_file_trash_clear, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sc_file_trash_clear, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sc_file_trash_clear, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_sc_file_trash_clear, 22, 22);
@@ -17506,6 +17891,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_sc_file_delete_clear = lv_button_create(ui_node_319);
     if (handles) handles->sc_file_delete_clear = ui_sc_file_delete_clear;
     lv_obj_add_style(ui_sc_file_delete_clear, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sc_file_delete_clear, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sc_file_delete_clear, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sc_file_delete_clear, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_sc_file_delete_clear, 22, 22);
@@ -17567,6 +17953,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_sc_file_copy_clear = lv_button_create(ui_node_324);
     if (handles) handles->sc_file_copy_clear = ui_sc_file_copy_clear;
     lv_obj_add_style(ui_sc_file_copy_clear, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sc_file_copy_clear, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sc_file_copy_clear, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sc_file_copy_clear, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_sc_file_copy_clear, 22, 22);
@@ -17628,6 +18015,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_sc_file_cut_clear = lv_button_create(ui_node_329);
     if (handles) handles->sc_file_cut_clear = ui_sc_file_cut_clear;
     lv_obj_add_style(ui_sc_file_cut_clear, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sc_file_cut_clear, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sc_file_cut_clear, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sc_file_cut_clear, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_sc_file_cut_clear, 22, 22);
@@ -17689,6 +18077,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_sc_file_paste_clear = lv_button_create(ui_node_334);
     if (handles) handles->sc_file_paste_clear = ui_sc_file_paste_clear;
     lv_obj_add_style(ui_sc_file_paste_clear, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sc_file_paste_clear, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sc_file_paste_clear, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sc_file_paste_clear, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_sc_file_paste_clear, 22, 22);
@@ -17750,6 +18139,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_sc_file_copyPath_clear = lv_button_create(ui_node_339);
     if (handles) handles->sc_file_copyPath_clear = ui_sc_file_copyPath_clear;
     lv_obj_add_style(ui_sc_file_copyPath_clear, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sc_file_copyPath_clear, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sc_file_copyPath_clear, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sc_file_copyPath_clear, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_sc_file_copyPath_clear, 22, 22);
@@ -17811,6 +18201,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_sc_file_undo_clear = lv_button_create(ui_node_344);
     if (handles) handles->sc_file_undo_clear = ui_sc_file_undo_clear;
     lv_obj_add_style(ui_sc_file_undo_clear, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sc_file_undo_clear, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sc_file_undo_clear, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sc_file_undo_clear, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_sc_file_undo_clear, 22, 22);
@@ -17872,6 +18263,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_sc_file_redo_clear = lv_button_create(ui_node_349);
     if (handles) handles->sc_file_redo_clear = ui_sc_file_redo_clear;
     lv_obj_add_style(ui_sc_file_redo_clear, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sc_file_redo_clear, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sc_file_redo_clear, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sc_file_redo_clear, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_sc_file_redo_clear, 22, 22);
@@ -17933,6 +18325,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_sc_file_properties_clear = lv_button_create(ui_node_354);
     if (handles) handles->sc_file_properties_clear = ui_sc_file_properties_clear;
     lv_obj_add_style(ui_sc_file_properties_clear, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sc_file_properties_clear, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sc_file_properties_clear, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sc_file_properties_clear, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_sc_file_properties_clear, 22, 22);
@@ -17994,6 +18387,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_sc_pane_next_clear = lv_button_create(ui_node_359);
     if (handles) handles->sc_pane_next_clear = ui_sc_pane_next_clear;
     lv_obj_add_style(ui_sc_pane_next_clear, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sc_pane_next_clear, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sc_pane_next_clear, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sc_pane_next_clear, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_sc_pane_next_clear, 22, 22);
@@ -18055,6 +18449,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_sc_pane_prev_clear = lv_button_create(ui_node_364);
     if (handles) handles->sc_pane_prev_clear = ui_sc_pane_prev_clear;
     lv_obj_add_style(ui_sc_pane_prev_clear, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sc_pane_prev_clear, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sc_pane_prev_clear, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sc_pane_prev_clear, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_sc_pane_prev_clear, 22, 22);
@@ -18116,6 +18511,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_sc_tools_search_clear = lv_button_create(ui_node_369);
     if (handles) handles->sc_tools_search_clear = ui_sc_tools_search_clear;
     lv_obj_add_style(ui_sc_tools_search_clear, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sc_tools_search_clear, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sc_tools_search_clear, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sc_tools_search_clear, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_sc_tools_search_clear, 22, 22);
@@ -18177,6 +18573,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_sc_tools_sidebar_clear = lv_button_create(ui_node_374);
     if (handles) handles->sc_tools_sidebar_clear = ui_sc_tools_sidebar_clear;
     lv_obj_add_style(ui_sc_tools_sidebar_clear, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sc_tools_sidebar_clear, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sc_tools_sidebar_clear, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sc_tools_sidebar_clear, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_sc_tools_sidebar_clear, 22, 22);
@@ -18238,6 +18635,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_sc_tools_settings_clear = lv_button_create(ui_node_379);
     if (handles) handles->sc_tools_settings_clear = ui_sc_tools_settings_clear;
     lv_obj_add_style(ui_sc_tools_settings_clear, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sc_tools_settings_clear, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sc_tools_settings_clear, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sc_tools_settings_clear, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_sc_tools_settings_clear, 22, 22);
@@ -18299,6 +18697,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_sc_tools_quicklook_clear = lv_button_create(ui_node_384);
     if (handles) handles->sc_tools_quicklook_clear = ui_sc_tools_quicklook_clear;
     lv_obj_add_style(ui_sc_tools_quicklook_clear, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sc_tools_quicklook_clear, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sc_tools_quicklook_clear, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sc_tools_quicklook_clear, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_sc_tools_quicklook_clear, 22, 22);
@@ -18360,6 +18759,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_sc_app_fullscreen_clear = lv_button_create(ui_node_389);
     if (handles) handles->sc_app_fullscreen_clear = ui_sc_app_fullscreen_clear;
     lv_obj_add_style(ui_sc_app_fullscreen_clear, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sc_app_fullscreen_clear, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sc_app_fullscreen_clear, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sc_app_fullscreen_clear, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_sc_app_fullscreen_clear, 22, 22);
@@ -18421,6 +18821,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_sc_refresh_clear = lv_button_create(ui_node_394);
     if (handles) handles->sc_refresh_clear = ui_sc_refresh_clear;
     lv_obj_add_style(ui_sc_refresh_clear, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sc_refresh_clear, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sc_refresh_clear, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sc_refresh_clear, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_sc_refresh_clear, 22, 22);
@@ -18482,6 +18883,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_sc_toggle_transfers_clear = lv_button_create(ui_node_399);
     if (handles) handles->sc_toggle_transfers_clear = ui_sc_toggle_transfers_clear;
     lv_obj_add_style(ui_sc_toggle_transfers_clear, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sc_toggle_transfers_clear, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sc_toggle_transfers_clear, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sc_toggle_transfers_clear, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_sc_toggle_transfers_clear, 22, 22);
@@ -18556,6 +18958,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_sc_view_columns_clear = lv_button_create(ui_node_406);
     if (handles) handles->sc_view_columns_clear = ui_sc_view_columns_clear;
     lv_obj_add_style(ui_sc_view_columns_clear, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sc_view_columns_clear, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sc_view_columns_clear, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sc_view_columns_clear, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_sc_view_columns_clear, 22, 22);
@@ -18617,6 +19020,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_sc_view_tree_clear = lv_button_create(ui_node_411);
     if (handles) handles->sc_view_tree_clear = ui_sc_view_tree_clear;
     lv_obj_add_style(ui_sc_view_tree_clear, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sc_view_tree_clear, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sc_view_tree_clear, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sc_view_tree_clear, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_sc_view_tree_clear, 22, 22);
@@ -18678,6 +19082,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_sc_file_batchRename_clear = lv_button_create(ui_node_416);
     if (handles) handles->sc_file_batchRename_clear = ui_sc_file_batchRename_clear;
     lv_obj_add_style(ui_sc_file_batchRename_clear, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sc_file_batchRename_clear, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sc_file_batchRename_clear, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sc_file_batchRename_clear, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_sc_file_batchRename_clear, 22, 22);
@@ -18739,6 +19144,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_sc_split_vertical_clear = lv_button_create(ui_node_421);
     if (handles) handles->sc_split_vertical_clear = ui_sc_split_vertical_clear;
     lv_obj_add_style(ui_sc_split_vertical_clear, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sc_split_vertical_clear, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sc_split_vertical_clear, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sc_split_vertical_clear, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_sc_split_vertical_clear, 22, 22);
@@ -18800,6 +19206,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_sc_split_horizontal_clear = lv_button_create(ui_node_426);
     if (handles) handles->sc_split_horizontal_clear = ui_sc_split_horizontal_clear;
     lv_obj_add_style(ui_sc_split_horizontal_clear, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sc_split_horizontal_clear, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sc_split_horizontal_clear, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sc_split_horizontal_clear, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_sc_split_horizontal_clear, 22, 22);
@@ -18861,6 +19268,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_sc_pane_close_clear = lv_button_create(ui_node_431);
     if (handles) handles->sc_pane_close_clear = ui_sc_pane_close_clear;
     lv_obj_add_style(ui_sc_pane_close_clear, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sc_pane_close_clear, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sc_pane_close_clear, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sc_pane_close_clear, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_sc_pane_close_clear, 22, 22);
@@ -18922,6 +19330,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_sc_pane_focusLeft_clear = lv_button_create(ui_node_436);
     if (handles) handles->sc_pane_focusLeft_clear = ui_sc_pane_focusLeft_clear;
     lv_obj_add_style(ui_sc_pane_focusLeft_clear, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sc_pane_focusLeft_clear, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sc_pane_focusLeft_clear, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sc_pane_focusLeft_clear, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_sc_pane_focusLeft_clear, 22, 22);
@@ -18983,6 +19392,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_sc_pane_focusRight_clear = lv_button_create(ui_node_441);
     if (handles) handles->sc_pane_focusRight_clear = ui_sc_pane_focusRight_clear;
     lv_obj_add_style(ui_sc_pane_focusRight_clear, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sc_pane_focusRight_clear, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sc_pane_focusRight_clear, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sc_pane_focusRight_clear, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_sc_pane_focusRight_clear, 22, 22);
@@ -19044,6 +19454,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_sc_pane_focusUp_clear = lv_button_create(ui_node_446);
     if (handles) handles->sc_pane_focusUp_clear = ui_sc_pane_focusUp_clear;
     lv_obj_add_style(ui_sc_pane_focusUp_clear, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sc_pane_focusUp_clear, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sc_pane_focusUp_clear, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sc_pane_focusUp_clear, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_sc_pane_focusUp_clear, 22, 22);
@@ -19105,6 +19516,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_sc_pane_focusDown_clear = lv_button_create(ui_node_451);
     if (handles) handles->sc_pane_focusDown_clear = ui_sc_pane_focusDown_clear;
     lv_obj_add_style(ui_sc_pane_focusDown_clear, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sc_pane_focusDown_clear, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sc_pane_focusDown_clear, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sc_pane_focusDown_clear, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_sc_pane_focusDown_clear, 22, 22);
@@ -19166,6 +19578,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_sc_pane_swap_clear = lv_button_create(ui_node_456);
     if (handles) handles->sc_pane_swap_clear = ui_sc_pane_swap_clear;
     lv_obj_add_style(ui_sc_pane_swap_clear, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sc_pane_swap_clear, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sc_pane_swap_clear, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sc_pane_swap_clear, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_sc_pane_swap_clear, 22, 22);
@@ -19227,6 +19640,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_sc_tools_palette_clear = lv_button_create(ui_node_461);
     if (handles) handles->sc_tools_palette_clear = ui_sc_tools_palette_clear;
     lv_obj_add_style(ui_sc_tools_palette_clear, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sc_tools_palette_clear, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sc_tools_palette_clear, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sc_tools_palette_clear, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_sc_tools_palette_clear, 22, 22);
@@ -19288,6 +19702,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_sc_tools_globalFinder_clear = lv_button_create(ui_node_466);
     if (handles) handles->sc_tools_globalFinder_clear = ui_sc_tools_globalFinder_clear;
     lv_obj_add_style(ui_sc_tools_globalFinder_clear, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sc_tools_globalFinder_clear, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sc_tools_globalFinder_clear, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sc_tools_globalFinder_clear, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_sc_tools_globalFinder_clear, 22, 22);
@@ -19349,6 +19764,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_sc_tools_ribbon_clear = lv_button_create(ui_node_471);
     if (handles) handles->sc_tools_ribbon_clear = ui_sc_tools_ribbon_clear;
     lv_obj_add_style(ui_sc_tools_ribbon_clear, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sc_tools_ribbon_clear, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sc_tools_ribbon_clear, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sc_tools_ribbon_clear, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_sc_tools_ribbon_clear, 22, 22);
@@ -19410,6 +19826,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_sc_tools_theme_clear = lv_button_create(ui_node_476);
     if (handles) handles->sc_tools_theme_clear = ui_sc_tools_theme_clear;
     lv_obj_add_style(ui_sc_tools_theme_clear, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sc_tools_theme_clear, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sc_tools_theme_clear, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sc_tools_theme_clear, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_sc_tools_theme_clear, 22, 22);
@@ -19471,6 +19888,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_sc_tools_terminal_clear = lv_button_create(ui_node_481);
     if (handles) handles->sc_tools_terminal_clear = ui_sc_tools_terminal_clear;
     lv_obj_add_style(ui_sc_tools_terminal_clear, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_sc_tools_terminal_clear, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_sc_tools_terminal_clear, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_sc_tools_terminal_clear, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_size(ui_sc_tools_terminal_clear, 22, 22);
@@ -19622,6 +20040,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_settings_close_btn = lv_button_create(ui_set_footer);
     if (handles) handles->settings_close_btn = ui_settings_close_btn;
     lv_obj_add_style(ui_settings_close_btn, &ui_style_accent_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_settings_close_btn, &ui_style_accent_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_settings_close_btn, &ui_style_accent_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_settings_close_btn, &ui_style_accent_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_set_layout(ui_settings_close_btn, LV_LAYOUT_FLEX);

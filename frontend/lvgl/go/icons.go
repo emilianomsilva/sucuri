@@ -411,6 +411,7 @@ func (a *App) updateAppIcon() {
 	if img := a.w("app_icon_img"); img != nil {
 		SetImageAsset(img, "app_icon_"+variant)
 	}
+	SetWindowIcon(variant == "dark")
 }
 
 func (a *App) updateRibbonTabs() {

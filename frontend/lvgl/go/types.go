@@ -15,6 +15,8 @@ const (
 	sdlKindDrop      = 3
 	sdlKindMouseMove = 4
 	sdlKindText      = 5
+	sdlKindTouch     = 6
+	sdlKindWheel     = 7
 )
 
 type uiEvent struct {
@@ -32,6 +34,8 @@ type sdlEvent struct {
 	Mod    int
 	Path   string
 	Text   string
+	WheelX int
+	WheelY int
 }
 
 var (

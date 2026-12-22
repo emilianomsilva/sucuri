@@ -50,6 +50,25 @@ int sucuri_window_get_y(void);
 int sucuri_window_get_width(void);
 int sucuri_window_get_height(void);
 int sucuri_window_is_maximized(void);
+void sucuri_window_set_icon(int dark);
+
+/* Generic focus/keyboard/touch helpers (Go drives semantics). */
+int sucuri_obj_is_editable(void *obj);
+int sucuri_obj_is_focusable(void *obj);
+void *sucuri_find_focusable(void *root, void *current, int backwards);
+void *sucuri_find_first_editable(void *root);
+void *sucuri_find_last_focusable(void *root);
+void sucuri_obj_set_focused(void *obj, int focused);
+void sucuri_obj_scroll_to_view(void *obj);
+int sucuri_scroll_at(void *root, int x, int y, int dx, int dy);
+void sucuri_obj_send_clicked(void *obj);
+void sucuri_obj_send_value_changed(void *obj);
+int sucuri_obj_activate(void *obj);
+int sucuri_obj_adjust(void *obj, int delta);
+int sucuri_textarea_cursor_pos(void *obj);
+void sucuri_textarea_set_cursor_pos(void *obj, int pos);
+void sucuri_textarea_set_visual_selection(void *obj, int start, int end);
+int sucuri_obj_get_scroll_y(void *obj);
 
 #ifdef __cplusplus
 }

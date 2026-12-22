@@ -398,6 +398,8 @@ func (s *Server) handleRequest(method string, params map[string]any) (map[string
 		return s.handlePTYResizeCommand(params)
 	case MethodPTYClose:
 		return s.handlePTYCloseCommand(params)
+	case MethodClipboardRead:
+		return s.handleClipboardReadCommand(params)
 	case MethodClose:
 		return s.handleCloseCommand(params)
 	default:
@@ -411,7 +413,7 @@ func bridgeMethods() []string {
 		MethodAction, MethodSettings, MethodLayout, MethodBookmarks, MethodThumbnail,
 		MethodPreview, MethodPDFPage, MethodTreeList, MethodTemplatesList, MethodSizerRequest, MethodSearchStart,
 		MethodSearchStop, MethodGlobalFind, MethodTransferCtl, MethodTransferResolve,
-		MethodPTYOpen, MethodPTYInput, MethodPTYResize, MethodPTYClose, MethodClose,
+		MethodPTYOpen, MethodPTYInput, MethodPTYResize, MethodPTYClose, MethodClipboardRead, MethodClose,
 	}
 }
 
@@ -624,6 +626,12 @@ func (s *Server) handleCloseCommand(params map[string]any) (map[string]any, erro
 	if layout, ok := params["session_layout"].(map[string]any); ok {
 		_, _ = s.call("session", "session.save", map[string]any{
 			"session_dir": s.configDir, "session": layout,
+		})
+	}
+	if settings, ok := params["settings"].(map[string]any); ok {
+		s.applyPerformanceSettings(settings)
+		_, _ = s.call("config", "config.save_settings", map[string]any{
+			"config_dir": s.configDir, "settings": settings,
 		})
 	}
 	return map[string]any{}, nil

@@ -14,7 +14,8 @@
         ],
         "size": {
           "width": 220,
-          "height": "content"
+          "height": "content",
+          "max_height": 520
         },
         "layout": {
           "type": "flex",

@@ -206,6 +206,8 @@ func (a *App) renderPaneTree() {
 	}
 	a.syncActiveWidgets()
 	a.renderSidebar()
+	a.applyActiveTabModeSubjects()
+	a.syncActivePaneAppearanceFields()
 	a.updateStatus()
 	a.applyPaneAppearance()
 }
@@ -264,6 +266,9 @@ func (a *App) splitActive(sideBySide bool) {
 		path = a.home
 	}
 	newPane := &Pane{ID: a.nextPaneID()}
+	if a.settingsBool("layout", "inheritPaneColorOnSplit", false) {
+		newPane.Appearance = a.normalizePaneAppearance(a.effectivePaneAppearance(pane))
+	}
 	var viewMode, sortBy, sortOrder string
 	viewMode, sortBy, sortOrder = "list", "name", "asc"
 	if curTab != nil {
@@ -358,7 +363,11 @@ func (a *App) focusPane(paneID string) {
 	}
 	a.activePaneID = paneID
 	a.syncActiveWidgets()
+	a.syncActivePaneAppearanceFields()
+	a.applyActiveTabModeSubjects()
+	a.applyPaneAppearance()
 	a.updateStatus()
+	a.notifyLayout()
 }
 
 func (a *App) focusNextPane(delta int) {
@@ -1064,9 +1073,9 @@ func (a *App) requestTree(path string) {
 	a.bridge.Request("ui.tree_list", map[string]any{"path": path, "opts": map[string]any{"showHidden": a.showHidden}})
 }
 
-func (a *App) renderActionRows(owner string, parent Obj, items []ActionRowItem, actions []func()) {
+func (a *App) renderActionRows(owner string, parent Obj, items []ActionRowItem, actions []func()) *ActionRows {
 	if parent == nil {
-		return
+		return nil
 	}
 	hits := make(map[uintptr]func())
 	rows := RenderActionRows(parent, items)
@@ -1074,6 +1083,7 @@ func (a *App) renderActionRows(owner string, parent Obj, items []ActionRowItem, 
 		hits[objKey(rows.Root(i))] = actions[i]
 	}
 	a.dynOwners[owner] = hits
+	return rows
 }
 
 func (a *App) renderSearchResults() {

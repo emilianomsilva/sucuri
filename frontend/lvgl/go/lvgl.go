@@ -1164,6 +1164,10 @@ func SetSpinboxValue(o Obj, v int) {
 	}
 }
 
+func SetWindowIcon(dark bool) {
+	C.sucuri_window_set_icon(C.int(boolInt(dark)))
+}
+
 func SetFullscreen(on bool) {
 	C.sucuri_window_set_fullscreen(C.int(boolInt(on)))
 }
@@ -1564,4 +1568,108 @@ func SetLanguage(lang string) {
 	cs := cString(lang)
 	defer freeC(cs)
 	C.ui_set_language(cs)
+}
+
+func IsEditable(o Obj) bool {
+	if o == nil {
+		return false
+	}
+	return C.sucuri_obj_is_editable(o) != 0
+}
+
+func IsFocusable(o Obj) bool {
+	if o == nil {
+		return false
+	}
+	return C.sucuri_obj_is_focusable(o) != 0
+}
+
+func FindFocusable(root, current Obj, backwards bool) Obj {
+	if root == nil {
+		return nil
+	}
+	var back C.int
+	if backwards {
+		back = 1
+	}
+	return unsafe.Pointer(C.sucuri_find_focusable(root, current, back))
+}
+
+func FindFirstEditable(root Obj) Obj {
+	if root == nil {
+		return nil
+	}
+	return unsafe.Pointer(C.sucuri_find_first_editable(root))
+}
+
+func SetObjFocused(o Obj, focused bool) {
+	if o == nil {
+		return
+	}
+	C.sucuri_obj_set_focused(o, C.int(boolInt(focused)))
+}
+
+func ScrollToView(o Obj) {
+	if o != nil {
+		C.sucuri_obj_scroll_to_view(o)
+	}
+}
+
+func ScrollAt(root Obj, x, y, dx, dy int) bool {
+	if root == nil {
+		return false
+	}
+	return C.sucuri_scroll_at(root, C.int(x), C.int(y), C.int(dx), C.int(dy)) != 0
+}
+
+func SendClicked(o Obj) {
+	if o != nil {
+		C.sucuri_obj_send_clicked(o)
+	}
+}
+
+func SendValueChanged(o Obj) {
+	if o != nil {
+		C.sucuri_obj_send_value_changed(o)
+	}
+}
+
+func ActivateObj(o Obj) bool {
+	if o == nil {
+		return false
+	}
+	return C.sucuri_obj_activate(o) != 0
+}
+
+func AdjustObj(o Obj, delta int) bool {
+	if o == nil {
+		return false
+	}
+	return C.sucuri_obj_adjust(o, C.int(delta)) != 0
+}
+
+func TextareaCursorPos(o Obj) int {
+	if o == nil {
+		return 0
+	}
+	return int(C.sucuri_textarea_cursor_pos(o))
+}
+
+func SetTextareaCursorPos(o Obj, pos int) {
+	if o != nil {
+		C.sucuri_textarea_set_cursor_pos(o, C.int(pos))
+	}
+}
+
+func SetTextareaVisualSelection(o Obj, start, end int) {
+	if o != nil {
+		C.sucuri_textarea_set_visual_selection(o, C.int(start), C.int(end))
+	}
+}
+
+func ObjScrollY(o Obj) int {
+	if o == nil {
+		return 0
+	}
+	return int(C.sucuri_obj_get_scroll_y(o))
 }

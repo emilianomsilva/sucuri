@@ -96,6 +96,11 @@
           "bg_opa": 255,
           "text_color": "$text_primary",
           "border_width": 0
+        },
+        "focused": {
+          "shadow_width": 0,
+          "border_color": "$accent",
+          "border_width": 1
         }
       }
     },
@@ -135,6 +140,11 @@
           "shadow_width": 0,
           "bg_opa": 0,
           "text_color": "$text_muted"
+        },
+        "focused": {
+          "shadow_width": 0,
+          "border_color": "$accent",
+          "border_width": 1
         }
       }
     },
@@ -172,6 +182,11 @@
           "shadow_width": 0,
           "bg_color": "$bg_surface",
           "text_color": "$text_muted"
+        },
+        "focused": {
+          "shadow_width": 0,
+          "border_color": "$accent",
+          "border_width": 1
         }
       }
     },
@@ -204,6 +219,11 @@
           "shadow_width": 0,
           "bg_color": "$accent",
           "bg_opa": 195
+        },
+        "focused": {
+          "shadow_width": 0,
+          "border_color": "$text_primary",
+          "border_width": 1
         }
       }
     },
@@ -241,6 +261,11 @@
           "shadow_width": 0,
           "bg_color": "$bg_surface",
           "text_color": "$text_muted"
+        },
+        "focused": {
+          "shadow_width": 0,
+          "border_color": "$accent",
+          "border_width": 1
         }
       }
     },
@@ -276,6 +301,11 @@
           "bg_color": "$bg_selected",
           "bg_opa": 255,
           "text_color": "$text_primary"
+        },
+        "focused": {
+          "shadow_width": 0,
+          "border_color": "$accent",
+          "border_width": 1
         }
       }
     },
@@ -344,6 +374,11 @@
           "bg_opa": 255,
           "border_color": "$border_subtle",
           "border_width": 1
+        },
+        "focused": {
+          "shadow_width": 0,
+          "border_color": "$accent",
+          "border_width": 1
         }
       }
     },
@@ -410,6 +445,11 @@
           "bg_color": "$bg_selected",
           "bg_opa": 255,
           "text_color": "$text_primary"
+        },
+        "focused": {
+          "shadow_width": 0,
+          "border_color": "$accent",
+          "border_width": 1
         }
       }
     },
@@ -496,6 +536,11 @@
           "shadow_width": 0,
           "bg_color": "$bg_selected",
           "bg_opa": 255
+        },
+        "focused": {
+          "shadow_width": 0,
+          "border_color": "$accent",
+          "border_width": 1
         }
       }
     },
@@ -618,6 +663,11 @@
           "border_color": "$border_subtle",
           "border_width": 1,
           "text_color": "$text_primary"
+        },
+        "focused": {
+          "shadow_width": 0,
+          "border_color": "$accent",
+          "border_width": 1
         }
       }
     },
@@ -669,6 +719,11 @@
           "bg_opa": 0,
           "text_color": "$text_primary",
           "text_font": "&sans_sm_bold"
+        },
+        "focused": {
+          "shadow_width": 0,
+          "border_color": "$accent",
+          "border_width": 1
         }
       }
     },
@@ -729,6 +784,11 @@
           "border_width": 1,
           "border_opa": 160,
           "text_color": "$text_primary"
+        },
+        "focused": {
+          "shadow_width": 0,
+          "border_color": "$accent",
+          "border_width": 1
         }
       }
     },
@@ -1114,6 +1174,11 @@
           "bg_opa": 255,
           "text_color": "$text_primary",
           "text_font": "&sans_xs_bold"
+        },
+        "focused": {
+          "shadow_width": 0,
+          "border_color": "$accent",
+          "border_width": 1
         }
       }
     },
@@ -1236,6 +1301,11 @@
           "text_color": "$text_primary",
           "border_color": "$border_strong",
           "text_font": "&sans_xs_bold"
+        },
+        "focused": {
+          "shadow_width": 0,
+          "border_color": "$accent",
+          "border_width": 1
         }
       }
     },
@@ -1255,6 +1325,11 @@
           "shadow_width": 0,
           "bg_color": "$bg_hover",
           "bg_opa": 255
+        },
+        "focused": {
+          "shadow_width": 0,
+          "border_color": "$accent",
+          "border_width": 1
         }
       }
     },
@@ -1459,6 +1534,18 @@
           "bg_color": "$bg_selected",
           "bg_opa": 255,
           "shadow_width": 0
+        },
+        "checked": {
+          "bg_color": "$bg_selected",
+          "bg_opa": 255,
+          "shadow_width": 0,
+          "text_color": "$text_primary"
+        },
+        "focused": {
+          "bg_color": "$bg_selected",
+          "bg_opa": 255,
+          "shadow_width": 0,
+          "text_color": "$text_primary"
         }
       }
     },
@@ -1498,6 +1585,11 @@
           "shadow_width": 0,
           "bg_color": "$bg_selected",
           "bg_opa": 255
+        },
+        "focused": {
+          "shadow_width": 0,
+          "border_color": "$accent",
+          "border_width": 1
         }
       }
     },
@@ -1584,6 +1676,11 @@
           "border_color": "$accent",
           "border_width": 1,
           "border_opa": 160
+        },
+        "focused": {
+          "shadow_width": 0,
+          "border_color": "$accent",
+          "border_width": 1
         }
       }
     },
@@ -1635,6 +1732,11 @@
           "bg_color": "$bg_selected",
           "bg_opa": 255,
           "text_color": "$text_primary"
+        },
+        "focused": {
+          "shadow_width": 0,
+          "border_color": "$accent",
+          "border_width": 1
         }
       }
     },
@@ -1685,6 +1787,11 @@
           "shadow_width": 0,
           "bg_color": "$bg_selected",
           "bg_opa": 255
+        },
+        "focused": {
+          "shadow_width": 0,
+          "border_color": "$accent",
+          "border_width": 1
         }
       }
     },

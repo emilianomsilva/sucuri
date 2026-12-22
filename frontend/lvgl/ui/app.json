@@ -8,8 +8,16 @@
       "path": "assets/app_icon_dark.png",
       "format": "argb8888"
     },
+    "app_icon_dark_64": {
+      "path": "assets/app_icon_dark_64.png",
+      "format": "argb8888"
+    },
     "app_icon_light": {
       "path": "assets/app_icon_light.png",
+      "format": "argb8888"
+    },
+    "app_icon_light_64": {
+      "path": "assets/app_icon_light_64.png",
       "format": "argb8888"
     },
     "ft_archive_18": {

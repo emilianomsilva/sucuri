@@ -3,8 +3,10 @@ package main
 import (
 	"fmt"
 	"os"
+	"os/signal"
 	"runtime"
 	"strings"
+	"syscall"
 )
 
 // buildStamp is set by the CMake build to the hash of the linked C UI archive
@@ -53,8 +55,17 @@ func main() {
 		os.Exit(1)
 	}
 	app := NewApp(initialPath, explicit)
+	// Persist state on window close and on session termination signals.
+	sigCh := make(chan os.Signal, 1)
+	signal.Notify(sigCh, syscall.SIGINT, syscall.SIGTERM)
 	// Keep the window responsive while the bridge boots.
 	for !RuntimeShouldQuit() && !app.quit {
+		select {
+		case <-sigCh:
+			app.quit = true
+			continue
+		default:
+		}
 		app.pump()
 		delay := RuntimePump()
 		app.pump()

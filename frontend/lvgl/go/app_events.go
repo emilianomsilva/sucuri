@@ -41,6 +41,15 @@ const (
 )
 
 func (a *App) closeOverlay() {
+	a.clearKeyFocus()
+	a.keyFocusRoot = nil
+	a.menuRows = nil
+	a.menuActions = nil
+	a.menuItems = nil
+	a.menuIndex = 0
+	a.paletteRows = nil
+	a.paletteActions = nil
+	a.paletteIndex = 0
 	if a.overlay != nil {
 		a.overlay.Close()
 		a.overlay = nil
@@ -52,8 +61,18 @@ func (a *App) closeOverlay() {
 
 func (a *App) openOverlay(id string) *Overlay {
 	if a.overlay != nil {
-		a.overlay.Close()
+		a.closeOverlay()
 	}
+	a.clearKeyFocus()
+	a.keyFocusRoot = nil
+	a.menuRows = nil
+	a.menuActions = nil
+	a.menuItems = nil
+	a.menuIndex = 0
+	a.paletteRows = nil
+	a.paletteActions = nil
+	a.paletteIndex = 0
+	a.termFocused = false
 	a.overlay = OpenOverlay(id)
 	a.overlayID = id
 	a.overlayOpenedAt = time.Now()
@@ -66,6 +85,7 @@ func (a *App) openTextPrompt(prompt, initial string, cb func(string)) {
 	if o != nil {
 		SetLabelText(o.Obj("tp_prompt"), prompt)
 		SetTextareaText(o.Obj("tp_input"), initial)
+		a.syncInputFocus()
 	}
 }
 
@@ -74,6 +94,7 @@ func (a *App) openConfirm(title, message string, cb func()) {
 	a.confirmCB = cb
 	if o != nil {
 		SetLabelText(o.Obj("cd_msg"), message)
+		a.syncInputFocus()
 	}
 	_ = title
 }
@@ -82,6 +103,7 @@ func (a *App) openMessage(title, message string) {
 	o := a.openOverlay("message_box")
 	if o != nil {
 		SetLabelText(o.Obj("mb_message"), message)
+		a.syncInputFocus()
 	}
 	_ = title
 }
@@ -92,6 +114,7 @@ func (a *App) openPalette() {
 	if o != nil {
 		SetTextareaText(o.Obj("cp_input"), "")
 		a.refreshPalette("")
+		a.syncInputFocus()
 	}
 }
 
@@ -165,7 +188,16 @@ func (a *App) refreshPalette(query string) {
 			cmd.Run()
 		})
 	}
-	a.renderActionRows("palette", a.overlay.Obj("cp_list"), items, actions)
+	rows := a.renderActionRows("palette", a.overlay.Obj("cp_list"), items, actions)
+	a.paletteActions = actions
+	a.paletteRows = a.paletteRows[:0]
+	if rows != nil {
+		for i := 0; i < rows.Len(); i++ {
+			a.paletteRows = append(a.paletteRows, rows.Root(i))
+		}
+	}
+	a.paletteIndex = 0
+	a.setMenuHighlight(a.paletteRows, &a.paletteIndex, 0)
 }
 
 func clampInt(v, lo, hi int) int {
@@ -233,7 +265,17 @@ func (a *App) openMenuPlacement(items []ActionRowItem, actions []func(), anchor 
 			}
 		}
 	}
-	a.renderActionRows("context", o.Obj("context_menu_list"), items, wrapped)
+	rows := a.renderActionRows("context", o.Obj("context_menu_list"), items, wrapped)
+	a.menuItems = append(a.menuItems[:0], items...)
+	a.menuActions = wrapped
+	a.menuRows = a.menuRows[:0]
+	if rows != nil {
+		for i := 0; i < rows.Len(); i++ {
+			a.menuRows = append(a.menuRows, rows.Root(i))
+		}
+	}
+	a.menuIndex = 0
+	a.setMenuHighlight(a.menuRows, &a.menuIndex, 0)
 	if panel := o.Obj("context_menu_panel"); panel != nil {
 		a.positionMenuPanel(panel, anchor, x, y)
 	}
@@ -769,7 +811,12 @@ func (a *App) handleUIEvent(ev uiEvent) {
 		SetSubjectInt("ribbon_tab", idx)
 		SetSubjectBool("ribbon_visible", true)
 		SetSubjectBool("toolbar_minimal", false)
+		a.setSettingsChoice("layout", "toolbarMode", "ribbon")
+		a.setSettingsChoice("layout", "ribbonCollapsed", false)
+		a.setSettingsChoice("layout", "ribbonTab", idx)
+		a.saveSettings()
 		a.updateRibbonTabs()
+		a.notifyLayout()
 	case "on_nav_back":
 		a.goBack()
 	case "on_nav_forward":
@@ -839,30 +886,63 @@ func (a *App) handleUIEvent(ev uiEvent) {
 		a.openPaneAppearance(ev.Target)
 	case "on_pane_swatch_click":
 		if hex, ok := a.swatchHits[targetKey]; ok {
-			a.paneMode = "accent"
-			a.paneAccent = strings.ToLower(hex)
+			pane := a.activePane()
+			ap := a.effectivePaneAppearance(pane)
+			ap.Mode = "accent"
+			ap.Accent = strings.ToLower(hex)
+			if ap.Tint <= 0 {
+				ap.Tint = 8
+			}
+			ap.ThemeID = ""
+			if pane != nil {
+				pane.Appearance = a.normalizePaneAppearance(ap)
+			}
+			a.syncActivePaneAppearanceFields()
 			a.applyPaneAppearance()
+			a.notifyLayout()
 			a.closeOverlay()
 		}
 	case "on_pane_tint_changed":
 		if a.overlayID == "pane_appearance" && a.overlay != nil {
 			v := GetSliderValue(a.overlay.Obj("pa_tint_slider"))
-			a.paneTint = v
-			a.paneMode = "accent"
+			pane := a.activePane()
+			ap := a.effectivePaneAppearance(pane)
+			ap.Mode = "accent"
+			if !isHexColor(ap.Accent) {
+				if isHexColor(a.paneAccent) {
+					ap.Accent = a.paneAccent
+				} else {
+					ap.Accent = "#3b82f6"
+				}
+			}
+			ap.Tint = v
+			ap.ThemeID = ""
+			if pane != nil {
+				pane.Appearance = a.normalizePaneAppearance(ap)
+			}
+			a.syncActivePaneAppearanceFields()
 			SetLabelText(a.overlay.Obj("pa_tint_value"), fmt.Sprintf("%d%%", v))
 			a.applyPaneAppearance()
+			a.notifyLayout()
 		}
 	case "on_pane_theme_inherit":
-		a.paneMode = "inherit"
+		if pane := a.activePane(); pane != nil {
+			pane.Appearance = PaneAppearance{Mode: "inherit"}
+		}
+		a.syncActivePaneAppearanceFields()
 		a.applyPaneAppearance()
+		a.notifyLayout()
 		a.closeOverlay()
 	case "on_pane_theme_changed":
 		if a.overlayID == "pane_appearance" && a.overlay != nil {
 			idx := GetDropdownSelected(a.overlay.Obj("pa_theme_combo"))
 			if idx > 0 && idx-1 < len(themeOrder) {
-				a.paneMode = "theme"
-				a.paneThemeID = themeOrder[idx-1]
+				if pane := a.activePane(); pane != nil {
+					pane.Appearance = a.normalizePaneAppearance(PaneAppearance{Mode: "theme", ThemeID: themeOrder[idx-1]})
+				}
+				a.syncActivePaneAppearanceFields()
 				a.applyPaneAppearance()
+				a.notifyLayout()
 			}
 		}
 	case "on_view_list":
@@ -949,9 +1029,13 @@ func (a *App) handleUIEvent(ev uiEvent) {
 	case "on_open_filter":
 		a.addressMode = 2
 		SetSubjectInt("address_mode", 2)
+		a.focusEditable(a.w("filter_edit"), false)
 	case "on_close_filter":
 		a.addressMode = 0
 		SetSubjectInt("address_mode", 0)
+		if a.focusedEditable() == a.w("filter_edit") {
+			a.clearKeyFocus()
+		}
 		if t := a.activeTab(); t != nil {
 			t.Filter = ""
 			SetTextareaText(a.w("filter_edit"), "")
@@ -1480,86 +1564,27 @@ func (a *App) handleTerminalKey(ev sdlEvent) bool {
 }
 
 func (a *App) handleSDLEvent(ev sdlEvent) {
-	if ev.Kind == sdlKindText {
-		if a.termFocused && a.showTerminal && a.activeScreen == "explorer" {
-			a.sendPTY(ev.Text)
-		}
-		return
-	}
-	if ev.Kind == sdlKindKey && ev.Down != 0 && a.termFocused && a.showTerminal && a.activeScreen == "explorer" {
-		if a.handleTerminalKey(ev) {
-			return
-		}
-	}
 	switch ev.Kind {
-	case sdlKindMouse:
-		a.handleMouseButton(ev.Button, ev.Down, ev.X, ev.Y)
-	case sdlKindMouseMove:
-		a.handleMouseMove(ev.X, ev.Y)
+	case sdlKindText:
+		a.handleTextInput(ev.Text)
 	case sdlKindKey:
 		if ev.Down == 0 {
 			return
 		}
-		ctrl := ev.Mod&modCtrl != 0
-		shift := ev.Mod&modShift != 0
-		if a.activeScreen == "settings" && a.recordingShortcut != "" {
-			if a.captureShortcut(ev) {
+		if a.termFocused && a.showTerminal && a.activeScreen == "explorer" && a.overlay == nil {
+			if a.handleTerminalKey(ev) {
 				return
 			}
 		}
-		switch {
-		case ev.Sym == keyEscape:
-			if a.overlay != nil {
-				a.closeOverlay()
-			} else if a.activeScreen == "settings" {
-				a.closeSettings()
-			} else if a.addressMode != 0 {
-				a.addressMode = 0
-				SetSubjectInt("address_mode", 0)
-			}
-		case ev.Sym == keyF5 || (ctrl && ev.Sym == keyR):
-			a.refreshCurrent()
-		case ctrl && ev.Sym == keyH:
-			a.toggleHidden()
-		case ctrl && ev.Sym == keyP:
-			a.openPalette()
-		case ctrl && ev.Sym == keyF:
-			a.togglePanel("show_search")
-		case ctrl && ev.Sym == keyL:
-			a.addressMode = 1
-			SetSubjectInt("address_mode", 1)
-			if e := a.w("address_edit"); e != nil {
-				SetTextareaText(e, a.currentDir())
-			}
-		case ctrl && ev.Sym == 't':
-			a.openNewTab("")
-		case ctrl && ev.Sym == 'w':
-			if p := a.activePane(); p != nil {
-				a.closeTabAt(p.Active)
-			}
-		case ctrl && ev.Sym == 'd':
-			a.bookmarkCurrent()
-		case ctrl && shift && ev.Sym == 'n':
-			a.promptMkdir()
-		case ev.Sym == keyReturn && a.addressMode == 1:
-			if e := a.w("address_edit"); e != nil {
-				path := strings.TrimSpace(GetTextareaText(e))
-				a.addressMode = 0
-				SetSubjectInt("address_mode", 0)
-				if path != "" {
-					a.navigateTo(path, true)
-				}
-			}
-		case ev.Sym == 65293 && a.addressMode == 1:
-			if e := a.w("address_edit"); e != nil {
-				path := strings.TrimSpace(GetTextareaText(e))
-				a.addressMode = 0
-				SetSubjectInt("address_mode", 0)
-				if path != "" {
-					a.navigateTo(path, true)
-				}
-			}
-		}
+		a.handleKeyDown(ev)
+	case sdlKindMouse:
+		a.handleMouseButton(ev.Button, ev.Down, ev.X, ev.Y)
+	case sdlKindMouseMove:
+		a.handleMouseMove(ev.X, ev.Y)
+	case sdlKindTouch:
+		a.handleTouchEvent(ev)
+	case sdlKindWheel:
+		a.handleWheelEvent(ev)
 	case sdlKindDrop:
 		p := ev.Path
 		if p == "" {
@@ -1585,33 +1610,47 @@ func (a *App) isTerminalTarget(target Obj) bool {
 }
 
 func (a *App) handleMouseButton(button, down, x, y int) {
-	if a.activeScreen != "explorer" {
-		return
+	root := a.activeFocusRoot()
+	if root == nil {
+		root = a.ex.Root()
 	}
-	root := a.ex.Root()
 	if root == nil {
 		return
 	}
 	if down == 0 {
 		if a.resizeDrag != "" {
+			drag := a.resizeDrag
 			a.resizeDrag = ""
+			if drag == "sidebar" {
+				a.setSettingsChoice("layout", "sidebarWidth", a.sidebarWidth)
+				a.saveSettings()
+			}
+			a.notifyLayout()
 		}
 		if a.tabDragIdx >= 0 {
 			src := a.tabDragIdx
 			a.tabDragIdx = -1
-			target := a.tabIndexAt(root, x, y)
-			moved := x - a.tabDragStartX
-			if target >= 0 && target != src && (moved > 12 || moved < -12) {
-				a.moveTab(src, target)
+			exRoot := a.ex.Root()
+			if exRoot != nil {
+				target := a.tabIndexAt(exRoot, x, y)
+				moved := x - a.tabDragStartX
+				if target >= 0 && target != src && (moved > 12 || moved < -12) {
+					a.moveTab(src, target)
+				}
 			}
 		}
 		return
 	}
+	a.pointerX, a.pointerY = x, y
 	if a.overlay != nil {
-		if (a.overlayID == "context_menu" || a.overlayID == "pane_appearance") && button == 1 && down != 0 {
-			if time.Since(a.overlayOpenedAt) < 250*time.Millisecond {
-				return
-			}
+		if button == 3 {
+			a.closeOverlay()
+			return
+		}
+		if button != 1 {
+			return
+		}
+		if a.overlayID == "context_menu" || a.overlayID == "pane_appearance" {
 			var panel Obj
 			if a.overlayID == "context_menu" {
 				panel = a.overlay.Obj("context_menu_panel")
@@ -1621,19 +1660,75 @@ func (a *App) handleMouseButton(button, down, x, y int) {
 			if panel != nil {
 				px, py, pw, ph := ObjCoords(panel)
 				if x >= px && x < px+pw && y >= py && y < py+ph {
+					hit := HitTest(panel, x, y)
+					if f := a.focusableAncestor(hit); f != nil {
+						if IsEditable(f) {
+							a.focusEditableAtClick(f)
+						} else {
+							a.setKeyFocus(f)
+						}
+					}
 					return
 				}
+			}
+			if time.Since(a.overlayOpenedAt) < 250*time.Millisecond {
+				return
 			}
 			if a.overlay != nil {
 				a.closeOverlay()
 			}
+			return
+		}
+		overlayRoot := a.overlay.Obj("root")
+		if overlayRoot != nil {
+			hit := HitTest(overlayRoot, x, y)
+			if hit == nil || hit == overlayRoot {
+				if time.Since(a.overlayOpenedAt) >= 250*time.Millisecond {
+					a.closeOverlay()
+				}
+				return
+			}
+			if f := a.focusableAncestor(hit); f != nil {
+				if IsEditable(f) {
+					a.focusEditableAtClick(f)
+				} else {
+					a.setKeyFocus(f)
+				}
+			}
 		}
 		return
 	}
-	a.pointerX, a.pointerY = x, y
 	if button == 3 {
-		a.handleRightClick(x, y)
+		if a.activeScreen == "explorer" {
+			a.handleRightClick(x, y)
+		}
 		return
+	}
+	if a.activeScreen != "explorer" {
+		if button == 1 {
+			if hit := HitTest(root, x, y); hit != nil {
+				if f := a.focusableAncestor(hit); f != nil {
+					if IsEditable(f) {
+						a.focusEditableAtClick(f)
+					} else {
+						a.setKeyFocus(f)
+					}
+				} else {
+					a.clearKeyFocus()
+				}
+			}
+		}
+		return
+	}
+	if button == 4 || button == 5 {
+		if a.settingsBool("files", "mouseUseExtraButtons", true) {
+			if button == 4 {
+				a.goBack()
+			} else {
+				a.goForward()
+			}
+			return
+		}
 	}
 	target := HitTest(root, x, y)
 	if ps := a.paneStateForTarget(target); ps != nil {
@@ -1643,6 +1738,11 @@ func (a *App) handleMouseButton(button, down, x, y int) {
 		a.termFocused = a.isTerminalTarget(target)
 		if a.termFocused {
 			a.ensurePTY()
+			a.clearKeyFocus()
+		} else if f := a.focusableAncestor(target); f != nil && IsEditable(f) {
+			a.focusEditableAtClick(f)
+		} else {
+			a.clearKeyFocus()
 		}
 	}
 	if button == 2 {
@@ -1991,19 +2091,20 @@ func blendHex(base, tint string, ratio float64) string {
 	return fmt.Sprintf("#%02x%02x%02x", mix(br, tr), mix(bg, tg), mix(bb, tb))
 }
 
-func (a *App) paneAppearanceColors() (base, surface, border, accent string, borderWidth int) {
+func (a *App) paneAppearanceColorsFor(pane *Pane) (base, surface, border, accent string, borderWidth int) {
 	pal := a.globalPalette()
 	base = pal.BgBase
 	surface = pal.BgSurface
 	border = pal.BorderSubtle
 	accent = pal.Accent
-	switch a.paneMode {
+	eff := a.effectivePaneAppearance(pane)
+	switch eff.Mode {
 	case "accent":
-		acc := a.paneAccent
+		acc := eff.Accent
 		if !isHexColor(acc) {
 			acc = "#3b82f6"
 		}
-		tint := a.paneTint
+		tint := eff.Tint
 		if tint < 0 {
 			tint = 0
 		} else if tint > 20 {
@@ -2016,7 +2117,7 @@ func (a *App) paneAppearanceColors() (base, surface, border, accent string, bord
 		accent = acc
 		borderWidth = 2
 	case "theme":
-		if pp, ok := themePalettes[a.paneThemeID]; ok {
+		if pp, ok := themePalettes[eff.ThemeID]; ok {
 			base = pp.BgBase
 			surface = pp.BgSurface
 			border = pp.BorderSubtle
@@ -2027,14 +2128,15 @@ func (a *App) paneAppearanceColors() (base, surface, border, accent string, bord
 	return
 }
 
+func (a *App) paneAppearanceColors() (base, surface, border, accent string, borderWidth int) {
+	return a.paneAppearanceColorsFor(a.activePane())
+}
+
 func (a *App) applyPaneAppearance() {
 	base, surface, border, accent, borderWidth := a.paneAppearanceColors()
-	if a.paneMode == "theme" {
-		if _, ok := themePalettes[a.paneThemeID]; !ok {
-			a.paneMode = "inherit"
-			base, surface, border, accent, borderWidth = a.paneAppearanceColors()
-		}
-	}
+	// Keep inherited/global subjects in sync with the active pane for tests and
+	// for any template widget created later; every existing pane then gets its
+	// own local overrides below so split panes can use different colors/themes.
 	SetSubjectColor("pane_base_color", base)
 	SetSubjectColor("pane_surface_color", surface)
 	SetSubjectColor("pane_border_color", border)
@@ -2043,14 +2145,36 @@ func (a *App) applyPaneAppearance() {
 		if ps == nil || ps.leaf == nil {
 			continue
 		}
-		SetBorderWidth(ps.leaf.Root(), borderWidth)
+		pbase, psurface, pborder, paccent, pbw := a.paneAppearanceColorsFor(ps.pane)
+		root := ps.leaf.Root()
+		SetBgColor(root, pbase)
+		SetBorderColor(root, paccent)
+		SetBorderWidth(root, pbw)
+		if tabs := ps.leaf.Obj("pane_tabs"); tabs != nil {
+			SetBgColor(tabs, psurface)
+			SetBorderColor(tabs, pborder)
+		}
+		if corner := ps.leaf.Obj("pane_tab_corner"); corner != nil {
+			SetBgColor(corner, psurface)
+			SetBorderColor(corner, pborder)
+		}
+		if bar := ps.leaf.Obj("address_bar"); bar != nil {
+			SetBgColor(bar, psurface)
+			SetBorderColor(bar, pborder)
+		}
+		if status := ps.leaf.Obj("pane_status_bar"); status != nil {
+			SetBgColor(status, psurface)
+			SetBorderColor(status, pborder)
+		}
 		if cb := ps.leaf.Obj("pane_color_btn"); cb != nil {
-			if a.paneMode == "accent" {
-				SetIconColor(cb, accent)
+			eff := a.effectivePaneAppearance(ps.pane)
+			if eff.Mode == "accent" {
+				SetIconColor(cb, paccent)
 			} else {
 				SetIconColor(cb, a.globalPalette().TextPrimary)
 			}
 		}
+		_ = borderWidth
 	}
 	if a.settingsView != nil {
 		if sw := a.settingsView.Obj("set_accent_swatch"); sw != nil {
@@ -2060,6 +2184,7 @@ func (a *App) applyPaneAppearance() {
 }
 
 func (a *App) openPaneAppearance(anchor Obj) {
+	a.syncActivePaneAppearanceFields()
 	o := a.openOverlay("pane_appearance")
 	if o == nil {
 		return
@@ -2090,6 +2215,7 @@ func (a *App) openPaneAppearance(anchor Obj) {
 		}
 		a.positionMenuPanel(card, anchor, 180, 120)
 	}
+	a.syncInputFocus()
 }
 
 func (a *App) openToolbarModeMenu(anchor Obj) {
@@ -2117,7 +2243,6 @@ func (a *App) setToolbarMode(mode string) {
 	if mode == "ribbon" {
 		a.toolbarMinimal = false
 		a.ribbonVisible = true
-		a.ribbonTab = 0
 	} else {
 		a.toolbarMinimal = true
 		a.ribbonVisible = false
@@ -2125,7 +2250,12 @@ func (a *App) setToolbarMode(mode string) {
 	SetSubjectBool("toolbar_minimal", a.toolbarMinimal)
 	SetSubjectBool("ribbon_visible", a.ribbonVisible)
 	SetSubjectInt("ribbon_tab", a.ribbonTab)
+	a.setSettingsChoice("layout", "toolbarMode", mode)
+	a.setSettingsChoice("layout", "ribbonCollapsed", !a.ribbonVisible)
+	a.setSettingsChoice("layout", "ribbonTab", a.ribbonTab)
+	a.saveSettings()
 	a.updateRibbonTabs()
+	a.notifyLayout()
 }
 
 func (a *App) setSettingsNav(idx int) {
@@ -2148,10 +2278,13 @@ func (a *App) applyThemeID(id string) {
 		a.setSettingsChoice("appearance", "colorScheme", pal.Scheme)
 	}
 	SetTheme(a.themeID)
+	a.syncActivePaneAppearanceFields()
 	a.applyPaneAppearance()
 	a.applyTerminalTheme()
 	a.updateAppIcon()
 	a.renderAll()
+	a.saveSettings()
+	a.notifyLayout()
 	if a.settingsView != nil {
 		// Keep the theme dropdown aligned when the scheme shortcut changed it.
 		for i, val := range settingsDropdownDefs["set_theme"].Values {

@@ -22,12 +22,15 @@ func (a *App) toggleTerminal() {
 		a.showTerminal = false
 		a.termFocused = false
 		SetSubjectBool("show_terminal", false)
+		a.notifyLayout()
 		return
 	}
 	a.showTerminal = true
 	SetSubjectBool("show_terminal", true)
 	a.termFocused = true
+	a.clearKeyFocus()
 	a.ensurePTY()
+	a.notifyLayout()
 }
 
 func (a *App) syncPTYSize(force bool) {

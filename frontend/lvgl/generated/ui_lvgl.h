@@ -410,6 +410,8 @@ typedef struct {
     lv_obj_t *node_197;
     lv_obj_t *node_198;
     lv_obj_t *node_199;
+    lv_obj_t *node_200;
+    lv_obj_t *node_201;
 } ui_explorer_t;
 
 typedef struct {

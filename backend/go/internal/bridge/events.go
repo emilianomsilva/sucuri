@@ -440,6 +440,14 @@ func (s *Server) handlePTYCloseCommand(params map[string]any) (map[string]any, e
 	return map[string]any{}, nil
 }
 
+func (s *Server) handleClipboardReadCommand(params map[string]any) (map[string]any, error) {
+	res, err := s.call("system", "system.clipboard_read_text", map[string]any{})
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{"text": strValue(res, "text")}, nil
+}
+
 // absPath is a small helper used by preview/actions.
 func absPath(path string) string {
 	if path == "" {

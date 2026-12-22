@@ -39,6 +39,7 @@ const (
 	MethodPTYInput        = "ui.pty_input"
 	MethodPTYResize       = "ui.pty_resize"
 	MethodPTYClose        = "ui.pty_close"
+	MethodClipboardRead   = "ui.clipboard_read"
 	MethodClose           = "ui.close"
 )
 
