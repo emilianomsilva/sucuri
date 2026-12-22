@@ -1069,27 +1069,37 @@ func (a *App) handleUIEvent(ev uiEvent) {
 			a.sendAction("tools.hash", map[string]any{"path": p})
 		}
 	case "on_calc_sizes":
-		sel := a.selectedPaths()
-		if len(sel) == 0 {
+		selected := map[string]bool{}
+		for _, p := range a.selectedPaths() {
+			selected[p] = true
+		}
+		var paths []string
+		if t := a.activeTab(); t != nil {
+			for _, e := range t.Entries {
+				if !e.IsDir {
+					continue
+				}
+				if len(selected) == 0 || selected[e.Path] {
+					paths = append(paths, e.Path)
+				}
+			}
+		}
+		if len(paths) == 0 && len(selected) > 0 {
+			// Selection contained only files; fall back to all visible folders.
 			if t := a.activeTab(); t != nil {
 				for _, e := range t.Entries {
 					if e.IsDir {
-						sel = append(sel, e.Path)
+						paths = append(paths, e.Path)
 					}
 				}
 			}
 		}
-		if len(sel) > 0 && a.bridge != nil {
-			paths := make([]any, 0, len(sel))
-			for _, p := range sel {
-				paths = append(paths, p)
-			}
+		if len(paths) > 0 {
 			paneID := ""
 			if p := a.activePane(); p != nil {
 				paneID = p.ID
 			}
-			SetSubjectBool("sizer_calculating", true)
-			a.bridge.Request("ui.sizer_request", map[string]any{"pane_id": paneID, "paths": paths})
+			a.sendFolderSizeRequest(paneID, paths, true)
 		}
 	case "on_open_filter":
 		a.addressMode = 2

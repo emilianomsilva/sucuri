@@ -101,10 +101,12 @@ func (a *App) handleBridgeEvent(ev BridgeEvent) {
 	case "bridge.tree_entries":
 		path := asString(p["path"], "")
 		if path != "" {
+			a.ensureFolderSizeMaps()
 			entries := make([]Entry, 0)
 			for _, v := range asSlice(p["entries"]) {
 				e := entryFromJSON(v)
 				if !e.IsZero {
+					a.applyKnownFolderSize(&e)
 					entries = append(entries, e)
 				}
 			}
@@ -120,38 +122,7 @@ func (a *App) handleBridgeEvent(ev BridgeEvent) {
 			a.syncActiveWidgets()
 		}
 	case "bridge.folder_sizes":
-		sizes := map[string]uint64{}
-		for _, v := range asSlice(p["items"]) {
-			m := asMap(v)
-			if m == nil {
-				continue
-			}
-			path := asString(m["path"], "")
-			if path == "" {
-				continue
-			}
-			total := asUint64(m["total_bytes"], asUint64(m["totalBytes"], 0))
-			sizes[path] = total
-		}
-		if len(sizes) > 0 {
-			for _, pane := range a.allPanes() {
-				for _, t := range pane.Tabs {
-					for i := range t.Entries {
-						if t.Entries[i].IsDir {
-							if sz, ok := sizes[t.Entries[i].Path]; ok {
-								t.Entries[i].Size = sz
-							}
-						}
-					}
-				}
-			}
-			for _, ps := range a.paneUI {
-				a.renderPaneRows(ps)
-			}
-			a.syncActiveWidgets()
-		}
-		SetSubjectBool("sizer_calculating", false)
-		a.updateStatus()
+		a.handleFolderSizesEvent(p)
 	case "bridge.select_paths":
 		paneID := asString(p["pane_id"], "")
 		tabID := asString(p["tab_id"], "")
@@ -306,9 +277,11 @@ func (a *App) handleEntriesEvent(p map[string]any) {
 		t.Path = path
 	}
 	t.Entries = t.Entries[:0]
+	a.ensureFolderSizeMaps()
 	for _, v := range asSlice(p["entries"]) {
 		e := entryFromJSON(v)
 		if !e.IsZero {
+			a.applyKnownFolderSize(&e)
 			t.Entries = append(t.Entries, e)
 		}
 	}

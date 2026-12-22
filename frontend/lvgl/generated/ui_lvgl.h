@@ -2461,6 +2461,7 @@ void ui_template_breadcrumb_seg_clear(lv_obj_t *parent);
 lv_obj_t *ui_template_breadcrumb_seg_lookup(ui_template_breadcrumb_seg_t *item, const char *id);
 
 typedef struct {
+    const char * detail;
     const char * icon;
     const char * label;
     bool selected;
@@ -2471,6 +2472,7 @@ typedef struct {
     lv_obj_t *root_icon;
     lv_obj_t *column_entry_type_img;
     lv_obj_t *column_entry_label;
+    lv_obj_t *column_entry_detail;
 } ui_template_column_entry_t;
 
 void ui_template_column_entry_create(lv_obj_t *parent, const ui_template_column_entry_params_t *params, ui_template_column_entry_t *out);

@@ -319,6 +319,16 @@ func (a *App) handleSettingsToggle(target Obj, targetKey uintptr) {
 	case "set_ribbon_collapsed":
 		a.ribbonVisible = !checked
 		SetSubjectBool("ribbon_visible", a.ribbonVisible)
+	case "set_folder_sizes":
+		SetSubjectBool("folder_sizes", checked)
+		a.ensureFolderSizeMaps()
+		if !checked {
+			a.folderSizePending = map[string]bool{}
+			a.updateSizerChrome()
+			a.refreshPaneRowsAndSizes()
+		} else {
+			a.recomputeFolderSizes(false)
+		}
 	case "set_typical_icons", "set_show_thumbs":
 		a.renderRows()
 	}
@@ -342,6 +352,7 @@ func (a *App) handleSettingsDropdown(name string, target Obj) {
 		n := asInt64(val, 0)
 		a.setSettingsChoice(def.Section, def.Key, n)
 		a.saveSettings()
+		a.recomputeFolderSizes(true)
 		return
 	}
 	a.setSettingsChoice(def.Section, def.Key, val)
@@ -375,6 +386,8 @@ func (a *App) handleSettingsDropdown(name string, target Obj) {
 	case "set_size_unit":
 		a.sizeUnit = val
 		a.renderRows()
+	case "set_size_mode":
+		a.recomputeFolderSizes(true)
 	case "set_date_format":
 		a.dateFormat = val
 		a.renderRows()
@@ -460,6 +473,9 @@ func (a *App) handleSettingsText(target Obj) {
 		a.setSettingsChoice(def.Section, def.Key, text)
 	}
 	a.saveSettings()
+	if id == "set_ignore_dirs" {
+		a.recomputeFolderSizes(true)
+	}
 }
 
 func (a *App) updateSettingsControls() {
@@ -472,7 +488,11 @@ func (a *App) updateSettingsControls() {
 	m := a.settings
 	for id, def := range settingsToggleDefs {
 		if obj := a.settingsView.Obj(id); obj != nil {
-			SetChecked(obj, settingBoolDefault(m, def.Section, def.Key, def.Default))
+			checked := settingBoolDefault(m, def.Section, def.Key, def.Default)
+			SetChecked(obj, checked)
+			if id == "set_folder_sizes" {
+				SetSubjectBool("folder_sizes", checked)
+			}
 		}
 	}
 	for id, def := range settingsDropdownDefs {

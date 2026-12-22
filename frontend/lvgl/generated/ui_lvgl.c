@@ -8614,6 +8614,13 @@ void ui_template_column_entry_create(lv_obj_t *parent, const ui_template_column_
     lv_obj_set_flex_grow(ui_column_entry_label, 1);
     lv_label_set_long_mode(ui_column_entry_label, LV_LABEL_LONG_MODE_DOTS);
     lv_label_set_text(ui_column_entry_label, params->label);
+    lv_obj_t *ui_column_entry_detail = lv_label_create(ui_column_entry_root);
+    if (out) out->column_entry_detail = ui_column_entry_detail;
+    lv_obj_set_width(ui_column_entry_detail, LV_SIZE_CONTENT);
+    lv_label_set_text(ui_column_entry_detail, params->detail);
+    lv_obj_set_style_text_align(ui_column_entry_detail, LV_TEXT_ALIGN_RIGHT, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_color(ui_column_entry_detail, lv_color_hex(0x9399B2), LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_font(ui_column_entry_detail, ui_get_font_mono_10(), LV_PART_MAIN | LV_STATE_DEFAULT);
 }
 
 void ui_template_column_entry_update(ui_template_column_entry_t *item, const ui_template_column_entry_params_t *params)
@@ -8622,6 +8629,7 @@ void ui_template_column_entry_update(ui_template_column_entry_t *item, const ui_
     lv_label_set_text(item->root_icon, ui_icon_glyph_lucide(params->icon));
     lv_obj_set_checked(item->root, params->selected);
     lv_label_set_text(item->column_entry_label, params->label);
+    lv_label_set_text(item->column_entry_detail, params->detail);
 }
 
 void ui_template_column_entry_render(lv_obj_t *parent, const ui_template_column_entry_params_t *items, uint32_t count, ui_template_column_entry_t *out_items)
@@ -8646,6 +8654,7 @@ lv_obj_t *ui_template_column_entry_lookup(ui_template_column_entry_t *item, cons
     if (strcmp(id, "root_icon") == 0) return item->root_icon;
     if (strcmp(id, "column_entry_type_img") == 0) return item->column_entry_type_img;
     if (strcmp(id, "column_entry_label") == 0) return item->column_entry_label;
+    if (strcmp(id, "column_entry_detail") == 0) return item->column_entry_detail;
     return NULL;
 }
 

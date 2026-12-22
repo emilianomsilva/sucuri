@@ -17,6 +17,7 @@ type Entry struct {
 	IsHidden  bool
 	Starred   bool
 	Size      uint64
+	SizeKnown bool
 	Modified  int64
 	Extension string
 	Emoji     string
@@ -155,13 +156,16 @@ type App struct {
 	sections         map[string]bool
 
 	// sidebar data
-	places     []Place
-	bookmarks  []Place
-	drives     []Drive
-	mountable  []Drive
-	treeCache  map[string][]Entry
-	treeExpand map[string]bool
-	home       string
+	places            []Place
+	bookmarks         []Place
+	drives            []Drive
+	mountable         []Drive
+	treeCache         map[string][]Entry
+	treeExpand        map[string]bool
+	folderSizeCache   map[string]uint64
+	folderSizeKnown   map[string]bool
+	folderSizePending map[string]bool
+	home              string
 
 	// widgets handles for rendered dynamic lists
 	tabRows       *TabRows
@@ -328,34 +332,37 @@ type App struct {
 func NewApp(initialPath string, explicit bool) *App {
 	p1 := &Pane{ID: "pane-1", Tabs: []*Tab{{ID: "tab-1", ViewMode: "list", SortBy: "name", SortOrder: "asc", Selected: map[string]bool{}}}}
 	a := &App{
-		objs:             make(map[string]Obj),
-		panes:            []*Pane{p1},
-		activePaneID:     p1.ID,
-		layout:           &PaneLayout{Pane: p1, Ratio: 0.5},
-		paneUI:           make(map[string]*paneState),
-		paneSeq:          1,
-		tabSeq:           1,
-		sections:         map[string]bool{"places": true, "bookmarks": true, "folders": true, "drives": true},
-		treeCache:        make(map[string][]Entry),
-		treeExpand:       map[string]bool{},
-		fileTreeExpand:   make(map[string]bool),
-		thumbnails:       make(map[string]ImageDsc),
-		thumbRequested:   make(map[string]bool),
-		dynOwners:        make(map[string]map[uintptr]func()),
-		transfers:        make(map[string]map[string]any),
-		settingsHits:     make(map[uintptr]string),
-		propSugHits:      make(map[uintptr]string),
-		sortFoldersFirst: true,
-		toolbarMinimal:   true,
-		addressMode:      0,
-		activeScreen:     "explorer",
-		sidebarWidth:     208,
-		previewWidth:     280,
-		tabDragIdx:       -1,
-		appearanceTarget: "pane",
-		paneAccent:       "#3b82f6",
-		paneTint:         8,
-		paneMode:         "inherit",
+		objs:              make(map[string]Obj),
+		panes:             []*Pane{p1},
+		activePaneID:      p1.ID,
+		layout:            &PaneLayout{Pane: p1, Ratio: 0.5},
+		paneUI:            make(map[string]*paneState),
+		paneSeq:           1,
+		tabSeq:            1,
+		sections:          map[string]bool{"places": true, "bookmarks": true, "folders": true, "drives": true},
+		treeCache:         make(map[string][]Entry),
+		folderSizeCache:   make(map[string]uint64),
+		folderSizeKnown:   map[string]bool{},
+		folderSizePending: map[string]bool{},
+		treeExpand:        map[string]bool{},
+		fileTreeExpand:    make(map[string]bool),
+		thumbnails:        make(map[string]ImageDsc),
+		thumbRequested:    make(map[string]bool),
+		dynOwners:         make(map[string]map[uintptr]func()),
+		transfers:         make(map[string]map[string]any),
+		settingsHits:      make(map[uintptr]string),
+		propSugHits:       make(map[uintptr]string),
+		sortFoldersFirst:  true,
+		toolbarMinimal:    true,
+		addressMode:       0,
+		activeScreen:      "explorer",
+		sidebarWidth:      208,
+		previewWidth:      280,
+		tabDragIdx:        -1,
+		appearanceTarget:  "pane",
+		paneAccent:        "#3b82f6",
+		paneTint:          8,
+		paneMode:          "inherit",
 		defaultPaneAppearance: PaneAppearance{
 			Mode: "inherit", Accent: "#3b82f6", Tint: 8,
 		},
@@ -1828,6 +1835,9 @@ func (a *App) applySavedSettings(s map[string]any) {
 	if v := nestedVal(s, "layout", "showSidebar"); v != nil {
 		a.showSidebar = asBool(v, a.showSidebar)
 	}
+	if v := nestedVal(s, "layout", "showFolderSizes"); v != nil {
+		SetSubjectBool("folder_sizes", asBool(v, true))
+	}
 	if v := nestedVal(s, "layout", "toolbarMode"); v != nil {
 		mode := asString(v, "ribbon")
 		if mode == "ribbon-collapsed" || mode == "ribbon-pinned" {
@@ -2196,13 +2206,15 @@ func entryFromJSON(v any) Entry {
 		return Entry{IsZero: true}
 	}
 	mode := asString(m["mode"], "")
+	isDir := asBool(m["isDir"], false)
 	return Entry{
 		Name:      asString(m["name"], ""),
 		Path:      asString(m["path"], ""),
-		IsDir:     asBool(m["isDir"], false),
+		IsDir:     isDir,
 		IsHidden:  asBool(m["isHidden"], false),
 		Starred:   asBool(m["starred"], false),
 		Size:      asUint64(m["size"], 0),
+		SizeKnown: !isDir,
 		Modified:  asInt64(m["modified"], 0),
 		Extension: asString(m["extension"], ""),
 		Emoji:     asString(m["emoji"], ""),

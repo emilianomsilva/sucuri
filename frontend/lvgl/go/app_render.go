@@ -534,13 +534,23 @@ func entryKind(e Entry) string {
 }
 
 func (a *App) entryDetail(e Entry) string {
-	if e.IsDir {
-		if e.Size > 0 {
-			return formatSizeUnit(e.Size, a.sizeUnit)
-		}
+	if !e.IsDir {
+		return formatSizeUnit(e.Size, a.sizeUnit)
+	}
+	if !a.folderSizesEnabled() {
 		return ""
 	}
-	return formatSizeUnit(e.Size, a.sizeUnit)
+	a.ensureFolderSizeMaps()
+	if a.folderSizeKnown[e.Path] {
+		return formatSizeUnit(a.folderSizeCache[e.Path], a.sizeUnit)
+	}
+	if e.SizeKnown || e.Size > 0 {
+		return formatSizeUnit(e.Size, a.sizeUnit)
+	}
+	if a.folderSizePending[e.Path] || a.folderSizeAutoAllowed(e.Path) {
+		return "…"
+	}
+	return "—"
 }
 
 func (a *App) formatEntryDate(ts int64) string {
@@ -670,6 +680,7 @@ func (a *App) renderPaneRows(ps *paneState) {
 	default:
 		a.renderPaneListRows(ps, t)
 	}
+	a.requestMissingFolderSizes(ps.pane.ID, t, mode)
 }
 
 func (a *App) renderPaneListRows(ps *paneState, t *Tab) {
@@ -880,7 +891,7 @@ func (a *App) renderPaneColumns(ps *paneState, t *Tab) {
 			}
 			icon, color, asset, typical := a.entryIconFields(e, 18)
 			tint, tintOpa := a.entryIconTint(e)
-			items = append(items, ColumnEntryItem{Label: e.Name, Icon: icon, IconColor: color, TypeAsset: asset, Typical: typical, IconTint: tint, IconTintOpa: tintOpa, Selected: sel})
+			items = append(items, ColumnEntryItem{Label: e.Name, Icon: icon, IconColor: color, TypeAsset: asset, Typical: typical, IconTint: tint, IconTintOpa: tintOpa, Detail: a.entryDetail(e), Selected: sel})
 		}
 		listParent := ps.columns.List(j)
 		rowSet := RenderColumnEntries(listParent, items)

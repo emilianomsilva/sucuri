@@ -878,6 +878,14 @@ func (r *GridRows) Root(i int) Obj {
 	}
 	return unsafe.Pointer(r.hs[i].root)
 }
+func (r *GridRows) Field(i int, id string) Obj {
+	if r == nil || i < 0 || i >= len(r.hs) {
+		return nil
+	}
+	cs := cString(id)
+	defer freeC(cs)
+	return unsafe.Pointer(C.ui_template_grid_item_lookup(&r.hs[i], cs))
+}
 
 type TreeRowItem struct {
 	Label       string
@@ -951,6 +959,15 @@ func (r *FileTreeRows) Root(i int) Obj {
 		return nil
 	}
 	return unsafe.Pointer(r.hs[i].root)
+}
+
+func (r *FileTreeRows) Field(i int, id string) Obj {
+	if r == nil || i < 0 || i >= len(r.hs) {
+		return nil
+	}
+	cs := cString(id)
+	defer freeC(cs)
+	return unsafe.Pointer(C.ui_template_tree_row_lookup(&r.hs[i], cs))
 }
 
 func (r *FileTreeRows) NameText(i int) string {
@@ -1029,6 +1046,7 @@ type ColumnEntryItem struct {
 	Typical     bool
 	IconTint    string
 	IconTintOpa int
+	Detail      string
 	Selected    bool
 }
 type ColumnEntries struct {
@@ -1049,12 +1067,13 @@ func RenderColumnEntries(parent Obj, items []ColumnEntryItem) *ColumnEntries {
 	defer C.free(unsafe.Pointer(pptr))
 	defer C.free(unsafe.Pointer(hptr))
 	ps := unsafe.Slice(pptr, n)
-	allocs := make([]*C.char, 0, n*2)
+	allocs := make([]*C.char, 0, n*3)
 	for i, it := range items {
 		ps[i].label = cString(it.Label)
 		ps[i].icon = cString(it.Icon)
+		ps[i].detail = cString(it.Detail)
 		ps[i].selected = C.bool(it.Selected)
-		allocs = append(allocs, ps[i].label, ps[i].icon)
+		allocs = append(allocs, ps[i].label, ps[i].icon, ps[i].detail)
 	}
 	C.ui_template_column_entry_render(asLvObj(parent), pptr, C.uint32_t(n), hptr)
 	out.hs = make([]C.ui_template_column_entry_t, n)
@@ -1087,6 +1106,14 @@ func (r *ColumnEntries) Root(i int) Obj {
 		return nil
 	}
 	return unsafe.Pointer(r.hs[i].root)
+}
+func (r *ColumnEntries) Field(i int, id string) Obj {
+	if r == nil || i < 0 || i >= len(r.hs) {
+		return nil
+	}
+	cs := cString(id)
+	defer freeC(cs)
+	return unsafe.Pointer(C.ui_template_column_entry_lookup(&r.hs[i], cs))
 }
 
 // ---------- pane/split templates ----------

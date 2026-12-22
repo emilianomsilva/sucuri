@@ -1048,6 +1048,9 @@
         },
         "selected": {
           "type": "bool"
+        },
+        "detail": {
+          "type": "string"
         }
       },
       "root": {
@@ -1109,6 +1112,25 @@
             "properties": {
               "text": "${label}",
               "long_mode": "dots"
+            }
+          },
+          {
+            "id": "column_entry_detail",
+            "kind": "label",
+            "size": {
+              "width": "content"
+            },
+            "styles": {
+              "main": {
+                "default": {
+                  "text_font": "&mono_10",
+                  "text_color": "$text_muted",
+                  "text_align": "right"
+                }
+              }
+            },
+            "properties": {
+              "text": "${detail}"
             }
           }
         ],
