@@ -140,31 +140,7 @@ jobs:
         run: scripts/package_windows.sh dist
       - name: Smoke test installer
         shell: powershell
-        run: |
-          $setup = Join-Path $PWD 'dist\sucuri-windows-x86_64-setup.exe'
-          if (!(Test-Path $setup)) { throw "setup exe missing: $setup" }
-          $dir = Join-Path $env:RUNNER_TEMP 'SucuriInstall'
-          if (Test-Path $dir) { Remove-Item -Recurse -Force $dir }
-          $log = Join-Path $env:RUNNER_TEMP 'sucuri-install.log'
-          $p = Start-Process -FilePath $setup -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=$dir","/LOG=$log" -PassThru
-          if (!$p.WaitForExit(120000)) { $p.Kill(); throw 'installer timed out' }
-          if ($p.ExitCode -ne 0) { throw "installer exited with $($p.ExitCode)" }
-          if (!(Test-Path (Join-Path $dir 'sucuri.exe'))) { throw 'sucuri.exe missing after install' }
-          if (!(Test-Path (Join-Path $dir 'sucuri-bridge.exe'))) { throw 'sucuri-bridge.exe missing after install' }
-          $startMenu = [Environment]::GetFolderPath('Programs')
-          $shortcut = Get-ChildItem -Path $startMenu -Filter 'Sucuri.lnk' -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
-          if (!$shortcut) { throw 'Start Menu shortcut missing after install' }
-          & (Join-Path $dir 'sucuri.exe') --version | Out-Host
-          if ($LASTEXITCODE -ne 0) { throw "installed sucuri --version failed: $LASTEXITCODE" }
-          $unins = Join-Path $dir 'unins000.exe'
-          if (!(Test-Path $unins)) { throw 'uninstaller missing' }
-          $u = Start-Process -FilePath $unins -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -PassThru
-          if (!$u.WaitForExit(120000)) { $u.Kill(); throw 'uninstaller timed out' }
-          if ($u.ExitCode -ne 0) { throw "uninstaller exited with $($u.ExitCode)" }
-          if (Test-Path (Join-Path $dir 'sucuri.exe')) { throw 'sucuri.exe remained after uninstall' }
-          if (Get-ChildItem -Path $startMenu -Filter 'Sucuri.lnk' -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1) {
-            throw 'Start Menu shortcut remained after uninstall'
-          }
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\smoke_windows_installer.ps1
       - uses: actions/upload-artifact@v4
         with:
           name: windows-dist

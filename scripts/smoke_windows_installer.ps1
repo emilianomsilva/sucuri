@@ -1,0 +1,104 @@
+param(
+    [string]$Setup = "dist\sucuri-windows-x86_64-setup.exe"
+)
+
+$ErrorActionPreference = "Stop"
+
+function Wait-WithTimeout {
+    param(
+        [System.Diagnostics.Process]$Process,
+        [int]$Seconds,
+        [string]$What,
+        [string]$LogPath
+    )
+    Write-Host "Waiting for $What (pid $($Process.Id))..."
+    for ($i = 0; $i -lt $Seconds; $i++) {
+        $Process.Refresh()
+        if ($Process.HasExited) {
+            return
+        }
+        Start-Sleep -Seconds 1
+    }
+    Write-Host "$What timed out after $Seconds s; process tree:"
+    Get-CimInstance Win32_Process | Where-Object {
+        $_.ProcessId -eq $Process.Id -or $_.ParentProcessId -eq $Process.Id
+    } | Select-Object ProcessId, ParentProcessId, Name, CommandLine | Format-Table -AutoSize | Out-String | Write-Host
+    try { $Process.Kill() } catch { }
+    if ($LogPath -and (Test-Path $LogPath)) {
+        Write-Host "----- $LogPath -----"
+        Get-Content -Path $LogPath -Tail 120 | Write-Host
+    }
+    throw "$What timed out after $Seconds s"
+}
+
+if (!(Test-Path $Setup)) {
+    throw "setup exe missing: $Setup"
+}
+$setupPath = (Resolve-Path $Setup).Path
+$dir = Join-Path $env:RUNNER_TEMP "SucuriInstall"
+if (Test-Path $dir) {
+    Remove-Item -Recurse -Force $dir
+}
+$log = Join-Path $env:RUNNER_TEMP "sucuri-install.log"
+if (Test-Path $log) {
+    Remove-Item -Force $log
+}
+
+Write-Host "Installing $setupPath to $dir..."
+$p = Start-Process -FilePath $setupPath `
+    -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/DIR=$dir", "/LOG=$log" `
+    -PassThru
+Wait-WithTimeout -Process $p -Seconds 150 -What "installer" -LogPath $log
+if ($p.ExitCode -ne 0) {
+    if (Test-Path $log) { Get-Content $log -Tail 120 | Write-Host }
+    throw "installer exited with $($p.ExitCode)"
+}
+if (!(Test-Path (Join-Path $dir "sucuri.exe"))) {
+    throw "sucuri.exe missing after install"
+}
+if (!(Test-Path (Join-Path $dir "sucuri-bridge.exe"))) {
+    throw "sucuri-bridge.exe missing after install"
+}
+
+$startMenu = [Environment]::GetFolderPath("Programs")
+$shortcut = Get-ChildItem -Path $startMenu -Filter "Sucuri.lnk" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+if (!$shortcut) {
+    throw "Start Menu shortcut missing after install"
+}
+Write-Host "Start Menu shortcut: $($shortcut.FullName)"
+
+$versionOut = Join-Path $env:RUNNER_TEMP "sucuri-version.txt"
+$versionErr = Join-Path $env:RUNNER_TEMP "sucuri-version.err"
+Remove-Item -Force $versionOut, $versionErr -ErrorAction SilentlyContinue
+$vp = Start-Process -FilePath (Join-Path $dir "sucuri.exe") -ArgumentList "--version" `
+    -RedirectStandardOutput $versionOut -RedirectStandardError $versionErr -PassThru
+Wait-WithTimeout -Process $vp -Seconds 30 -What "installed sucuri --version" -LogPath $null
+Get-Content $versionOut -ErrorAction SilentlyContinue | Out-Host
+if ($vp.ExitCode -ne 0) {
+    throw "installed sucuri --version failed: $($vp.ExitCode)"
+}
+
+$unins = Join-Path $dir "unins000.exe"
+if (!(Test-Path $unins)) {
+    throw "uninstaller missing"
+}
+$uninsLog = Join-Path $env:RUNNER_TEMP "sucuri-uninstall.log"
+if (Test-Path $uninsLog) {
+    Remove-Item -Force $uninsLog
+}
+Write-Host "Uninstalling..."
+$u = Start-Process -FilePath $unins `
+    -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/LOG=$uninsLog" `
+    -PassThru
+Wait-WithTimeout -Process $u -Seconds 150 -What "uninstaller" -LogPath $uninsLog
+if ($u.ExitCode -ne 0) {
+    if (Test-Path $uninsLog) { Get-Content $uninsLog -Tail 120 | Write-Host }
+    throw "uninstaller exited with $($u.ExitCode)"
+}
+if (Test-Path (Join-Path $dir "sucuri.exe")) {
+    throw "sucuri.exe remained after uninstall"
+}
+if (Get-ChildItem -Path $startMenu -Filter "Sucuri.lnk" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1) {
+    throw "Start Menu shortcut remained after uninstall"
+}
+Write-Host "Windows installer smoke test passed."
