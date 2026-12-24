@@ -1,4 +1,16 @@
-# Sucuri
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/icons/sucuri-dark-128.png">
+    <img src="assets/icons/sucuri-light-128.png" alt="Sucuri" width="112">
+  </picture>
+</p>
+
+<h1 align="center">Sucuri</h1>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Go-00ADD8?style=flat-square&logo=go&logoColor=white" alt="Go">
+  <img src="https://img.shields.io/badge/C-A8B9CC?style=flat-square&logo=c&logoColor=1f2937" alt="C">
+</p>
 
 Sucuri is a multi-pane file navigator written in **Go + C** with an LVGL UI
 generated from pure-JSON UI sources. The Go application owns navigation,

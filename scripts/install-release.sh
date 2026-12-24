@@ -1,12 +1,12 @@
-#!/usr/bin/env bash
+#!/bin/sh
 # Install a Sucuri GitHub release for the current user (Linux x86_64).
 # Usage:
 #   curl -fsSL https://github.com/emilianomsilva/sucuri/releases/latest/download/install.sh | sh
 #   SUCURI_VERSION=v0.1.2 sh scripts/install-release.sh
-set -euo pipefail
+set -eu
 
 VERSION="${SUCURI_VERSION:-latest}"
-if [[ "$VERSION" == "latest" ]]; then
+if [ "$VERSION" = "latest" ]; then
   BASE="https://github.com/emilianomsilva/sucuri/releases/latest/download"
 else
   BASE="https://github.com/emilianomsilva/sucuri/releases/download/${VERSION}"
@@ -25,7 +25,7 @@ TMP="$(mktemp -d "${TMPDIR:-/tmp}/sucuri-install.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
 ARCHIVE="$TMP/sucuri-linux-x86_64.tar.gz"
 
-if [[ -n "${SUCURI_TARBALL:-}" ]]; then
+if [ -n "${SUCURI_TARBALL:-}" ]; then
   cp "$SUCURI_TARBALL" "$ARCHIVE"
 else
   curl -fsSL "$BASE/sucuri-linux-x86_64.tar.gz" -o "$ARCHIVE"
@@ -45,20 +45,23 @@ HICOLOR_DIR="$DATA_HOME/icons/hicolor"
 ALT_HICOLOR_DIR="$HOME/.icons/hicolor"
 PIXMAPS_DIR="$DATA_HOME/pixmaps"
 ALT_PIXMAPS_DIR="$HOME/.local/share/pixmaps"
-ICON_SIZES=(16 24 32 48 64 128 256 512 1024)
+ICON_SIZES="16 24 32 48 64 128 256 512 1024"
 
 mkdir -p "$LIB_DIR/assets" "$LIB_DIR/lib" "$BIN_DIR" "$APPLICATIONS_DIR" "$DATA_HOME/icons" "$DATA_HOME/pixmaps"
 copy_atomic() {
-  local src="$1" dst="$2"
-  local tmp="${dst}.new.$$"
-  cp "$src" "$tmp"
-  chmod --reference="$src" "$tmp" 2>/dev/null || chmod 755 "$tmp"
-  mv -f "$tmp" "$dst"
+  ca_src="$1"
+  ca_dst="$2"
+  ca_tmp="${ca_dst}.new.$$"
+  cp "$ca_src" "$ca_tmp"
+  chmod --reference="$ca_src" "$ca_tmp" 2>/dev/null || chmod 755 "$ca_tmp"
+  mv -f "$ca_tmp" "$ca_dst"
 }
 copy_atomic "$SRC/sucuri" "$LIB_DIR/sucuri"
-[[ -x "$SRC/sucuri-bridge" ]] && copy_atomic "$SRC/sucuri-bridge" "$LIB_DIR/sucuri-bridge"
+if [ -x "$SRC/sucuri-bridge" ]; then
+  copy_atomic "$SRC/sucuri-bridge" "$LIB_DIR/sucuri-bridge"
+fi
 cp -a "$SRC/assets/." "$LIB_DIR/assets/"
-if [[ -d "$SRC/lib" ]]; then
+if [ -d "$SRC/lib" ]; then
   cp -a "$SRC/lib/." "$LIB_DIR/lib/"
 fi
 
@@ -90,34 +93,39 @@ StartupWMClass=sucuri
 DESKTOP
 
 install_icons() {
-  local root="$1" size dir name src base="$SRC/assets"
-  for size in "${ICON_SIZES[@]}"; do
-    dir="$root/${size}x${size}/apps"
-    mkdir -p "$dir"
-    for name in sucuri sucuri-light sucuri-dark; do
-      if [[ "$name" == "sucuri-dark" ]]; then
-        src="$base/icons/sucuri-dark-${size}.png"
+  ii_root="$1"
+  ii_base="$SRC/assets"
+  for ii_size in $ICON_SIZES; do
+    ii_dir="$ii_root/${ii_size}x${ii_size}/apps"
+    mkdir -p "$ii_dir"
+    for ii_name in sucuri sucuri-light sucuri-dark; do
+      if [ "$ii_name" = "sucuri-dark" ]; then
+        ii_src="$ii_base/icons/sucuri-dark-${ii_size}.png"
       else
-        src="$base/icons/sucuri-light-${size}.png"
+        ii_src="$ii_base/icons/sucuri-light-${ii_size}.png"
       fi
-      [[ -f "$src" ]] && cp -f "$src" "$dir/${name}.png"
+      if [ -f "$ii_src" ]; then
+        cp -f "$ii_src" "$ii_dir/${ii_name}.png"
+      fi
     done
   done
-  dir="$root/scalable/apps"
-  mkdir -p "$dir"
-  [[ -f "$base/sucuri_light.svg" ]] && cp -f "$base/sucuri_light.svg" "$dir/sucuri.svg"
-  [[ -f "$base/sucuri_light.svg" ]] && cp -f "$base/sucuri_light.svg" "$dir/sucuri-light.svg"
-  [[ -f "$base/sucuri_dark.svg" ]] && cp -f "$base/sucuri_dark.svg" "$dir/sucuri-dark.svg"
+  ii_dir="$ii_root/scalable/apps"
+  mkdir -p "$ii_dir"
+  [ -f "$ii_base/sucuri_light.svg" ] && cp -f "$ii_base/sucuri_light.svg" "$ii_dir/sucuri.svg"
+  [ -f "$ii_base/sucuri_light.svg" ] && cp -f "$ii_base/sucuri_light.svg" "$ii_dir/sucuri-light.svg"
+  [ -f "$ii_base/sucuri_dark.svg" ] && cp -f "$ii_base/sucuri_dark.svg" "$ii_dir/sucuri-dark.svg"
 }
 install_icons "$HICOLOR_DIR"
-[[ "$ALT_HICOLOR_DIR" != "$HICOLOR_DIR" ]] && install_icons "$ALT_HICOLOR_DIR"
-for dir in "$PIXMAPS_DIR" "$ALT_PIXMAPS_DIR"; do
-  mkdir -p "$dir"
-  [[ -f "$SRC/assets/icons/sucuri-light-256.png" ]] && cp -f "$SRC/assets/icons/sucuri-light-256.png" "$dir/sucuri.png"
-  [[ -f "$SRC/assets/icons/sucuri-light-256.png" ]] && cp -f "$SRC/assets/icons/sucuri-light-256.png" "$dir/sucuri-light.png"
-  [[ -f "$SRC/assets/icons/sucuri-dark-256.png" ]] && cp -f "$SRC/assets/icons/sucuri-dark-256.png" "$dir/sucuri-dark.png"
+if [ "$ALT_HICOLOR_DIR" != "$HICOLOR_DIR" ]; then
+  install_icons "$ALT_HICOLOR_DIR"
+fi
+for pm_dir in "$PIXMAPS_DIR" "$ALT_PIXMAPS_DIR"; do
+  mkdir -p "$pm_dir"
+  [ -f "$SRC/assets/icons/sucuri-light-256.png" ] && cp -f "$SRC/assets/icons/sucuri-light-256.png" "$pm_dir/sucuri.png"
+  [ -f "$SRC/assets/icons/sucuri-light-256.png" ] && cp -f "$SRC/assets/icons/sucuri-light-256.png" "$pm_dir/sucuri-light.png"
+  [ -f "$SRC/assets/icons/sucuri-dark-256.png" ] && cp -f "$SRC/assets/icons/sucuri-dark-256.png" "$pm_dir/sucuri-dark.png"
 done
-[[ -f "$SRC/assets/icons/sucuri-light-256.png" ]] && cp -f "$SRC/assets/icons/sucuri-light-256.png" "$DATA_HOME/icons/sucuri.png"
+[ -f "$SRC/assets/icons/sucuri-light-256.png" ] && cp -f "$SRC/assets/icons/sucuri-light-256.png" "$DATA_HOME/icons/sucuri.png"
 command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -f -t "$HICOLOR_DIR" >/dev/null 2>&1 || true
 command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$APPLICATIONS_DIR" >/dev/null 2>&1 || true
 command -v kbuildsycoca6 >/dev/null 2>&1 && kbuildsycoca6 --noincremental >/dev/null 2>&1 || true
