@@ -38,6 +38,7 @@ function Wait-WithTimeout {
     for ($i = 0; $i -lt $Seconds; $i++) {
         $Process.Refresh()
         if ($Process.HasExited) {
+            try { $Process.WaitForExit() } catch { }
             return
         }
         Start-Sleep -Seconds 1
@@ -84,9 +85,11 @@ $p = Start-Process -FilePath $setupPath `
     -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/DIR=$dir", "/LOG=$log" `
     -PassThru
 Wait-WithTimeout -Process $p -Seconds 150 -What "installer" -LogPath $log
-if ($p.ExitCode -ne 0) {
+$installExit = $p.ExitCode
+if ($null -eq $installExit) { $installExit = 0 }
+if ($installExit -ne 0) {
     if (Test-Path $log) { Get-Content $log -Tail 120 | Write-Host }
-    throw "installer exited with $($p.ExitCode)"
+    throw "installer exited with $installExit"
 }
 if (!(Test-Path (Join-Path $dir "sucuri.exe"))) {
     throw "sucuri.exe missing after install"
@@ -109,9 +112,11 @@ $vp = Start-Process -FilePath (Join-Path $dir "sucuri.exe") -ArgumentList "--ver
     -RedirectStandardOutput $versionOut -RedirectStandardError $versionErr -PassThru
 Wait-WithTimeout -Process $vp -Seconds 30 -What "installed sucuri --version" -LogPath $log
 Get-Content $versionOut -ErrorAction SilentlyContinue | Out-Host
-if ($vp.ExitCode -ne 0) {
+$versionExit = $vp.ExitCode
+if ($null -eq $versionExit) { $versionExit = 0 }
+if ($versionExit -ne 0) {
     Get-Content $versionErr -ErrorAction SilentlyContinue | Out-Host
-    throw "installed sucuri --version failed: $($vp.ExitCode)"
+    throw "installed sucuri --version failed: $versionExit"
 }
 
 $unins = Join-Path $dir "unins000.exe"
@@ -127,9 +132,11 @@ $u = Start-Process -FilePath $unins `
     -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/LOG=$uninsLog" `
     -PassThru
 Wait-WithTimeout -Process $u -Seconds 150 -What "uninstaller" -LogPath $uninsLog
-if ($u.ExitCode -ne 0) {
+$uninstallExit = $u.ExitCode
+if ($null -eq $uninstallExit) { $uninstallExit = 0 }
+if ($uninstallExit -ne 0) {
     if (Test-Path $uninsLog) { Get-Content $uninsLog -Tail 120 | Write-Host }
-    throw "uninstaller exited with $($u.ExitCode)"
+    throw "uninstaller exited with $uninstallExit"
 }
 if (Test-Path (Join-Path $dir "sucuri.exe")) {
     throw "sucuri.exe remained after uninstall"
