@@ -65,6 +65,27 @@ for exe in "$STAGE"/*.exe; do
   done < <(ldd "$exe" 2>/dev/null | awk '/=> \/mingw64\/bin\// {print $3}' | sort -u)
 done
 
+# MSYS2's SDL2 package may be sdl2-compat: SDL2.dll is a small wrapper
+# that loads SDL3.dll at runtime (not visible in ldd/import tables), so bundle
+# SDL3.dll next to it when present.
+if [[ -f "$STAGE/SDL2.dll" ]] && grep -aq 'SDL3' "$STAGE/SDL2.dll"; then
+  SDL3_DLL=""
+  for cand in \
+    "${MSYSTEM_PREFIX:-/mingw64}/bin/SDL3.dll" \
+    "${MINGW_PREFIX:-/mingw64}/bin/SDL3.dll" \
+    "/mingw64/bin/SDL3.dll"; do
+    if [[ -f "$cand" ]]; then
+      SDL3_DLL="$cand"
+      break
+    fi
+  done
+  if [[ -z "$SDL3_DLL" ]]; then
+    echo "error: SDL2.dll is the sdl2-compat wrapper but SDL3.dll was not found" >&2
+    exit 1
+  fi
+  cp -f "$SDL3_DLL" "$STAGE/SDL3.dll"
+fi
+
 WIN_STAGE="$(cygpath -w "$STAGE" 2>/dev/null || printf '%s' "$STAGE")"
 WIN_OUT="$(cygpath -w "$OUT" 2>/dev/null || printf '%s' "$OUT")"
 WIN_ISS="$(cygpath -w "$ROOT/packaging/windows/sucuri.iss" 2>/dev/null || printf '%s' "$ROOT/packaging/windows/sucuri.iss")"
