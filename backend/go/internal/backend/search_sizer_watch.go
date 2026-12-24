@@ -316,8 +316,10 @@ func (s *Server) runSearch(ctx context.Context, cancel context.CancelFunc, jobID
 // ---------- sizer ----------
 
 func sizerIgnored(name string, ignore map[string]bool) bool {
-	if name == "." || name == ".." || name == "lost+found" || name == "$RECYCLE.BIN" ||
-		name == "System Volume Information" || strings.HasPrefix(name, ".Trash") {
+	if name == "." || name == ".." || name == "lost+found" ||
+		strings.EqualFold(name, "$RECYCLE.BIN") ||
+		strings.EqualFold(name, "System Volume Information") ||
+		strings.HasPrefix(name, ".Trash") {
 		return true
 	}
 	return ignore[name]

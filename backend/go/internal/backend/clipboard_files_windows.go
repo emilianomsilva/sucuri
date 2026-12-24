@@ -4,6 +4,7 @@ package backend
 
 import (
 	"encoding/binary"
+	"runtime"
 	"strings"
 	"syscall"
 	"unsafe"
@@ -97,8 +98,9 @@ func writeFileClipboard(paths []string, cut bool) bool {
 	if len(drop) == 0 {
 		return false
 	}
-	r, _, _ := procOpenClipboard.Call(0)
-	if r == 0 {
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	if !openClipboardWithRetry() {
 		return false
 	}
 	defer procCloseClipboard.Call()
@@ -107,7 +109,7 @@ func writeFileClipboard(paths []string, cut bool) bool {
 	if !ok {
 		return false
 	}
-	r, _, _ = procSetClipboardData.Call(cfHDrop, hDrop)
+	r, _, _ := procSetClipboardData.Call(cfHDrop, hDrop)
 	if r == 0 {
 		procGlobalFree.Call(hDrop)
 		return false
@@ -129,8 +131,9 @@ func writeFileClipboard(paths []string, cut bool) bool {
 }
 
 func readFileClipboard() ([]string, bool) {
-	r, _, _ := procOpenClipboard.Call(0)
-	if r == 0 {
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	if !openClipboardWithRetry() {
 		return nil, false
 	}
 	defer procCloseClipboard.Call()
@@ -160,11 +163,13 @@ func readFileClipboard() ([]string, bool) {
 	if effFmt := preferredDropEffectFormat(); effFmt != 0 {
 		hEff, _, _ := procGetClipboardData.Call(effFmt)
 		if hEff != 0 {
-			ptr, _, _ := procGlobalLock.Call(hEff)
-			if ptr != 0 {
-				effect := *(*uint32)(ptrFromUintptr(ptr))
-				cut = (effect & dropeffectMove) != 0
-				procGlobalUnlock.Call(hEff)
+			if size, _, _ := procGlobalSize.Call(hEff); size >= 4 {
+				ptr, _, _ := procGlobalLock.Call(hEff)
+				if ptr != 0 {
+					effect := *(*uint32)(ptrFromUintptr(ptr))
+					cut = (effect & dropeffectMove) != 0
+					procGlobalUnlock.Call(hEff)
+				}
 			}
 		}
 	}

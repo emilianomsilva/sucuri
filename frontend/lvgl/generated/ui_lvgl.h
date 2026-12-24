@@ -2353,6 +2353,18 @@ typedef struct {
     lv_obj_t *tooltip_label;
 } ui_overlay_tooltip_t;
 
+typedef struct {
+    lv_obj_t *root;
+    lv_obj_t *drag_ghost_panel;
+    lv_obj_t *drag_ghost_badge;
+    lv_obj_t *drag_ghost_label;
+} ui_overlay_drag_ghost_t;
+
+typedef struct {
+    lv_obj_t *root;
+    lv_obj_t *marquee_rect;
+} ui_overlay_marquee_box_t;
+
 extern void on_address_changed(lv_event_t *e);
 extern void on_archive_fmt(lv_event_t *e);
 extern void on_batch_rename(lv_event_t *e);
@@ -2626,6 +2638,8 @@ lv_subject_t *ui_get_subject_by_name(const char *name);
 void ui_init_translations(void);
 void ui_set_language(const char *lang);
 extern void sucuri_dispatch_event(char *handler, lv_event_t *e);
+void ui_apply_style_class(lv_obj_t *obj, const char *class_name);
+void ui_remove_style_class(lv_obj_t *obj, const char *class_name);
 typedef struct {
     const char * detail;
     const char * icon;
@@ -2907,6 +2921,34 @@ lv_obj_t *ui_template_split_col_lookup(ui_template_split_col_t *item, const char
 
 typedef struct {
     uint8_t _unused;
+} ui_template_split_handle_h_params_t;
+
+typedef struct {
+    lv_obj_t *root;
+} ui_template_split_handle_h_t;
+
+void ui_template_split_handle_h_create(lv_obj_t *parent, const ui_template_split_handle_h_params_t *params, ui_template_split_handle_h_t *out);
+void ui_template_split_handle_h_update(ui_template_split_handle_h_t *item, const ui_template_split_handle_h_params_t *params);
+void ui_template_split_handle_h_render(lv_obj_t *parent, const ui_template_split_handle_h_params_t *items, uint32_t count, ui_template_split_handle_h_t *out_items);
+void ui_template_split_handle_h_clear(lv_obj_t *parent);
+lv_obj_t *ui_template_split_handle_h_lookup(ui_template_split_handle_h_t *item, const char *id);
+
+typedef struct {
+    uint8_t _unused;
+} ui_template_split_handle_v_params_t;
+
+typedef struct {
+    lv_obj_t *root;
+} ui_template_split_handle_v_t;
+
+void ui_template_split_handle_v_create(lv_obj_t *parent, const ui_template_split_handle_v_params_t *params, ui_template_split_handle_v_t *out);
+void ui_template_split_handle_v_update(ui_template_split_handle_v_t *item, const ui_template_split_handle_v_params_t *params);
+void ui_template_split_handle_v_render(lv_obj_t *parent, const ui_template_split_handle_v_params_t *items, uint32_t count, ui_template_split_handle_v_t *out_items);
+void ui_template_split_handle_v_clear(lv_obj_t *parent);
+lv_obj_t *ui_template_split_handle_v_lookup(ui_template_split_handle_v_t *item, const char *id);
+
+typedef struct {
+    uint8_t _unused;
 } ui_template_split_row_params_t;
 
 typedef struct {
@@ -3038,6 +3080,14 @@ lv_obj_t *ui_open_overlay_tooltip(void);
 void ui_close_overlay_tooltip(void);
 lv_obj_t *ui_open_overlay_tooltip_ex(ui_overlay_tooltip_t *handles);
 lv_obj_t *ui_overlay_tooltip_lookup(ui_overlay_tooltip_t *handles, const char *id);
+lv_obj_t *ui_open_overlay_drag_ghost(void);
+void ui_close_overlay_drag_ghost(void);
+lv_obj_t *ui_open_overlay_drag_ghost_ex(ui_overlay_drag_ghost_t *handles);
+lv_obj_t *ui_overlay_drag_ghost_lookup(ui_overlay_drag_ghost_t *handles, const char *id);
+lv_obj_t *ui_open_overlay_marquee_box(void);
+void ui_close_overlay_marquee_box(void);
+lv_obj_t *ui_open_overlay_marquee_box_ex(ui_overlay_marquee_box_t *handles);
+lv_obj_t *ui_overlay_marquee_box_lookup(ui_overlay_marquee_box_t *handles, const char *id);
 typedef enum {
     UI_MOD_NONE = 0,
     UI_MOD_CTRL = 1,

@@ -109,7 +109,7 @@ func scaledRowHeight(base int, scale float64) int {
 }
 
 func scaledGridCardWidth(scale float64) int {
-	w := int(math.Round(116 * normalizeIconScale(scale)))
+	w := scaledIconPx(40, scale) + 56
 	if w < 88 {
 		w = 88
 	}
@@ -117,9 +117,9 @@ func scaledGridCardWidth(scale float64) int {
 }
 
 func scaledGridCardHeight(scale float64) int {
-	h := int(math.Round(128 * normalizeIconScale(scale)))
-	if h < 96 {
-		h = 96
+	h := scaledIconPx(40, scale) + 56
+	if h < 86 {
+		h = 86
 	}
 	return h
 }

@@ -179,6 +179,7 @@ func cloneParamValue(v any) any {
 
 func startSubprocessBridge(path string) (*BridgeClient, error) {
 	cmd := exec.Command(path)
+	prepareSubprocessCmd(cmd)
 	cmd.Stderr = os.Stderr
 	stdin, err := cmd.StdinPipe()
 	if err != nil {

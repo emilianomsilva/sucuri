@@ -213,13 +213,20 @@ type App struct {
 	layoutNotifyAt    time.Time
 
 	// resizing / dragging
-	sidebarWidth  int
-	previewWidth  int
-	resizeDrag    string
-	resizeStartX  int
-	resizeStartW  int
-	tabDragIdx    int
-	tabDragStartX int
+	sidebarWidth         int
+	previewWidth         int
+	resizeDrag           string
+	resizeStartX         int
+	resizeStartW         int
+	tabDragIdx           int
+	tabDragStartX        int
+	splitHandles         []splitHandleRef
+	sidebarDropTargets   map[uintptr]dropTarget
+	treeDropTargets      map[uintptr]dropTarget
+	dnd                  dndState
+	dragGhostOverlay     *Overlay
+	marqueeOverlay       *Overlay
+	suppressNextRowClick bool
 
 	// pane/tab appearance
 	appearanceTarget      string
@@ -253,6 +260,8 @@ type App struct {
 	lastClickTime time.Time
 	clipboard     []string
 	clipboardCut  bool
+	undoStack     []undoEntry
+	redoStack     []undoEntry
 
 	// keyboard/mouse/touch input state
 	keyFocus         Obj
@@ -1343,9 +1352,9 @@ func (a *App) runCommand(id string) {
 	case "file.copyPath":
 		a.copyPathToClipboard()
 	case "file.undo":
-		a.toast("Undo")
+		a.performUndo()
 	case "file.redo", "file.redoAlt":
-		a.toast("Redo")
+		a.performRedo()
 	case "file.toggleStar":
 		if p := a.selectedPrimary(); p != "" && a.bridge != nil {
 			a.sendAction("file.toggleStar", map[string]any{"path": p})
@@ -1559,6 +1568,7 @@ func (a *App) copySelected(cut bool) {
 		paths = append(paths, s)
 	}
 	a.sendAction("clipboard.write_files", map[string]any{"paths": paths, "cut": cut})
+	a.renderRows()
 	if cut {
 		a.toast("Cut to clipboard")
 	} else {
@@ -1610,6 +1620,7 @@ func (a *App) promptMkdir() {
 			return
 		}
 		a.sendAction("fs.mutate", map[string]any{"kind": "mkdir", "path": dir, "target": name})
+		a.recordCreateUndo("mkdir", dir, name)
 	})
 }
 
@@ -1621,6 +1632,7 @@ func (a *App) promptMkfile() {
 			return
 		}
 		a.sendAction("fs.mutate", map[string]any{"kind": "mkfile", "path": dir, "target": name})
+		a.recordCreateUndo("mkfile", dir, name)
 	})
 }
 
@@ -1636,6 +1648,7 @@ func (a *App) promptRename() {
 			return
 		}
 		a.sendAction("fs.rename", map[string]any{"path": p, "target": name})
+		a.recordRenameUndo(p, name)
 	})
 }
 
@@ -2027,6 +2040,7 @@ func (a *App) tickTimers() {
 		}
 	}
 	a.flushLayoutNotify()
+	a.tickDnDTimer()
 	if !a.previewPDFAt.IsZero() && !now.Before(a.previewPDFAt) {
 		a.previewPDFAt = time.Time{}
 		a.refreshPreviewPDF()

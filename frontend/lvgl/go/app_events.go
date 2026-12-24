@@ -694,6 +694,10 @@ func (a *App) handleUIEvent(ev uiEvent) {
 	targetKey := objKey(ev.Target)
 	switch ev.Name {
 	case "on_file_row_click":
+		if a.suppressNextRowClick {
+			a.suppressNextRowClick = false
+			return
+		}
 		if hit, ok := a.rowHits[targetKey]; ok {
 			a.focusPane(hit.PaneID)
 			a.handleRowClickAtMods(hit.Index, false, nil, ev.Mod)
@@ -765,6 +769,10 @@ func (a *App) handleUIEvent(ev uiEvent) {
 			return
 		}
 		e := vis[hit.Index]
+		if ev.Name == "on_grid_item_click" && a.suppressNextRowClick {
+			a.suppressNextRowClick = false
+			return
+		}
 		if ev.Name == "on_grid_item_long" {
 			a.selectSingle(e.Path)
 			a.rowContextMenuBelow(e, ev.Target)
@@ -791,6 +799,10 @@ func (a *App) handleUIEvent(ev uiEvent) {
 		}
 		a.focusPane(ref.PaneID)
 		e := ref.Entry
+		if ev.Name == "on_tree_row_click" && a.suppressNextRowClick {
+			a.suppressNextRowClick = false
+			return
+		}
 		if ev.Name == "on_tree_row_long" {
 			a.selectSingle(e.Path)
 			a.rowContextMenuBelow(e, ev.Target)
@@ -823,6 +835,10 @@ func (a *App) handleUIEvent(ev uiEvent) {
 	case "on_column_entry_click", "on_column_entry_open":
 		hit, ok := a.columnHits[targetKey]
 		if !ok {
+			return
+		}
+		if ev.Name == "on_column_entry_click" && a.suppressNextRowClick {
+			a.suppressNextRowClick = false
 			return
 		}
 		a.focusPane(hit.PaneID)
@@ -1059,9 +1075,9 @@ func (a *App) handleUIEvent(ev uiEvent) {
 	case "on_new_window":
 		a.newWindow()
 	case "on_undo":
-		a.toast("Undo")
+		a.performUndo()
 	case "on_redo":
-		a.toast("Redo")
+		a.performRedo()
 	case "on_compress":
 		a.openCreateArchive()
 	case "on_hash":
@@ -1687,12 +1703,7 @@ func (a *App) handleSDLEvent(ev sdlEvent) {
 		a.hideTooltip()
 	case sdlKindDrop:
 		a.suppressNextText = false
-		p := ev.Path
-		if p == "" {
-			return
-		}
-		a.pendingSelect = p
-		a.navigateTo(filepath.Dir(p), true)
+		a.handleExternalDrop(ev.Path, a.pointerX, a.pointerY, ev.Mod)
 	}
 }
 
@@ -1751,8 +1762,12 @@ func (a *App) handleMouseButtonMods(button, down, x, y, mods int) {
 				}
 			}
 		}
+		if a.handleDnDMouseUp(x, y, mods) {
+			return
+		}
 		return
 	}
+	a.suppressNextRowClick = false
 	a.pointerX, a.pointerY = x, y
 	if down != 0 {
 		a.hideTooltip()
@@ -1888,6 +1903,9 @@ func (a *App) handleMouseButtonMods(button, down, x, y, mods int) {
 		return
 	}
 	// Resize handles and tab drag start.
+	if a.tryStartSplitResize(x, y) {
+		return
+	}
 	for t := target; t != nil; t = ParentObj(t) {
 		if t == a.w("sidebar_resize_handle") && a.showSidebar {
 			a.resizeDrag = "sidebar"
@@ -1913,6 +1931,7 @@ func (a *App) handleMouseButtonMods(button, down, x, y, mods int) {
 			return
 		}
 	}
+	a.tryArmContentDrag(target, x, y, mods)
 }
 
 func (a *App) moveTab(src, dst int) {
@@ -1979,6 +1998,9 @@ func (a *App) handleMouseMove(x, y int) {
 		SetObjWidth(a.w("preview_panel"), w)
 		a.applyPreviewZoom()
 	default:
+		if a.handleDnDMouseMove(x, y, CurrentMods()) {
+			return
+		}
 		a.updateHoverTooltip(x, y)
 	}
 }

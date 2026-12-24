@@ -29,6 +29,8 @@ extern float lv_sdl_window_get_zoom(lv_display_t *disp);
 
 static SDL_Window *g_window = NULL;
 static lv_display_t *g_display = NULL;
+static lv_indev_t *g_mouse_indev = NULL;
+static volatile int g_pointer_capture = 0;
 static volatile int g_quit = 0;
 static bool g_headless = false;
 static void *g_headless_buf = NULL;
@@ -175,12 +177,16 @@ static int SDLCALL sucuri_sdl_event_filter(void *userdata, SDL_Event *event)
                                 event->type == SDL_MOUSEBUTTONDOWN ? 1 : 0,
                                 g_mouse_x, g_mouse_y,
                                 (int)SDL_GetModState());
-            return 1;
+            if(event->type == SDL_MOUSEBUTTONUP && g_pointer_capture) {
+                g_pointer_capture = 0;
+                return 0;
+            }
+            return g_pointer_capture ? 0 : 1;
         case SDL_MOUSEMOTION:
             g_mouse_x = (int)event->motion.x;
             g_mouse_y = (int)event->motion.y;
             sucuri_go_sdl_mouse_move(g_mouse_x, g_mouse_y);
-            return 1;
+            return g_pointer_capture ? 0 : 1;
         case SDL_MOUSEWHEEL: {
             int dx = (int)event->wheel.x;
             int dy = (int)event->wheel.y;
@@ -266,6 +272,24 @@ static int SDLCALL sucuri_sdl_event_filter(void *userdata, SDL_Event *event)
     }
 }
 
+static void show_fatal_error(const char *msg)
+{
+    fprintf(stderr, "%s\n", msg);
+#ifdef _WIN32
+    if(!g_headless) {
+        int n = MultiByteToWideChar(CP_UTF8, 0, msg, -1, NULL, 0);
+        if(n > 0) {
+            wchar_t *wmsg = (wchar_t *)malloc((size_t)n * sizeof(wchar_t));
+            if(wmsg != NULL) {
+                MultiByteToWideChar(CP_UTF8, 0, msg, -1, wmsg, n);
+                MessageBoxW(NULL, wmsg, L"Sucuri", MB_ICONERROR | MB_OK);
+                free(wmsg);
+            }
+        }
+    }
+#endif
+}
+
 int sucuri_runtime_init(void)
 {
     /* Declare per-monitor DPI awareness before SDL initializes video so
@@ -278,7 +302,9 @@ int sucuri_runtime_init(void)
     SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
     lv_init();
     if(SDL_Init(SDL_INIT_VIDEO) != 0) {
-        fprintf(stderr, "sucuri: SDL video init failed: %s\n", SDL_GetError());
+        char buf[512];
+        snprintf(buf, sizeof(buf), "sucuri: SDL video init failed: %s", SDL_GetError());
+        show_fatal_error(buf);
         return 0;
     }
     int win_w = 1280;
@@ -303,7 +329,11 @@ int sucuri_runtime_init(void)
     }
     g_display = lv_sdl_window_create(win_w, win_h);
     if(g_display == NULL) {
-        fprintf(stderr, "sucuri: failed to create SDL display (is DISPLAY set?)\n");
+#ifdef _WIN32
+        show_fatal_error("sucuri: failed to create application window.");
+#else
+        show_fatal_error("sucuri: failed to create SDL display (is DISPLAY set?)");
+#endif
         return 0;
     }
     lv_sdl_window_set_title(g_display, "Sucuri");
@@ -315,7 +345,8 @@ int sucuri_runtime_init(void)
     }
     SDL_EventState(SDL_DROPFILE, SDL_ENABLE);
     SDL_StartTextInput();
-    lv_sdl_mouse_create();
+    g_mouse_indev = lv_sdl_mouse_create();
+    g_pointer_capture = 0;
     g_quit = 0;
     SDL_SetEventFilter(sucuri_sdl_event_filter, NULL);
     log_display_diagnostics("init");
@@ -345,7 +376,6 @@ int sucuri_runtime_init_headless(int width, int height)
 
 uint32_t sucuri_runtime_pump(void)
 {
-    sync_display_resolution();
     uint32_t delay = lv_timer_handler();
     sync_display_resolution();
     return delay;
@@ -1291,8 +1321,20 @@ void *sucuri_dropdown_get_list(void *obj)
 void sucuri_obj_set_image_tint(void *obj, unsigned int rgb, int opa)
 {
     if(obj == NULL) return;
+    if(opa <= 0) {
+        lv_obj_set_style_image_recolor_opa((lv_obj_t *)obj, LV_OPA_TRANSP, LV_PART_MAIN | LV_STATE_DEFAULT);
+        return;
+    }
     lv_obj_set_style_image_recolor((lv_obj_t *)obj, lv_color_hex(rgb), LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_image_recolor_opa((lv_obj_t *)obj, (lv_opa_t)opa, LV_PART_MAIN | LV_STATE_DEFAULT);
+}
+
+void sucuri_obj_set_opa(void *obj, int opa)
+{
+    if(obj == NULL) return;
+    if(opa < 0) opa = 0;
+    if(opa > 255) opa = 255;
+    lv_obj_set_style_opa((lv_obj_t *)obj, (lv_opa_t)opa, LV_PART_MAIN | LV_STATE_DEFAULT);
 }
 
 void sucuri_obj_set_icon_text(void *obj, const char *text)
@@ -1381,8 +1423,28 @@ void sucuri_window_apply_state(int x, int y, int w, int h, int maximized, int fu
     if(g_window == NULL) return;
     if(w < 200) w = 200;
     if(h < 200) h = 200;
+    int ndisp = SDL_GetNumVideoDisplays();
+    bool on_screen = false;
+    SDL_Rect fallback = {0, 0, 0, 0};
+    for(int i = 0; i < ndisp; ++i) {
+        SDL_Rect b;
+        SDL_zero(b);
+        if(SDL_GetDisplayUsableBounds(i, &b) != 0 || b.w <= 0 || b.h <= 0) continue;
+        if(i == 0) fallback = b;
+        if(x + w > b.x + 64 && x < b.x + b.w - 64 &&
+           y + h > b.y + 32 && y < b.y + b.h - 32) {
+            on_screen = true;
+            break;
+        }
+    }
+    if(!on_screen && fallback.w > 0 && fallback.h > 0) {
+        if(w > fallback.w) w = fallback.w;
+        if(h > fallback.h) h = fallback.h;
+        x = fallback.x;
+        y = fallback.y;
+    }
     SDL_SetWindowSize(g_window, w, h);
-    if(x != 0 || y != 0) SDL_SetWindowPosition(g_window, x, y);
+    SDL_SetWindowPosition(g_window, x, y);
     if(fullscreen) SDL_SetWindowFullscreen(g_window, SDL_WINDOW_FULLSCREEN_DESKTOP);
     else {
         SDL_SetWindowFullscreen(g_window, 0);
@@ -1744,6 +1806,31 @@ void sucuri_obj_set_clickable(void *obj, int enabled)
 void sucuri_obj_set_scrollable(void *obj, int enabled)
 {
     if(obj != NULL) lv_obj_set_scrollable((lv_obj_t *)obj, enabled != 0);
+}
+
+void sucuri_obj_apply_style_class(void *obj, const char *name)
+{
+    if(obj != NULL && name != NULL) ui_apply_style_class((lv_obj_t *)obj, name);
+}
+
+void sucuri_obj_remove_style_class(void *obj, const char *name)
+{
+    if(obj != NULL && name != NULL) ui_remove_style_class((lv_obj_t *)obj, name);
+}
+
+void sucuri_obj_scroll_by(void *obj, int dx, int dy)
+{
+    if(obj != NULL) lv_obj_scroll_by_bounded((lv_obj_t *)obj, (int32_t)dx, (int32_t)dy, LV_ANIM_OFF);
+}
+
+void sucuri_set_pointer_capture(int enabled)
+{
+    g_pointer_capture = enabled != 0 ? 1 : 0;
+}
+
+void sucuri_indev_reset_pointer(void)
+{
+    if(g_mouse_indev != NULL) lv_indev_reset(g_mouse_indev, NULL);
 }
 
 int sucuri_current_mods(void)

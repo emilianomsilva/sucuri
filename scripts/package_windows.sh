@@ -10,7 +10,7 @@ mkdir -p "$OUT"
 OUT="$(cd "$OUT" && pwd)"
 STAGE="$OUT/sucuri-windows-x86_64"
 
-APP_VERSION="${SUCURI_APP_VERSION:-0.1.1}"
+APP_VERSION="${SUCURI_APP_VERSION:-0.1.2}"
 APP_NUMERIC="${SUCURI_NUMERIC_VERSION:-${APP_VERSION%%-*}}"
 if [[ "$APP_NUMERIC" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   APP_NUMERIC="${APP_NUMERIC}.0"

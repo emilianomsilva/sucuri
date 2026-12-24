@@ -111,7 +111,7 @@ func (a *App) showTooltipAt(target Obj, text string, x, y int) {
 }
 
 func (a *App) updateHoverTooltip(x, y int) {
-	if a.touchDown || a.resizeDrag != "" || a.tabDragIdx >= 0 || a.overlayID == "tooltip" {
+	if a.touchDown || a.resizeDrag != "" || a.tabDragIdx >= 0 || a.dnd.isActive() || a.overlayID == "tooltip" {
 		a.hideTooltip()
 		return
 	}

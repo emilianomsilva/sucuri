@@ -92,18 +92,38 @@ func ConfigRoot() string {
 		windowsConfigBase)
 }
 
-// ConfigDir is $XDG_CONFIG_HOME/sucuri.
-func ConfigDir() string { return filepath.Join(ConfigRoot(), "sucuri") }
+// ConfigDir is $XDG_CONFIG_HOME/sucuri (or %APPDATA%\Sucuri on Windows).
+func ConfigDir() string {
+	if runtime.GOOS == "windows" {
+		if d := os.Getenv("XDG_CONFIG_HOME"); d != "" {
+			return filepath.Join(d, "sucuri")
+		}
+		return filepath.Join(windowsConfigBase(), "Sucuri")
+	}
+	return filepath.Join(ConfigRoot(), "sucuri")
+}
 
-// DataDir is $XDG_DATA_HOME/sucuri (or LocalAppData on Windows).
+// DataDir is $XDG_DATA_HOME/sucuri (or %LOCALAPPDATA%\Sucuri\data on Windows).
 func DataDir() string {
+	if runtime.GOOS == "windows" {
+		if d := os.Getenv("XDG_DATA_HOME"); d != "" {
+			return filepath.Join(d, "sucuri")
+		}
+		return filepath.Join(windowsLocalBase(), "Sucuri", "data")
+	}
 	return filepath.Join(xdgBase("XDG_DATA_HOME",
 		func() string { return filepath.Join(HomeDir(), ".local", "share") },
 		func() string { return filepath.Join(windowsLocalBase(), "Sucuri") }), "sucuri")
 }
 
-// CacheDir is $XDG_CACHE_HOME/sucuri (or LocalAppData cache on Windows).
+// CacheDir is $XDG_CACHE_HOME/sucuri (or %LOCALAPPDATA%\Sucuri\cache on Windows).
 func CacheDir() string {
+	if runtime.GOOS == "windows" {
+		if d := os.Getenv("XDG_CACHE_HOME"); d != "" {
+			return filepath.Join(d, "sucuri")
+		}
+		return filepath.Join(windowsCacheBase(), "Sucuri", "cache")
+	}
 	return filepath.Join(xdgBase("XDG_CACHE_HOME",
 		func() string { return filepath.Join(HomeDir(), ".cache") },
 		func() string { return filepath.Join(windowsCacheBase(), "Sucuri") }), "sucuri")

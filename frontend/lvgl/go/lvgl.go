@@ -234,6 +234,14 @@ func OpenOverlay(id string) *Overlay {
 		h := new(C.ui_overlay_tooltip_t)
 		C.ui_open_overlay_tooltip_ex(h)
 		o.handle = unsafe.Pointer(h)
+	case "drag_ghost":
+		h := new(C.ui_overlay_drag_ghost_t)
+		C.ui_open_overlay_drag_ghost_ex(h)
+		o.handle = unsafe.Pointer(h)
+	case "marquee_box":
+		h := new(C.ui_overlay_marquee_box_t)
+		C.ui_open_overlay_marquee_box_ex(h)
+		o.handle = unsafe.Pointer(h)
 	}
 	return o
 }
@@ -302,6 +310,12 @@ func (o *Overlay) Obj(id string) Obj {
 	case "tooltip":
 		return unsafe.Pointer(C.ui_overlay_tooltip_lookup(
 			(*C.ui_overlay_tooltip_t)(o.handle), cs))
+	case "drag_ghost":
+		return unsafe.Pointer(C.ui_overlay_drag_ghost_lookup(
+			(*C.ui_overlay_drag_ghost_t)(o.handle), cs))
+	case "marquee_box":
+		return unsafe.Pointer(C.ui_overlay_marquee_box_lookup(
+			(*C.ui_overlay_marquee_box_t)(o.handle), cs))
 	}
 	return nil
 }
@@ -349,6 +363,10 @@ func (o *Overlay) Close() {
 		C.ui_close_overlay_text_result()
 	case "tooltip":
 		C.ui_close_overlay_tooltip()
+	case "drag_ghost":
+		C.ui_close_overlay_drag_ghost()
+	case "marquee_box":
+		C.ui_close_overlay_marquee_box()
 	}
 	o.handle = nil
 }
@@ -1158,6 +1176,19 @@ func CreateSplitHost(parent Obj, orientation string) Obj {
 	return unsafe.Pointer(h.root)
 }
 
+func CreateSplitHandle(parent Obj, orientation string) Obj {
+	if orientation == "vertical" {
+		var h C.ui_template_split_handle_v_t
+		var params C.ui_template_split_handle_v_params_t
+		C.ui_template_split_handle_v_create(asLvObj(parent), &params, &h)
+		return unsafe.Pointer(h.root)
+	}
+	var h C.ui_template_split_handle_h_t
+	var params C.ui_template_split_handle_h_params_t
+	C.ui_template_split_handle_h_create(asLvObj(parent), &params, &h)
+	return unsafe.Pointer(h.root)
+}
+
 func SetFlexGrow(o Obj, grow int) {
 	if o == nil {
 		return
@@ -1514,14 +1545,26 @@ func GetClipboardText() string {
 }
 
 func SetImageTint(o Obj, hex string, opa int) {
-	if o == nil || hex == "" || opa <= 0 {
+	if o == nil {
+		return
+	}
+	if hex == "" || opa <= 0 {
+		C.sucuri_obj_set_image_tint(o, 0, 0)
 		return
 	}
 	rgb, ok := parseHexColor(hex)
 	if !ok {
+		C.sucuri_obj_set_image_tint(o, 0, 0)
 		return
 	}
 	C.sucuri_obj_set_image_tint(o, C.uint(rgb), C.int(opa))
+}
+
+func SetObjOpa(o Obj, opa int) {
+	if o == nil {
+		return
+	}
+	C.sucuri_obj_set_opa(o, C.int(opa))
 }
 
 func SetIconText(o Obj, text string) {
@@ -1873,4 +1916,36 @@ func SetScrollable(o Obj, enabled bool) {
 	if o != nil {
 		C.sucuri_obj_set_scrollable(o, C.int(boolInt(enabled)))
 	}
+}
+
+func ApplyStyleClass(o Obj, name string) {
+	if o == nil || name == "" {
+		return
+	}
+	cs := cString(name)
+	defer freeC(cs)
+	C.sucuri_obj_apply_style_class(o, cs)
+}
+
+func RemoveStyleClass(o Obj, name string) {
+	if o == nil || name == "" {
+		return
+	}
+	cs := cString(name)
+	defer freeC(cs)
+	C.sucuri_obj_remove_style_class(o, cs)
+}
+
+func ScrollBy(o Obj, dx, dy int) {
+	if o != nil {
+		C.sucuri_obj_scroll_by(o, C.int(dx), C.int(dy))
+	}
+}
+
+func SetPointerCapture(enabled bool) {
+	C.sucuri_set_pointer_capture(C.int(boolInt(enabled)))
+}
+
+func ResetPointerIndev() {
+	C.sucuri_indev_reset_pointer()
 }

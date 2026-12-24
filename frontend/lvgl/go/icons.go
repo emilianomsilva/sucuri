@@ -340,7 +340,16 @@ func (a *App) entryIconFields(e Entry, px int) (icon, color, asset string, typic
 	// switch only controls files; folders always keep their 3D icon.
 	useImage := e.IsDir || a.typicalFileIcons()
 	if useImage {
-		asset = typeAssetForEntryPack(e, px, pack)
+		effectivePack := pack
+		if pack == "custom" {
+			hex := a.iconColors()[kindForEntry(e)]
+			if !isHexColor(hex) {
+				// Use crisp full-color 3D assets for kinds without an explicit
+				// custom color override instead of washed-out monochrome tints.
+				effectivePack = "material"
+			}
+		}
+		asset = typeAssetForEntryPack(e, px, effectivePack)
 		typical = true
 	}
 	return icon, color, asset, typical
@@ -355,13 +364,10 @@ func (a *App) entryIconTint(e Entry) (string, int) {
 	}
 	kind := kindForEntry(e)
 	hex := a.iconColors()[kind]
-	if hex == "" || !isHexColor(hex) {
-		hex = a.iconColorForEntry(e)
-	}
 	if !isHexColor(hex) {
 		return "", 0
 	}
-	return strings.ToLower(hex), 150
+	return strings.ToLower(hex), 120
 }
 
 func formatSizeUnit(bytes uint64, unit string) string {

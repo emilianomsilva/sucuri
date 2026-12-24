@@ -2768,7 +2768,8 @@
     "templates/dynamic.json",
     "overlays/context_menu.json",
     "overlays/pane_appearance.json",
-    "overlays/tooltip.json"
+    "overlays/tooltip.json",
+    "overlays/dnd.json"
   ],
   "fonts": {
     "combo_arrow": {

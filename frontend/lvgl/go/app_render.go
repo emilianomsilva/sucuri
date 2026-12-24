@@ -167,6 +167,8 @@ func (a *App) renderPaneTree() {
 		return
 	}
 	ClearChildren(host)
+	a.clearDropHighlight()
+	a.splitHandles = nil
 	a.objs = make(map[string]Obj)
 	a.paneUI = make(map[string]*paneState)
 	a.paneByTarget = make(map[uintptr]string)
@@ -223,6 +225,9 @@ func (a *App) renderLayoutNode(parent Obj, n *PaneLayout) Obj {
 		return nil
 	}
 	first := a.renderLayoutNode(host, n.First)
+	if handle := CreateSplitHandle(host, ori); handle != nil {
+		a.splitHandles = append(a.splitHandles, splitHandleRef{Obj: handle, Node: n})
+	}
 	second := a.renderLayoutNode(host, n.Second)
 	ratio := n.Ratio
 	if ratio < 0.15 || ratio > 0.85 {
@@ -722,6 +727,11 @@ func (a *App) renderPaneListRows(ps *paneState, t *Tab) {
 		a.rowHits[key] = rowHit{PaneID: ps.pane.ID, Index: i}
 		a.rowLongHits[key] = rowHit{PaneID: ps.pane.ID, Index: i}
 		SetObjHeight(root, rowHeight)
+		if i < len(vis) && a.isCutPath(vis[i].Path) {
+			SetObjOpa(root, 140)
+		} else {
+			SetObjOpa(root, 255)
+		}
 		for _, id := range []string{"file_row_type_img", "file_row_thumb"} {
 			if img := ps.files.Field(i, id); img != nil {
 				SetObjSize(img, iconPx, iconPx)
@@ -785,6 +795,11 @@ func (a *App) renderPaneGridRows(ps *paneState, t *Tab) {
 		a.gridHits[key] = rowHit{PaneID: ps.pane.ID, Index: i}
 		a.gridLongHits[key] = rowHit{PaneID: ps.pane.ID, Index: i}
 		SetObjSize(root, cardW, cardH)
+		if i < len(vis) && a.isCutPath(vis[i].Path) {
+			SetObjOpa(root, 140)
+		} else {
+			SetObjOpa(root, 255)
+		}
 		for _, id := range []string{"grid_item_type_img", "grid_item_thumb"} {
 			if img := ps.grid.Field(i, id); img != nil {
 				SetObjSize(img, iconPx, iconPx)
@@ -867,6 +882,11 @@ func (a *App) renderPaneFileTree(ps *paneState, t *Tab) {
 			}
 		}
 		SetObjHeight(root, rowHeight)
+		if a.isCutPath(flat[i].Entry.Path) {
+			SetObjOpa(root, 140)
+		} else {
+			SetObjOpa(root, 255)
+		}
 		if img := ps.fileTree.Field(i, "tree_row_type_img"); img != nil {
 			SetObjSize(img, iconPx, iconPx)
 		}
@@ -955,6 +975,11 @@ func (a *App) renderPaneColumns(ps *paneState, t *Tab) {
 			root := rowSet.Root(i)
 			a.columnHits[objKey(root)] = columnHit{PaneID: ps.pane.ID, Path: e.Path, IsDir: e.IsDir, Dir: dir}
 			SetObjHeight(root, rowHeight)
+			if a.isCutPath(e.Path) {
+				SetObjOpa(root, 140)
+			} else {
+				SetObjOpa(root, 255)
+			}
 			if img := rowSet.Field(i, "column_entry_type_img"); img != nil {
 				SetObjSize(img, iconPx, iconPx)
 			}
@@ -1012,6 +1037,8 @@ func (a *App) renderSidebar() {
 	a.sidebarHits = make(map[uintptr]func())
 	a.sidebarLongHits = make(map[uintptr]sidebarLongHit)
 	a.treeHits = make(map[uintptr]func())
+	a.sidebarDropTargets = make(map[uintptr]dropTarget)
+	a.treeDropTargets = make(map[uintptr]dropTarget)
 	current := a.currentDir()
 
 	// Section chevrons.
@@ -1057,7 +1084,13 @@ func (a *App) renderSidebar() {
 		rows := RenderSidebarItems(parent, placeItems)
 		for i := 0; i < rows.Len() && i < len(places); i++ {
 			path := places[i].Path
-			a.sidebarHits[objKey(rows.Root(i))] = func() { a.navigateTo(path, true) }
+			key := objKey(rows.Root(i))
+			a.sidebarHits[key] = func() { a.navigateTo(path, true) }
+			if strings.HasPrefix(path, "trash://") {
+				a.sidebarDropTargets[key] = dropTarget{Kind: dropTrash, Path: path}
+			} else if path != "" && !isURLPath(path) {
+				a.sidebarDropTargets[key] = dropTarget{Kind: dropPlace, Path: path}
+			}
 		}
 	}
 
@@ -1074,6 +1107,9 @@ func (a *App) renderSidebar() {
 			key := objKey(rows.Root(i))
 			a.sidebarHits[key] = func() { a.navigateTo(path, true) }
 			a.sidebarLongHits[key] = sidebarLongHit{Kind: "bookmark", Path: path, Label: b.Label}
+			if path != "" && !isURLPath(path) {
+				a.sidebarDropTargets[key] = dropTarget{Kind: dropBookmark, Path: path}
+			}
 		}
 	}
 
@@ -1112,7 +1148,23 @@ func (a *App) renderSidebar() {
 		}
 		rows := RenderTreeItems(parent, items)
 		for i := 0; i < rows.Len() && i < len(actions); i++ {
-			a.treeHits[objKey(rows.Root(i))] = actions[i]
+			key := objKey(rows.Root(i))
+			a.treeHits[key] = actions[i]
+		}
+		if len(items) > 0 && rows.Len() > 0 && a.home != "" {
+			a.treeDropTargets[objKey(rows.Root(0))] = dropTarget{Kind: dropPlace, Path: a.home}
+		}
+		if a.treeExpand[a.home] {
+			idx := 1
+			for _, e := range a.treeCache[a.home] {
+				if !e.IsDir || (e.IsHidden && !a.showHidden) {
+					continue
+				}
+				if idx < rows.Len() {
+					a.treeDropTargets[objKey(rows.Root(idx))] = dropTarget{Kind: dropFolder, Path: e.Path}
+				}
+				idx++
+			}
 		}
 	}
 
@@ -1163,6 +1215,9 @@ func (a *App) renderSidebar() {
 			a.sidebarHits[key] = actions[i]
 			if i < len(longs) {
 				a.sidebarLongHits[key] = sidebarLongHit{Kind: "drive-menu", Action: longs[i]}
+			}
+			if i < len(a.drives) && a.drives[i].Path != "" && !isURLPath(a.drives[i].Path) {
+				a.sidebarDropTargets[key] = dropTarget{Kind: dropDrive, Path: a.drives[i].Path}
 			}
 		}
 	}

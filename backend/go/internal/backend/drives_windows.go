@@ -11,11 +11,39 @@ import (
 )
 
 var (
-	kernel32DLL             = syscall.NewLazyDLL("kernel32.dll")
-	getDiskFreeSpaceExWProc = kernel32DLL.NewProc("GetDiskFreeSpaceExW")
-	getDriveTypeWProc       = kernel32DLL.NewProc("GetDriveTypeW")
-	getLogicalDrivesProc    = kernel32DLL.NewProc("GetLogicalDrives")
+	kernel32DLL               = syscall.NewLazyDLL("kernel32.dll")
+	getDiskFreeSpaceExWProc   = kernel32DLL.NewProc("GetDiskFreeSpaceExW")
+	getDriveTypeWProc         = kernel32DLL.NewProc("GetDriveTypeW")
+	getLogicalDrivesProc      = kernel32DLL.NewProc("GetLogicalDrives")
+	getVolumeInformationWProc = kernel32DLL.NewProc("GetVolumeInformationW")
+	setErrorModeProc          = kernel32DLL.NewProc("SetErrorMode")
 )
+
+const semFailCriticalErrors = 0x0001
+
+func windowsVolumeInfo(root string) (label, fsType string) {
+	p, err := syscall.UTF16PtrFromString(root)
+	if err != nil {
+		return "", ""
+	}
+	volName := make([]uint16, 261)
+	fsName := make([]uint16, 261)
+	var serial, maxComp, flags uint32
+	r, _, _ := getVolumeInformationWProc.Call(
+		uintptr(unsafe.Pointer(p)),
+		uintptr(unsafe.Pointer(&volName[0])),
+		uintptr(len(volName)),
+		uintptr(unsafe.Pointer(&serial)),
+		uintptr(unsafe.Pointer(&maxComp)),
+		uintptr(unsafe.Pointer(&flags)),
+		uintptr(unsafe.Pointer(&fsName[0])),
+		uintptr(len(fsName)),
+	)
+	if r == 0 {
+		return "", ""
+	}
+	return syscall.UTF16ToString(volName), syscall.UTF16ToString(fsName)
+}
 
 func platformDiskSpace(path string) (free uint64, total uint64, ok bool) {
 	p, err := syscall.UTF16PtrFromString(path)
@@ -53,14 +81,22 @@ func windowsDriveMask() uint32 {
 }
 
 func platformDrives() ([]Drive, bool) {
+	prevMode, _, _ := setErrorModeProc.Call(semFailCriticalErrors)
+	defer setErrorModeProc.Call(prevMode)
+
 	mask := windowsDriveMask()
+	if mask == 0 {
+		return nil, true
+	}
 	var out []Drive
 	for i := 0; i < 26; i++ {
-		if mask != 0 && mask&(1<<uint(i)) == 0 {
+		if mask&(1<<uint(i)) == 0 {
 			continue
 		}
 		letter := byte('A' + i)
 		root := fmt.Sprintf("%c:\\", letter)
+		dtype := windowsDriveType(root)
+		// Avoid stalling on disconnected optical/network drives when empty.
 		if _, err := os.Stat(root); err != nil {
 			continue
 		}
@@ -68,8 +104,11 @@ func platformDrives() ([]Drive, bool) {
 		if !ok {
 			continue
 		}
-		dtype := windowsDriveType(root)
 		removable := dtype == 2 || dtype == 4 || dtype == 5
+		volLabel, fsType := windowsVolumeInfo(root)
+		if fsType == "" {
+			fsType = "windows"
+		}
 		name := fmt.Sprintf("Local Disk (%c:)", letter)
 		switch dtype {
 		case 2:
@@ -79,9 +118,12 @@ func platformDrives() ([]Drive, bool) {
 		case 5:
 			name = fmt.Sprintf("CD Drive (%c:)", letter)
 		}
+		if volLabel != "" {
+			name = fmt.Sprintf("%s (%c:)", volLabel, letter)
+		}
 		out = append(out, Drive{
 			Name: name, Path: root, Free: free, Total: total,
-			Device: root, FSType: "windows", Removable: removable,
+			Device: root, FSType: fsType, Removable: removable,
 		})
 	}
 	return out, true

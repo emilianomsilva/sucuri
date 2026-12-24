@@ -132,6 +132,10 @@ static lv_style_t ui_style_dialog_hint_main_default;
 static lv_style_t ui_style_dialog_modal_main_default;
 static lv_style_t ui_style_dialog_title_main_default;
 static lv_style_t ui_style_divider_v_main_default;
+static lv_style_t ui_style_drag_ghost_main_default;
+static lv_style_t ui_style_drag_ghost_badge_main_default;
+static lv_style_t ui_style_drag_ghost_label_main_default;
+static lv_style_t ui_style_drop_target_main_default;
 static lv_style_t ui_style_emblem_badge_main_default;
 static lv_style_t ui_style_emoji_badge_main_default;
 static lv_style_t ui_style_emoji_button_main_default;
@@ -165,6 +169,7 @@ static lv_style_t ui_style_input_box_main_focused;
 static lv_style_t ui_style_list_header_main_default;
 static lv_style_t ui_style_list_header_label_main_default;
 static lv_style_t ui_style_loading_overlay_main_default;
+static lv_style_t ui_style_marquee_box_main_default;
 static lv_style_t ui_style_menu_row_main_checked;
 static lv_style_t ui_style_menu_row_main_default;
 static lv_style_t ui_style_menu_row_main_focused;
@@ -257,6 +262,8 @@ static lv_style_t ui_style_sidebar_tree_item_main_focused;
 static lv_style_t ui_style_sidebar_tree_item_main_hovered;
 static lv_style_t ui_style_sidebar_tree_item_main_pressed;
 static lv_style_t ui_style_spacer_main_default;
+static lv_style_t ui_style_split_handle_main_default;
+static lv_style_t ui_style_split_handle_main_hovered;
 static lv_style_t ui_style_split_host_main_default;
 static lv_style_t ui_style_status_bar_main_default;
 static lv_style_t ui_style_status_bar_label_main_default;
@@ -630,6 +637,37 @@ static void ui_init_styles(void)
     lv_style_init(&ui_style_divider_v_main_default);
     lv_style_set_bg_color(&ui_style_divider_v_main_default, lv_color_hex(0x313244));
     lv_style_set_shadow_width(&ui_style_divider_v_main_default, 0);
+    lv_style_init(&ui_style_drag_ghost_main_default);
+    lv_style_set_bg_color(&ui_style_drag_ghost_main_default, lv_color_hex(0x313244));
+    lv_style_set_bg_opa(&ui_style_drag_ghost_main_default, 245);
+    lv_style_set_border_color(&ui_style_drag_ghost_main_default, lv_color_hex(0x89B4FA));
+    lv_style_set_border_width(&ui_style_drag_ghost_main_default, 1);
+    lv_style_set_pad_column(&ui_style_drag_ghost_main_default, 6);
+    lv_style_set_pad_hor(&ui_style_drag_ghost_main_default, 8);
+    lv_style_set_pad_ver(&ui_style_drag_ghost_main_default, 4);
+    lv_style_set_radius(&ui_style_drag_ghost_main_default, 6);
+    lv_style_set_shadow_opa(&ui_style_drag_ghost_main_default, 90);
+    lv_style_set_shadow_width(&ui_style_drag_ghost_main_default, 10);
+    lv_style_init(&ui_style_drag_ghost_badge_main_default);
+    lv_style_set_bg_color(&ui_style_drag_ghost_badge_main_default, lv_color_hex(0x89B4FA));
+    lv_style_set_bg_opa(&ui_style_drag_ghost_badge_main_default, 255);
+    lv_style_set_pad_hor(&ui_style_drag_ghost_badge_main_default, 6);
+    lv_style_set_pad_ver(&ui_style_drag_ghost_badge_main_default, 1);
+    lv_style_set_radius(&ui_style_drag_ghost_badge_main_default, 3);
+    lv_style_set_shadow_width(&ui_style_drag_ghost_badge_main_default, 0);
+    lv_style_set_text_color(&ui_style_drag_ghost_badge_main_default, lv_color_hex(0x11111B));
+    lv_style_set_text_font(&ui_style_drag_ghost_badge_main_default, ui_get_font_sans_11_bold());
+    lv_style_init(&ui_style_drag_ghost_label_main_default);
+    lv_style_set_shadow_width(&ui_style_drag_ghost_label_main_default, 0);
+    lv_style_set_text_color(&ui_style_drag_ghost_label_main_default, lv_color_hex(0xCDD6F4));
+    lv_style_set_text_font(&ui_style_drag_ghost_label_main_default, ui_get_font_sans_11());
+    lv_style_init(&ui_style_drop_target_main_default);
+    lv_style_set_bg_color(&ui_style_drop_target_main_default, lv_color_hex(0x45475A));
+    lv_style_set_bg_opa(&ui_style_drop_target_main_default, 210);
+    lv_style_set_border_color(&ui_style_drop_target_main_default, lv_color_hex(0x89B4FA));
+    lv_style_set_border_width(&ui_style_drop_target_main_default, 2);
+    lv_style_set_radius(&ui_style_drop_target_main_default, 3);
+    lv_style_set_shadow_width(&ui_style_drop_target_main_default, 0);
     lv_style_init(&ui_style_emblem_badge_main_default);
     lv_style_set_bg_color(&ui_style_emblem_badge_main_default, lv_color_hex(0xF5C542));
     lv_style_set_border_color(&ui_style_emblem_badge_main_default, lv_color_hex(0x8A6D1D));
@@ -755,10 +793,10 @@ static void ui_init_styles(void)
     lv_style_set_bg_opa(&ui_style_grid_item_main_default, 0);
     lv_style_set_border_width(&ui_style_grid_item_main_default, 0);
     lv_style_set_pad_bottom(&ui_style_grid_item_main_default, 4);
-    lv_style_set_pad_left(&ui_style_grid_item_main_default, 6);
-    lv_style_set_pad_right(&ui_style_grid_item_main_default, 6);
+    lv_style_set_pad_left(&ui_style_grid_item_main_default, 4);
+    lv_style_set_pad_right(&ui_style_grid_item_main_default, 4);
     lv_style_set_pad_row(&ui_style_grid_item_main_default, 2);
-    lv_style_set_pad_top(&ui_style_grid_item_main_default, 8);
+    lv_style_set_pad_top(&ui_style_grid_item_main_default, 6);
     lv_style_set_radius(&ui_style_grid_item_main_default, 6);
     lv_style_set_shadow_width(&ui_style_grid_item_main_default, 0);
     lv_style_set_text_color(&ui_style_grid_item_main_default, lv_color_hex(0xCDD6F4));
@@ -843,6 +881,14 @@ static void ui_init_styles(void)
     lv_style_set_bg_color(&ui_style_loading_overlay_main_default, lv_color_hex(0x11111B));
     lv_style_set_bg_opa(&ui_style_loading_overlay_main_default, 120);
     lv_style_set_shadow_width(&ui_style_loading_overlay_main_default, 0);
+    lv_style_init(&ui_style_marquee_box_main_default);
+    lv_style_set_bg_color(&ui_style_marquee_box_main_default, lv_color_hex(0x89B4FA));
+    lv_style_set_bg_opa(&ui_style_marquee_box_main_default, 46);
+    lv_style_set_border_color(&ui_style_marquee_box_main_default, lv_color_hex(0x89B4FA));
+    lv_style_set_border_opa(&ui_style_marquee_box_main_default, 220);
+    lv_style_set_border_width(&ui_style_marquee_box_main_default, 1);
+    lv_style_set_radius(&ui_style_marquee_box_main_default, 2);
+    lv_style_set_shadow_width(&ui_style_marquee_box_main_default, 0);
     lv_style_init(&ui_style_menu_row_main_checked);
     lv_style_set_bg_color(&ui_style_menu_row_main_checked, lv_color_hex(0x45475A));
     lv_style_set_bg_opa(&ui_style_menu_row_main_checked, 255);
@@ -1414,6 +1460,16 @@ static void ui_init_styles(void)
     lv_style_set_border_width(&ui_style_spacer_main_default, 0);
     lv_style_set_pad_all(&ui_style_spacer_main_default, 0);
     lv_style_set_shadow_width(&ui_style_spacer_main_default, 0);
+    lv_style_init(&ui_style_split_handle_main_default);
+    lv_style_set_bg_color(&ui_style_split_handle_main_default, lv_color_hex(0x313244));
+    lv_style_set_bg_opa(&ui_style_split_handle_main_default, 180);
+    lv_style_set_border_width(&ui_style_split_handle_main_default, 0);
+    lv_style_set_radius(&ui_style_split_handle_main_default, 0);
+    lv_style_set_shadow_width(&ui_style_split_handle_main_default, 0);
+    lv_style_init(&ui_style_split_handle_main_hovered);
+    lv_style_set_bg_color(&ui_style_split_handle_main_hovered, lv_color_hex(0x89B4FA));
+    lv_style_set_bg_opa(&ui_style_split_handle_main_hovered, 230);
+    lv_style_set_shadow_width(&ui_style_split_handle_main_hovered, 0);
     lv_style_init(&ui_style_split_host_main_default);
     lv_style_set_bg_color(&ui_style_split_host_main_default, lv_color_hex(0x313244));
     lv_style_set_bg_opa(&ui_style_split_host_main_default, 255);
@@ -1610,6 +1666,959 @@ static void ui_init_styles(void)
     lv_style_set_text_color(&ui_style_txt_warning_main_default, lv_color_hex(0xF9E2AF));
 }
 
+void ui_apply_style_class(lv_obj_t *obj, const char *class_name)
+{
+    if (obj == NULL || class_name == NULL) return;
+    ui_init_styles();
+    if (strcmp(class_name, "accent_btn") == 0) {
+        lv_obj_add_style(obj, &ui_style_accent_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_add_style(obj, &ui_style_accent_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
+        lv_obj_add_style(obj, &ui_style_accent_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+        lv_obj_add_style(obj, &ui_style_accent_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
+    }
+    else if (strcmp(class_name, "address_bar") == 0) {
+        lv_obj_add_style(obj, &ui_style_address_bar_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "app_bar") == 0) {
+        lv_obj_add_style(obj, &ui_style_app_bar_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "app_bar_tab") == 0) {
+        lv_obj_add_style(obj, &ui_style_app_bar_tab_main_checked, LV_PART_MAIN | LV_STATE_CHECKED);
+        lv_obj_add_style(obj, &ui_style_app_bar_tab_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_add_style(obj, &ui_style_app_bar_tab_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
+        lv_obj_add_style(obj, &ui_style_app_bar_tab_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+        lv_obj_add_style(obj, &ui_style_app_bar_tab_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
+    }
+    else if (strcmp(class_name, "app_icon_btn") == 0) {
+        lv_obj_add_style(obj, &ui_style_app_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "app_icon_img") == 0) {
+        lv_obj_add_style(obj, &ui_style_app_icon_img_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "app_title") == 0) {
+        lv_obj_add_style(obj, &ui_style_app_title_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "appearance_target_btn") == 0) {
+        lv_obj_add_style(obj, &ui_style_appearance_target_btn_main_checked, LV_PART_MAIN | LV_STATE_CHECKED);
+        lv_obj_add_style(obj, &ui_style_appearance_target_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_add_style(obj, &ui_style_appearance_target_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
+        lv_obj_add_style(obj, &ui_style_appearance_target_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+        lv_obj_add_style(obj, &ui_style_appearance_target_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
+    }
+    else if (strcmp(class_name, "badge_pill") == 0) {
+        lv_obj_add_style(obj, &ui_style_badge_pill_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "bottom_panel") == 0) {
+        lv_obj_add_style(obj, &ui_style_bottom_panel_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "bottom_panel_hdr") == 0) {
+        lv_obj_add_style(obj, &ui_style_bottom_panel_hdr_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "breadcrumb_pill") == 0) {
+        lv_obj_add_style(obj, &ui_style_breadcrumb_pill_main_checked, LV_PART_MAIN | LV_STATE_CHECKED);
+        lv_obj_add_style(obj, &ui_style_breadcrumb_pill_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_add_style(obj, &ui_style_breadcrumb_pill_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
+        lv_obj_add_style(obj, &ui_style_breadcrumb_pill_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+    }
+    else if (strcmp(class_name, "card") == 0) {
+        lv_obj_add_style(obj, &ui_style_card_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "checkbox_label") == 0) {
+        lv_obj_add_style(obj, &ui_style_checkbox_label_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "chrome_btn") == 0) {
+        lv_obj_add_style(obj, &ui_style_chrome_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_add_style(obj, &ui_style_chrome_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+        lv_obj_add_style(obj, &ui_style_chrome_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
+        lv_obj_add_style(obj, &ui_style_chrome_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+        lv_obj_add_style(obj, &ui_style_chrome_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
+    }
+    else if (strcmp(class_name, "chrome_divider") == 0) {
+        lv_obj_add_style(obj, &ui_style_chrome_divider_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "column_entry") == 0) {
+        lv_obj_add_style(obj, &ui_style_column_entry_main_checked, LV_PART_MAIN | LV_STATE_CHECKED);
+        lv_obj_add_style(obj, &ui_style_column_entry_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_add_style(obj, &ui_style_column_entry_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
+        lv_obj_add_style(obj, &ui_style_column_entry_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+        lv_obj_add_style(obj, &ui_style_column_entry_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
+    }
+    else if (strcmp(class_name, "column_panel") == 0) {
+        lv_obj_add_style(obj, &ui_style_column_panel_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "combo_box") == 0) {
+        lv_obj_add_style(obj, &ui_style_combo_box_indicator_default, LV_PART_INDICATOR | LV_STATE_DEFAULT);
+        lv_obj_add_style(obj, &ui_style_combo_box_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_add_style(obj, &ui_style_combo_box_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
+        lv_obj_add_style(obj, &ui_style_combo_box_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+    }
+    else if (strcmp(class_name, "context_menu_panel") == 0) {
+        lv_obj_add_style(obj, &ui_style_context_menu_panel_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "danger_btn") == 0) {
+        lv_obj_add_style(obj, &ui_style_danger_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_add_style(obj, &ui_style_danger_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+        lv_obj_add_style(obj, &ui_style_danger_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
+        lv_obj_add_style(obj, &ui_style_danger_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+        lv_obj_add_style(obj, &ui_style_danger_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
+    }
+    else if (strcmp(class_name, "dialog_error") == 0) {
+        lv_obj_add_style(obj, &ui_style_dialog_error_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "dialog_hint") == 0) {
+        lv_obj_add_style(obj, &ui_style_dialog_hint_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "dialog_modal") == 0) {
+        lv_obj_add_style(obj, &ui_style_dialog_modal_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "dialog_title") == 0) {
+        lv_obj_add_style(obj, &ui_style_dialog_title_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "divider_v") == 0) {
+        lv_obj_add_style(obj, &ui_style_divider_v_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "drag_ghost") == 0) {
+        lv_obj_add_style(obj, &ui_style_drag_ghost_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "drag_ghost_badge") == 0) {
+        lv_obj_add_style(obj, &ui_style_drag_ghost_badge_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "drag_ghost_label") == 0) {
+        lv_obj_add_style(obj, &ui_style_drag_ghost_label_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "drop_target") == 0) {
+        lv_obj_add_style(obj, &ui_style_drop_target_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "emblem_badge") == 0) {
+        lv_obj_add_style(obj, &ui_style_emblem_badge_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "emoji_badge") == 0) {
+        lv_obj_add_style(obj, &ui_style_emoji_badge_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "emoji_button") == 0) {
+        lv_obj_add_style(obj, &ui_style_emoji_button_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_add_style(obj, &ui_style_emoji_button_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
+        lv_obj_add_style(obj, &ui_style_emoji_button_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+        lv_obj_add_style(obj, &ui_style_emoji_button_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
+    }
+    else if (strcmp(class_name, "file_row") == 0) {
+        lv_obj_add_style(obj, &ui_style_file_row_main_checked, LV_PART_MAIN | LV_STATE_CHECKED);
+        lv_obj_add_style(obj, &ui_style_file_row_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_add_style(obj, &ui_style_file_row_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
+        lv_obj_add_style(obj, &ui_style_file_row_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+        lv_obj_add_style(obj, &ui_style_file_row_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
+    }
+    else if (strcmp(class_name, "file_row_selected") == 0) {
+        lv_obj_add_style(obj, &ui_style_file_row_selected_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "filter_icon") == 0) {
+        lv_obj_add_style(obj, &ui_style_filter_icon_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "flat_btn") == 0) {
+        lv_obj_add_style(obj, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_add_style(obj, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
+        lv_obj_add_style(obj, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+        lv_obj_add_style(obj, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
+    }
+    else if (strcmp(class_name, "grid_item") == 0) {
+        lv_obj_add_style(obj, &ui_style_grid_item_main_checked, LV_PART_MAIN | LV_STATE_CHECKED);
+        lv_obj_add_style(obj, &ui_style_grid_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_add_style(obj, &ui_style_grid_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
+        lv_obj_add_style(obj, &ui_style_grid_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+        lv_obj_add_style(obj, &ui_style_grid_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
+    }
+    else if (strcmp(class_name, "icon_btn") == 0) {
+        lv_obj_add_style(obj, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_add_style(obj, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+        lv_obj_add_style(obj, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
+        lv_obj_add_style(obj, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+        lv_obj_add_style(obj, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
+    }
+    else if (strcmp(class_name, "inline_toolbar") == 0) {
+        lv_obj_add_style(obj, &ui_style_inline_toolbar_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "input_box") == 0) {
+        lv_obj_add_style(obj, &ui_style_input_box_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_add_style(obj, &ui_style_input_box_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
+    }
+    else if (strcmp(class_name, "list_header") == 0) {
+        lv_obj_add_style(obj, &ui_style_list_header_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "list_header_label") == 0) {
+        lv_obj_add_style(obj, &ui_style_list_header_label_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "loading_overlay") == 0) {
+        lv_obj_add_style(obj, &ui_style_loading_overlay_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "marquee_box") == 0) {
+        lv_obj_add_style(obj, &ui_style_marquee_box_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "menu_row") == 0) {
+        lv_obj_add_style(obj, &ui_style_menu_row_main_checked, LV_PART_MAIN | LV_STATE_CHECKED);
+        lv_obj_add_style(obj, &ui_style_menu_row_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_add_style(obj, &ui_style_menu_row_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
+        lv_obj_add_style(obj, &ui_style_menu_row_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+        lv_obj_add_style(obj, &ui_style_menu_row_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
+    }
+    else if (strcmp(class_name, "modal_card") == 0) {
+        lv_obj_add_style(obj, &ui_style_modal_card_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "modal_header") == 0) {
+        lv_obj_add_style(obj, &ui_style_modal_header_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "mono_muted") == 0) {
+        lv_obj_add_style(obj, &ui_style_mono_muted_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "pane_appearance_card") == 0) {
+        lv_obj_add_style(obj, &ui_style_pane_appearance_card_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "pane_area") == 0) {
+        lv_obj_add_style(obj, &ui_style_pane_area_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "pane_leaf") == 0) {
+        lv_obj_add_style(obj, &ui_style_pane_leaf_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "pane_shell") == 0) {
+        lv_obj_add_style(obj, &ui_style_pane_shell_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "pane_tab") == 0) {
+        lv_obj_add_style(obj, &ui_style_pane_tab_main_checked, LV_PART_MAIN | LV_STATE_CHECKED);
+        lv_obj_add_style(obj, &ui_style_pane_tab_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_add_style(obj, &ui_style_pane_tab_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
+        lv_obj_add_style(obj, &ui_style_pane_tab_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+        lv_obj_add_style(obj, &ui_style_pane_tab_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
+    }
+    else if (strcmp(class_name, "pane_tab_active") == 0) {
+        lv_obj_add_style(obj, &ui_style_pane_tab_active_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "pane_tabbar") == 0) {
+        lv_obj_add_style(obj, &ui_style_pane_tabbar_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "pane_tabbar_corner") == 0) {
+        lv_obj_add_style(obj, &ui_style_pane_tabbar_corner_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "panel_title") == 0) {
+        lv_obj_add_style(obj, &ui_style_panel_title_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "preview_handle") == 0) {
+        lv_obj_add_style(obj, &ui_style_preview_handle_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_add_style(obj, &ui_style_preview_handle_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+    }
+    else if (strcmp(class_name, "preview_meta_label") == 0) {
+        lv_obj_add_style(obj, &ui_style_preview_meta_label_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "preview_panel") == 0) {
+        lv_obj_add_style(obj, &ui_style_preview_panel_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "preview_scroll") == 0) {
+        lv_obj_add_style(obj, &ui_style_preview_scroll_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "preview_status") == 0) {
+        lv_obj_add_style(obj, &ui_style_preview_status_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "preview_text") == 0) {
+        lv_obj_add_style(obj, &ui_style_preview_text_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "progress_bar") == 0) {
+        lv_obj_add_style(obj, &ui_style_progress_bar_indicator_default, LV_PART_INDICATOR | LV_STATE_DEFAULT);
+        lv_obj_add_style(obj, &ui_style_progress_bar_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "ribbon_bottom_line") == 0) {
+        lv_obj_add_style(obj, &ui_style_ribbon_bottom_line_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "ribbon_divider") == 0) {
+        lv_obj_add_style(obj, &ui_style_ribbon_divider_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "ribbon_group") == 0) {
+        lv_obj_add_style(obj, &ui_style_ribbon_group_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "ribbon_group_label") == 0) {
+        lv_obj_add_style(obj, &ui_style_ribbon_group_label_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "ribbon_item") == 0) {
+        lv_obj_add_style(obj, &ui_style_ribbon_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_add_style(obj, &ui_style_ribbon_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
+        lv_obj_add_style(obj, &ui_style_ribbon_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+        lv_obj_add_style(obj, &ui_style_ribbon_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
+    }
+    else if (strcmp(class_name, "ribbon_item_label") == 0) {
+        lv_obj_add_style(obj, &ui_style_ribbon_item_label_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "ribbon_page") == 0) {
+        lv_obj_add_style(obj, &ui_style_ribbon_page_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "ribbon_strip") == 0) {
+        lv_obj_add_style(obj, &ui_style_ribbon_strip_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "search_input") == 0) {
+        lv_obj_add_style(obj, &ui_style_search_input_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_add_style(obj, &ui_style_search_input_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
+    }
+    else if (strcmp(class_name, "settings_about_title") == 0) {
+        lv_obj_add_style(obj, &ui_style_settings_about_title_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "settings_color_chip") == 0) {
+        lv_obj_add_style(obj, &ui_style_settings_color_chip_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_add_style(obj, &ui_style_settings_color_chip_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+    }
+    else if (strcmp(class_name, "settings_color_swatch") == 0) {
+        lv_obj_add_style(obj, &ui_style_settings_color_swatch_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "settings_divider") == 0) {
+        lv_obj_add_style(obj, &ui_style_settings_divider_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "settings_link_btn") == 0) {
+        lv_obj_add_style(obj, &ui_style_settings_link_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_add_style(obj, &ui_style_settings_link_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
+        lv_obj_add_style(obj, &ui_style_settings_link_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+    }
+    else if (strcmp(class_name, "settings_mono") == 0) {
+        lv_obj_add_style(obj, &ui_style_settings_mono_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "settings_nav") == 0) {
+        lv_obj_add_style(obj, &ui_style_settings_nav_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "settings_nav_button") == 0) {
+        lv_obj_add_style(obj, &ui_style_settings_nav_button_main_checked, LV_PART_MAIN | LV_STATE_CHECKED);
+        lv_obj_add_style(obj, &ui_style_settings_nav_button_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_add_style(obj, &ui_style_settings_nav_button_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
+        lv_obj_add_style(obj, &ui_style_settings_nav_button_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+        lv_obj_add_style(obj, &ui_style_settings_nav_button_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
+    }
+    else if (strcmp(class_name, "settings_page") == 0) {
+        lv_obj_add_style(obj, &ui_style_settings_page_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "settings_readout") == 0) {
+        lv_obj_add_style(obj, &ui_style_settings_readout_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "settings_row") == 0) {
+        lv_obj_add_style(obj, &ui_style_settings_row_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "settings_row_divider") == 0) {
+        lv_obj_add_style(obj, &ui_style_settings_row_divider_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "settings_row_label") == 0) {
+        lv_obj_add_style(obj, &ui_style_settings_row_label_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "settings_section_caption") == 0) {
+        lv_obj_add_style(obj, &ui_style_settings_section_caption_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "settings_segment_btn") == 0) {
+        lv_obj_add_style(obj, &ui_style_settings_segment_btn_main_checked, LV_PART_MAIN | LV_STATE_CHECKED);
+        lv_obj_add_style(obj, &ui_style_settings_segment_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_add_style(obj, &ui_style_settings_segment_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
+        lv_obj_add_style(obj, &ui_style_settings_segment_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+    }
+    else if (strcmp(class_name, "settings_shortcut_card") == 0) {
+        lv_obj_add_style(obj, &ui_style_settings_shortcut_card_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "settings_shortcut_key") == 0) {
+        lv_obj_add_style(obj, &ui_style_settings_shortcut_key_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_add_style(obj, &ui_style_settings_shortcut_key_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
+    }
+    else if (strcmp(class_name, "shortcut_conflict") == 0) {
+        lv_obj_add_style(obj, &ui_style_shortcut_conflict_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "shortcut_row") == 0) {
+        lv_obj_add_style(obj, &ui_style_shortcut_row_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "sidebar") == 0) {
+        lv_obj_add_style(obj, &ui_style_sidebar_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "sidebar_connect_btn") == 0) {
+        lv_obj_add_style(obj, &ui_style_sidebar_connect_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_add_style(obj, &ui_style_sidebar_connect_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+        lv_obj_add_style(obj, &ui_style_sidebar_connect_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
+    }
+    else if (strcmp(class_name, "sidebar_hdr") == 0) {
+        lv_obj_add_style(obj, &ui_style_sidebar_hdr_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "sidebar_item") == 0) {
+        lv_obj_add_style(obj, &ui_style_sidebar_item_main_checked, LV_PART_MAIN | LV_STATE_CHECKED);
+        lv_obj_add_style(obj, &ui_style_sidebar_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_add_style(obj, &ui_style_sidebar_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
+        lv_obj_add_style(obj, &ui_style_sidebar_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+        lv_obj_add_style(obj, &ui_style_sidebar_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
+    }
+    else if (strcmp(class_name, "sidebar_section") == 0) {
+        lv_obj_add_style(obj, &ui_style_sidebar_section_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "sidebar_section_header") == 0) {
+        lv_obj_add_style(obj, &ui_style_sidebar_section_header_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_add_style(obj, &ui_style_sidebar_section_header_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+    }
+    else if (strcmp(class_name, "sidebar_tree_item") == 0) {
+        lv_obj_add_style(obj, &ui_style_sidebar_tree_item_main_checked, LV_PART_MAIN | LV_STATE_CHECKED);
+        lv_obj_add_style(obj, &ui_style_sidebar_tree_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_add_style(obj, &ui_style_sidebar_tree_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
+        lv_obj_add_style(obj, &ui_style_sidebar_tree_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+        lv_obj_add_style(obj, &ui_style_sidebar_tree_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
+    }
+    else if (strcmp(class_name, "spacer") == 0) {
+        lv_obj_add_style(obj, &ui_style_spacer_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "split_handle") == 0) {
+        lv_obj_add_style(obj, &ui_style_split_handle_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_add_style(obj, &ui_style_split_handle_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+    }
+    else if (strcmp(class_name, "split_host") == 0) {
+        lv_obj_add_style(obj, &ui_style_split_host_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "status_bar") == 0) {
+        lv_obj_add_style(obj, &ui_style_status_bar_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "status_bar_label") == 0) {
+        lv_obj_add_style(obj, &ui_style_status_bar_label_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "status_calc_btn") == 0) {
+        lv_obj_add_style(obj, &ui_style_status_calc_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_add_style(obj, &ui_style_status_calc_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+    }
+    else if (strcmp(class_name, "tab_close_btn") == 0) {
+        lv_obj_add_style(obj, &ui_style_tab_close_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_add_style(obj, &ui_style_tab_close_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+        lv_obj_add_style(obj, &ui_style_tab_close_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
+    }
+    else if (strcmp(class_name, "terminal_header") == 0) {
+        lv_obj_add_style(obj, &ui_style_terminal_header_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "terminal_text") == 0) {
+        lv_obj_add_style(obj, &ui_style_terminal_text_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "terminal_view") == 0) {
+        lv_obj_add_style(obj, &ui_style_terminal_view_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "themed_slider") == 0) {
+        lv_obj_add_style(obj, &ui_style_themed_slider_indicator_default, LV_PART_INDICATOR | LV_STATE_DEFAULT);
+        lv_obj_add_style(obj, &ui_style_themed_slider_knob_default, LV_PART_KNOB | LV_STATE_DEFAULT);
+        lv_obj_add_style(obj, &ui_style_themed_slider_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "toggle_switch") == 0) {
+        lv_obj_add_style(obj, &ui_style_toggle_switch_knob_checked, LV_PART_KNOB | LV_STATE_CHECKED);
+        lv_obj_add_style(obj, &ui_style_toggle_switch_knob_default, LV_PART_KNOB | LV_STATE_DEFAULT);
+        lv_obj_add_style(obj, &ui_style_toggle_switch_main_checked, LV_PART_MAIN | LV_STATE_CHECKED);
+        lv_obj_add_style(obj, &ui_style_toggle_switch_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "toolbar_btn") == 0) {
+        lv_obj_add_style(obj, &ui_style_toolbar_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_add_style(obj, &ui_style_toolbar_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
+        lv_obj_add_style(obj, &ui_style_toolbar_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+        lv_obj_add_style(obj, &ui_style_toolbar_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
+    }
+    else if (strcmp(class_name, "toolbar_strip") == 0) {
+        lv_obj_add_style(obj, &ui_style_toolbar_strip_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "tooltip_label") == 0) {
+        lv_obj_add_style(obj, &ui_style_tooltip_label_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "tooltip_panel") == 0) {
+        lv_obj_add_style(obj, &ui_style_tooltip_panel_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "txt_accent") == 0) {
+        lv_obj_add_style(obj, &ui_style_txt_accent_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "txt_danger") == 0) {
+        lv_obj_add_style(obj, &ui_style_txt_danger_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "txt_heading") == 0) {
+        lv_obj_add_style(obj, &ui_style_txt_heading_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "txt_muted") == 0) {
+        lv_obj_add_style(obj, &ui_style_txt_muted_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "txt_primary") == 0) {
+        lv_obj_add_style(obj, &ui_style_txt_primary_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "txt_secondary") == 0) {
+        lv_obj_add_style(obj, &ui_style_txt_secondary_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "txt_section") == 0) {
+        lv_obj_add_style(obj, &ui_style_txt_section_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "txt_success") == 0) {
+        lv_obj_add_style(obj, &ui_style_txt_success_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "txt_warning") == 0) {
+        lv_obj_add_style(obj, &ui_style_txt_warning_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+}
+
+void ui_remove_style_class(lv_obj_t *obj, const char *class_name)
+{
+    if (obj == NULL || class_name == NULL) return;
+    if (strcmp(class_name, "accent_btn") == 0) {
+        lv_obj_remove_style(obj, &ui_style_accent_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_remove_style(obj, &ui_style_accent_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
+        lv_obj_remove_style(obj, &ui_style_accent_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+        lv_obj_remove_style(obj, &ui_style_accent_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
+    }
+    else if (strcmp(class_name, "address_bar") == 0) {
+        lv_obj_remove_style(obj, &ui_style_address_bar_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "app_bar") == 0) {
+        lv_obj_remove_style(obj, &ui_style_app_bar_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "app_bar_tab") == 0) {
+        lv_obj_remove_style(obj, &ui_style_app_bar_tab_main_checked, LV_PART_MAIN | LV_STATE_CHECKED);
+        lv_obj_remove_style(obj, &ui_style_app_bar_tab_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_remove_style(obj, &ui_style_app_bar_tab_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
+        lv_obj_remove_style(obj, &ui_style_app_bar_tab_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+        lv_obj_remove_style(obj, &ui_style_app_bar_tab_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
+    }
+    else if (strcmp(class_name, "app_icon_btn") == 0) {
+        lv_obj_remove_style(obj, &ui_style_app_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "app_icon_img") == 0) {
+        lv_obj_remove_style(obj, &ui_style_app_icon_img_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "app_title") == 0) {
+        lv_obj_remove_style(obj, &ui_style_app_title_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "appearance_target_btn") == 0) {
+        lv_obj_remove_style(obj, &ui_style_appearance_target_btn_main_checked, LV_PART_MAIN | LV_STATE_CHECKED);
+        lv_obj_remove_style(obj, &ui_style_appearance_target_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_remove_style(obj, &ui_style_appearance_target_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
+        lv_obj_remove_style(obj, &ui_style_appearance_target_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+        lv_obj_remove_style(obj, &ui_style_appearance_target_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
+    }
+    else if (strcmp(class_name, "badge_pill") == 0) {
+        lv_obj_remove_style(obj, &ui_style_badge_pill_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "bottom_panel") == 0) {
+        lv_obj_remove_style(obj, &ui_style_bottom_panel_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "bottom_panel_hdr") == 0) {
+        lv_obj_remove_style(obj, &ui_style_bottom_panel_hdr_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "breadcrumb_pill") == 0) {
+        lv_obj_remove_style(obj, &ui_style_breadcrumb_pill_main_checked, LV_PART_MAIN | LV_STATE_CHECKED);
+        lv_obj_remove_style(obj, &ui_style_breadcrumb_pill_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_remove_style(obj, &ui_style_breadcrumb_pill_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
+        lv_obj_remove_style(obj, &ui_style_breadcrumb_pill_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+    }
+    else if (strcmp(class_name, "card") == 0) {
+        lv_obj_remove_style(obj, &ui_style_card_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "checkbox_label") == 0) {
+        lv_obj_remove_style(obj, &ui_style_checkbox_label_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "chrome_btn") == 0) {
+        lv_obj_remove_style(obj, &ui_style_chrome_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_remove_style(obj, &ui_style_chrome_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+        lv_obj_remove_style(obj, &ui_style_chrome_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
+        lv_obj_remove_style(obj, &ui_style_chrome_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+        lv_obj_remove_style(obj, &ui_style_chrome_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
+    }
+    else if (strcmp(class_name, "chrome_divider") == 0) {
+        lv_obj_remove_style(obj, &ui_style_chrome_divider_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "column_entry") == 0) {
+        lv_obj_remove_style(obj, &ui_style_column_entry_main_checked, LV_PART_MAIN | LV_STATE_CHECKED);
+        lv_obj_remove_style(obj, &ui_style_column_entry_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_remove_style(obj, &ui_style_column_entry_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
+        lv_obj_remove_style(obj, &ui_style_column_entry_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+        lv_obj_remove_style(obj, &ui_style_column_entry_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
+    }
+    else if (strcmp(class_name, "column_panel") == 0) {
+        lv_obj_remove_style(obj, &ui_style_column_panel_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "combo_box") == 0) {
+        lv_obj_remove_style(obj, &ui_style_combo_box_indicator_default, LV_PART_INDICATOR | LV_STATE_DEFAULT);
+        lv_obj_remove_style(obj, &ui_style_combo_box_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_remove_style(obj, &ui_style_combo_box_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
+        lv_obj_remove_style(obj, &ui_style_combo_box_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+    }
+    else if (strcmp(class_name, "context_menu_panel") == 0) {
+        lv_obj_remove_style(obj, &ui_style_context_menu_panel_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "danger_btn") == 0) {
+        lv_obj_remove_style(obj, &ui_style_danger_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_remove_style(obj, &ui_style_danger_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+        lv_obj_remove_style(obj, &ui_style_danger_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
+        lv_obj_remove_style(obj, &ui_style_danger_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+        lv_obj_remove_style(obj, &ui_style_danger_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
+    }
+    else if (strcmp(class_name, "dialog_error") == 0) {
+        lv_obj_remove_style(obj, &ui_style_dialog_error_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "dialog_hint") == 0) {
+        lv_obj_remove_style(obj, &ui_style_dialog_hint_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "dialog_modal") == 0) {
+        lv_obj_remove_style(obj, &ui_style_dialog_modal_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "dialog_title") == 0) {
+        lv_obj_remove_style(obj, &ui_style_dialog_title_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "divider_v") == 0) {
+        lv_obj_remove_style(obj, &ui_style_divider_v_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "drag_ghost") == 0) {
+        lv_obj_remove_style(obj, &ui_style_drag_ghost_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "drag_ghost_badge") == 0) {
+        lv_obj_remove_style(obj, &ui_style_drag_ghost_badge_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "drag_ghost_label") == 0) {
+        lv_obj_remove_style(obj, &ui_style_drag_ghost_label_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "drop_target") == 0) {
+        lv_obj_remove_style(obj, &ui_style_drop_target_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "emblem_badge") == 0) {
+        lv_obj_remove_style(obj, &ui_style_emblem_badge_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "emoji_badge") == 0) {
+        lv_obj_remove_style(obj, &ui_style_emoji_badge_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "emoji_button") == 0) {
+        lv_obj_remove_style(obj, &ui_style_emoji_button_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_remove_style(obj, &ui_style_emoji_button_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
+        lv_obj_remove_style(obj, &ui_style_emoji_button_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+        lv_obj_remove_style(obj, &ui_style_emoji_button_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
+    }
+    else if (strcmp(class_name, "file_row") == 0) {
+        lv_obj_remove_style(obj, &ui_style_file_row_main_checked, LV_PART_MAIN | LV_STATE_CHECKED);
+        lv_obj_remove_style(obj, &ui_style_file_row_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_remove_style(obj, &ui_style_file_row_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
+        lv_obj_remove_style(obj, &ui_style_file_row_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+        lv_obj_remove_style(obj, &ui_style_file_row_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
+    }
+    else if (strcmp(class_name, "file_row_selected") == 0) {
+        lv_obj_remove_style(obj, &ui_style_file_row_selected_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "filter_icon") == 0) {
+        lv_obj_remove_style(obj, &ui_style_filter_icon_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "flat_btn") == 0) {
+        lv_obj_remove_style(obj, &ui_style_flat_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_remove_style(obj, &ui_style_flat_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
+        lv_obj_remove_style(obj, &ui_style_flat_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+        lv_obj_remove_style(obj, &ui_style_flat_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
+    }
+    else if (strcmp(class_name, "grid_item") == 0) {
+        lv_obj_remove_style(obj, &ui_style_grid_item_main_checked, LV_PART_MAIN | LV_STATE_CHECKED);
+        lv_obj_remove_style(obj, &ui_style_grid_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_remove_style(obj, &ui_style_grid_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
+        lv_obj_remove_style(obj, &ui_style_grid_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+        lv_obj_remove_style(obj, &ui_style_grid_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
+    }
+    else if (strcmp(class_name, "icon_btn") == 0) {
+        lv_obj_remove_style(obj, &ui_style_icon_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_remove_style(obj, &ui_style_icon_btn_main_disabled, LV_PART_MAIN | LV_STATE_DISABLED);
+        lv_obj_remove_style(obj, &ui_style_icon_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
+        lv_obj_remove_style(obj, &ui_style_icon_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+        lv_obj_remove_style(obj, &ui_style_icon_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
+    }
+    else if (strcmp(class_name, "inline_toolbar") == 0) {
+        lv_obj_remove_style(obj, &ui_style_inline_toolbar_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "input_box") == 0) {
+        lv_obj_remove_style(obj, &ui_style_input_box_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_remove_style(obj, &ui_style_input_box_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
+    }
+    else if (strcmp(class_name, "list_header") == 0) {
+        lv_obj_remove_style(obj, &ui_style_list_header_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "list_header_label") == 0) {
+        lv_obj_remove_style(obj, &ui_style_list_header_label_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "loading_overlay") == 0) {
+        lv_obj_remove_style(obj, &ui_style_loading_overlay_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "marquee_box") == 0) {
+        lv_obj_remove_style(obj, &ui_style_marquee_box_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "menu_row") == 0) {
+        lv_obj_remove_style(obj, &ui_style_menu_row_main_checked, LV_PART_MAIN | LV_STATE_CHECKED);
+        lv_obj_remove_style(obj, &ui_style_menu_row_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_remove_style(obj, &ui_style_menu_row_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
+        lv_obj_remove_style(obj, &ui_style_menu_row_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+        lv_obj_remove_style(obj, &ui_style_menu_row_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
+    }
+    else if (strcmp(class_name, "modal_card") == 0) {
+        lv_obj_remove_style(obj, &ui_style_modal_card_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "modal_header") == 0) {
+        lv_obj_remove_style(obj, &ui_style_modal_header_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "mono_muted") == 0) {
+        lv_obj_remove_style(obj, &ui_style_mono_muted_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "pane_appearance_card") == 0) {
+        lv_obj_remove_style(obj, &ui_style_pane_appearance_card_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "pane_area") == 0) {
+        lv_obj_remove_style(obj, &ui_style_pane_area_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "pane_leaf") == 0) {
+        lv_obj_remove_style(obj, &ui_style_pane_leaf_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "pane_shell") == 0) {
+        lv_obj_remove_style(obj, &ui_style_pane_shell_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "pane_tab") == 0) {
+        lv_obj_remove_style(obj, &ui_style_pane_tab_main_checked, LV_PART_MAIN | LV_STATE_CHECKED);
+        lv_obj_remove_style(obj, &ui_style_pane_tab_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_remove_style(obj, &ui_style_pane_tab_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
+        lv_obj_remove_style(obj, &ui_style_pane_tab_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+        lv_obj_remove_style(obj, &ui_style_pane_tab_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
+    }
+    else if (strcmp(class_name, "pane_tab_active") == 0) {
+        lv_obj_remove_style(obj, &ui_style_pane_tab_active_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "pane_tabbar") == 0) {
+        lv_obj_remove_style(obj, &ui_style_pane_tabbar_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "pane_tabbar_corner") == 0) {
+        lv_obj_remove_style(obj, &ui_style_pane_tabbar_corner_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "panel_title") == 0) {
+        lv_obj_remove_style(obj, &ui_style_panel_title_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "preview_handle") == 0) {
+        lv_obj_remove_style(obj, &ui_style_preview_handle_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_remove_style(obj, &ui_style_preview_handle_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+    }
+    else if (strcmp(class_name, "preview_meta_label") == 0) {
+        lv_obj_remove_style(obj, &ui_style_preview_meta_label_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "preview_panel") == 0) {
+        lv_obj_remove_style(obj, &ui_style_preview_panel_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "preview_scroll") == 0) {
+        lv_obj_remove_style(obj, &ui_style_preview_scroll_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "preview_status") == 0) {
+        lv_obj_remove_style(obj, &ui_style_preview_status_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "preview_text") == 0) {
+        lv_obj_remove_style(obj, &ui_style_preview_text_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "progress_bar") == 0) {
+        lv_obj_remove_style(obj, &ui_style_progress_bar_indicator_default, LV_PART_INDICATOR | LV_STATE_DEFAULT);
+        lv_obj_remove_style(obj, &ui_style_progress_bar_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "ribbon_bottom_line") == 0) {
+        lv_obj_remove_style(obj, &ui_style_ribbon_bottom_line_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "ribbon_divider") == 0) {
+        lv_obj_remove_style(obj, &ui_style_ribbon_divider_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "ribbon_group") == 0) {
+        lv_obj_remove_style(obj, &ui_style_ribbon_group_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "ribbon_group_label") == 0) {
+        lv_obj_remove_style(obj, &ui_style_ribbon_group_label_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "ribbon_item") == 0) {
+        lv_obj_remove_style(obj, &ui_style_ribbon_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_remove_style(obj, &ui_style_ribbon_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
+        lv_obj_remove_style(obj, &ui_style_ribbon_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+        lv_obj_remove_style(obj, &ui_style_ribbon_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
+    }
+    else if (strcmp(class_name, "ribbon_item_label") == 0) {
+        lv_obj_remove_style(obj, &ui_style_ribbon_item_label_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "ribbon_page") == 0) {
+        lv_obj_remove_style(obj, &ui_style_ribbon_page_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "ribbon_strip") == 0) {
+        lv_obj_remove_style(obj, &ui_style_ribbon_strip_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "search_input") == 0) {
+        lv_obj_remove_style(obj, &ui_style_search_input_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_remove_style(obj, &ui_style_search_input_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
+    }
+    else if (strcmp(class_name, "settings_about_title") == 0) {
+        lv_obj_remove_style(obj, &ui_style_settings_about_title_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "settings_color_chip") == 0) {
+        lv_obj_remove_style(obj, &ui_style_settings_color_chip_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_remove_style(obj, &ui_style_settings_color_chip_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+    }
+    else if (strcmp(class_name, "settings_color_swatch") == 0) {
+        lv_obj_remove_style(obj, &ui_style_settings_color_swatch_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "settings_divider") == 0) {
+        lv_obj_remove_style(obj, &ui_style_settings_divider_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "settings_link_btn") == 0) {
+        lv_obj_remove_style(obj, &ui_style_settings_link_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_remove_style(obj, &ui_style_settings_link_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
+        lv_obj_remove_style(obj, &ui_style_settings_link_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+    }
+    else if (strcmp(class_name, "settings_mono") == 0) {
+        lv_obj_remove_style(obj, &ui_style_settings_mono_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "settings_nav") == 0) {
+        lv_obj_remove_style(obj, &ui_style_settings_nav_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "settings_nav_button") == 0) {
+        lv_obj_remove_style(obj, &ui_style_settings_nav_button_main_checked, LV_PART_MAIN | LV_STATE_CHECKED);
+        lv_obj_remove_style(obj, &ui_style_settings_nav_button_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_remove_style(obj, &ui_style_settings_nav_button_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
+        lv_obj_remove_style(obj, &ui_style_settings_nav_button_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+        lv_obj_remove_style(obj, &ui_style_settings_nav_button_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
+    }
+    else if (strcmp(class_name, "settings_page") == 0) {
+        lv_obj_remove_style(obj, &ui_style_settings_page_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "settings_readout") == 0) {
+        lv_obj_remove_style(obj, &ui_style_settings_readout_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "settings_row") == 0) {
+        lv_obj_remove_style(obj, &ui_style_settings_row_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "settings_row_divider") == 0) {
+        lv_obj_remove_style(obj, &ui_style_settings_row_divider_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "settings_row_label") == 0) {
+        lv_obj_remove_style(obj, &ui_style_settings_row_label_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "settings_section_caption") == 0) {
+        lv_obj_remove_style(obj, &ui_style_settings_section_caption_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "settings_segment_btn") == 0) {
+        lv_obj_remove_style(obj, &ui_style_settings_segment_btn_main_checked, LV_PART_MAIN | LV_STATE_CHECKED);
+        lv_obj_remove_style(obj, &ui_style_settings_segment_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_remove_style(obj, &ui_style_settings_segment_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
+        lv_obj_remove_style(obj, &ui_style_settings_segment_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+    }
+    else if (strcmp(class_name, "settings_shortcut_card") == 0) {
+        lv_obj_remove_style(obj, &ui_style_settings_shortcut_card_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "settings_shortcut_key") == 0) {
+        lv_obj_remove_style(obj, &ui_style_settings_shortcut_key_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_remove_style(obj, &ui_style_settings_shortcut_key_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
+    }
+    else if (strcmp(class_name, "shortcut_conflict") == 0) {
+        lv_obj_remove_style(obj, &ui_style_shortcut_conflict_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "shortcut_row") == 0) {
+        lv_obj_remove_style(obj, &ui_style_shortcut_row_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "sidebar") == 0) {
+        lv_obj_remove_style(obj, &ui_style_sidebar_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "sidebar_connect_btn") == 0) {
+        lv_obj_remove_style(obj, &ui_style_sidebar_connect_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_remove_style(obj, &ui_style_sidebar_connect_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+        lv_obj_remove_style(obj, &ui_style_sidebar_connect_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
+    }
+    else if (strcmp(class_name, "sidebar_hdr") == 0) {
+        lv_obj_remove_style(obj, &ui_style_sidebar_hdr_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "sidebar_item") == 0) {
+        lv_obj_remove_style(obj, &ui_style_sidebar_item_main_checked, LV_PART_MAIN | LV_STATE_CHECKED);
+        lv_obj_remove_style(obj, &ui_style_sidebar_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_remove_style(obj, &ui_style_sidebar_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
+        lv_obj_remove_style(obj, &ui_style_sidebar_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+        lv_obj_remove_style(obj, &ui_style_sidebar_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
+    }
+    else if (strcmp(class_name, "sidebar_section") == 0) {
+        lv_obj_remove_style(obj, &ui_style_sidebar_section_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "sidebar_section_header") == 0) {
+        lv_obj_remove_style(obj, &ui_style_sidebar_section_header_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_remove_style(obj, &ui_style_sidebar_section_header_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+    }
+    else if (strcmp(class_name, "sidebar_tree_item") == 0) {
+        lv_obj_remove_style(obj, &ui_style_sidebar_tree_item_main_checked, LV_PART_MAIN | LV_STATE_CHECKED);
+        lv_obj_remove_style(obj, &ui_style_sidebar_tree_item_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_remove_style(obj, &ui_style_sidebar_tree_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
+        lv_obj_remove_style(obj, &ui_style_sidebar_tree_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+        lv_obj_remove_style(obj, &ui_style_sidebar_tree_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
+    }
+    else if (strcmp(class_name, "spacer") == 0) {
+        lv_obj_remove_style(obj, &ui_style_spacer_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "split_handle") == 0) {
+        lv_obj_remove_style(obj, &ui_style_split_handle_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_remove_style(obj, &ui_style_split_handle_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+    }
+    else if (strcmp(class_name, "split_host") == 0) {
+        lv_obj_remove_style(obj, &ui_style_split_host_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "status_bar") == 0) {
+        lv_obj_remove_style(obj, &ui_style_status_bar_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "status_bar_label") == 0) {
+        lv_obj_remove_style(obj, &ui_style_status_bar_label_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "status_calc_btn") == 0) {
+        lv_obj_remove_style(obj, &ui_style_status_calc_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_remove_style(obj, &ui_style_status_calc_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+    }
+    else if (strcmp(class_name, "tab_close_btn") == 0) {
+        lv_obj_remove_style(obj, &ui_style_tab_close_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_remove_style(obj, &ui_style_tab_close_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+        lv_obj_remove_style(obj, &ui_style_tab_close_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
+    }
+    else if (strcmp(class_name, "terminal_header") == 0) {
+        lv_obj_remove_style(obj, &ui_style_terminal_header_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "terminal_text") == 0) {
+        lv_obj_remove_style(obj, &ui_style_terminal_text_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "terminal_view") == 0) {
+        lv_obj_remove_style(obj, &ui_style_terminal_view_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "themed_slider") == 0) {
+        lv_obj_remove_style(obj, &ui_style_themed_slider_indicator_default, LV_PART_INDICATOR | LV_STATE_DEFAULT);
+        lv_obj_remove_style(obj, &ui_style_themed_slider_knob_default, LV_PART_KNOB | LV_STATE_DEFAULT);
+        lv_obj_remove_style(obj, &ui_style_themed_slider_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "toggle_switch") == 0) {
+        lv_obj_remove_style(obj, &ui_style_toggle_switch_knob_checked, LV_PART_KNOB | LV_STATE_CHECKED);
+        lv_obj_remove_style(obj, &ui_style_toggle_switch_knob_default, LV_PART_KNOB | LV_STATE_DEFAULT);
+        lv_obj_remove_style(obj, &ui_style_toggle_switch_main_checked, LV_PART_MAIN | LV_STATE_CHECKED);
+        lv_obj_remove_style(obj, &ui_style_toggle_switch_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "toolbar_btn") == 0) {
+        lv_obj_remove_style(obj, &ui_style_toolbar_btn_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+        lv_obj_remove_style(obj, &ui_style_toolbar_btn_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
+        lv_obj_remove_style(obj, &ui_style_toolbar_btn_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+        lv_obj_remove_style(obj, &ui_style_toolbar_btn_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
+    }
+    else if (strcmp(class_name, "toolbar_strip") == 0) {
+        lv_obj_remove_style(obj, &ui_style_toolbar_strip_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "tooltip_label") == 0) {
+        lv_obj_remove_style(obj, &ui_style_tooltip_label_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "tooltip_panel") == 0) {
+        lv_obj_remove_style(obj, &ui_style_tooltip_panel_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "txt_accent") == 0) {
+        lv_obj_remove_style(obj, &ui_style_txt_accent_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "txt_danger") == 0) {
+        lv_obj_remove_style(obj, &ui_style_txt_danger_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "txt_heading") == 0) {
+        lv_obj_remove_style(obj, &ui_style_txt_heading_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "txt_muted") == 0) {
+        lv_obj_remove_style(obj, &ui_style_txt_muted_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "txt_primary") == 0) {
+        lv_obj_remove_style(obj, &ui_style_txt_primary_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "txt_secondary") == 0) {
+        lv_obj_remove_style(obj, &ui_style_txt_secondary_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "txt_section") == 0) {
+        lv_obj_remove_style(obj, &ui_style_txt_section_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "txt_success") == 0) {
+        lv_obj_remove_style(obj, &ui_style_txt_success_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (strcmp(class_name, "txt_warning") == 0) {
+        lv_obj_remove_style(obj, &ui_style_txt_warning_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+}
+
 typedef struct {
     uint32_t accent;
     uint32_t accent_fg;
@@ -1741,6 +2750,13 @@ void ui_set_theme(ui_theme_id_t theme)
     lv_style_set_border_color(&ui_style_dialog_modal_main_default, lv_color_hex(p->border_strong));
     lv_style_set_text_color(&ui_style_dialog_title_main_default, lv_color_hex(p->text_primary));
     lv_style_set_bg_color(&ui_style_divider_v_main_default, lv_color_hex(p->border_subtle));
+    lv_style_set_bg_color(&ui_style_drag_ghost_main_default, lv_color_hex(p->bg_elevated));
+    lv_style_set_border_color(&ui_style_drag_ghost_main_default, lv_color_hex(p->accent));
+    lv_style_set_bg_color(&ui_style_drag_ghost_badge_main_default, lv_color_hex(p->accent));
+    lv_style_set_text_color(&ui_style_drag_ghost_badge_main_default, lv_color_hex(p->accent_fg));
+    lv_style_set_text_color(&ui_style_drag_ghost_label_main_default, lv_color_hex(p->text_primary));
+    lv_style_set_bg_color(&ui_style_drop_target_main_default, lv_color_hex(p->bg_selected));
+    lv_style_set_border_color(&ui_style_drop_target_main_default, lv_color_hex(p->accent));
     lv_style_set_bg_color(&ui_style_emoji_badge_main_default, lv_color_hex(p->bg_base));
     lv_style_set_text_color(&ui_style_emoji_badge_main_default, lv_color_hex(p->text_primary));
     lv_style_set_bg_color(&ui_style_emoji_button_main_default, lv_color_hex(p->bg_base));
@@ -1790,6 +2806,8 @@ void ui_set_theme(ui_theme_id_t theme)
     lv_style_set_border_color(&ui_style_list_header_main_default, lv_color_hex(p->border_subtle));
     lv_style_set_text_color(&ui_style_list_header_label_main_default, lv_color_hex(p->text_secondary));
     lv_style_set_bg_color(&ui_style_loading_overlay_main_default, lv_color_hex(p->bg_base));
+    lv_style_set_bg_color(&ui_style_marquee_box_main_default, lv_color_hex(p->accent));
+    lv_style_set_border_color(&ui_style_marquee_box_main_default, lv_color_hex(p->accent));
     lv_style_set_bg_color(&ui_style_menu_row_main_checked, lv_color_hex(p->bg_selected));
     lv_style_set_text_color(&ui_style_menu_row_main_checked, lv_color_hex(p->text_primary));
     lv_style_set_bg_color(&ui_style_menu_row_main_default, lv_color_hex(p->bg_surface));
@@ -1927,6 +2945,8 @@ void ui_set_theme(ui_theme_id_t theme)
     lv_style_set_border_color(&ui_style_sidebar_tree_item_main_focused, lv_color_hex(p->accent));
     lv_style_set_bg_color(&ui_style_sidebar_tree_item_main_hovered, lv_color_hex(p->bg_hover));
     lv_style_set_bg_color(&ui_style_sidebar_tree_item_main_pressed, lv_color_hex(p->bg_selected));
+    lv_style_set_bg_color(&ui_style_split_handle_main_default, lv_color_hex(p->border_subtle));
+    lv_style_set_bg_color(&ui_style_split_handle_main_hovered, lv_color_hex(p->accent));
     lv_style_set_bg_color(&ui_style_split_host_main_default, lv_color_hex(p->border_subtle));
     lv_style_set_bg_color(&ui_style_status_bar_main_default, lv_color_hex(p->bg_surface));
     lv_style_set_border_color(&ui_style_status_bar_main_default, lv_color_hex(p->border_subtle));
@@ -2611,7 +3631,7 @@ lv_subject_t *ui_get_subject_by_name(const char *name)
 
 static const char * const ui_i18n_langs[] = {"en_US", "pt_BR", NULL};
 static const char * const ui_i18n_tags[] = {"app.name", "appbar.pathPlaceholder", "archive.archive", "archive.createTitle", "archive.extractTitle", "archive.extractTo", "archive.format", "archive.itemsTo", "archive.name", "archive.password", "breadcrumb.filter", "breadcrumbs.current", "col.accessed", "col.created", "col.group", "col.modified", "col.name", "col.owner", "col.permissions", "col.size", "col.type", "columns.title", "columnsDialog.captionNone", "columnsDialog.captions", "columnsDialog.hint", "columnsDialog.listHint", "columnsDialog.moveDown", "columnsDialog.moveDownButton", "columnsDialog.moveUp", "columnsDialog.moveUpButton", "columnsDialog.reset", "columnsDialog.resetButton", "columnsDialog.title", "commands.batchRename", "commands.calcHash", "commands.compress", "commands.compress7z", "commands.compressTgz", "commands.connectServer", "commands.copy", "commands.copyPath", "commands.copyTo", "commands.createHardLink", "commands.createLink", "commands.cut", "commands.deletePermanent", "commands.duplicate", "commands.emptyTrash", "commands.errorLog", "commands.externalEditor", "commands.externalTerminal", "commands.extract", "commands.extractTo", "commands.focusAddress", "commands.globalFinder", "commands.invertSelection", "commands.modeMinimal", "commands.modeRibbon", "commands.moveTo", "commands.navBack", "commands.navForward", "commands.navHome", "commands.navUp", "commands.newDocument", "commands.newFile", "commands.newFolder", "commands.newWindow", "commands.open", "commands.openExternal", "commands.openInNewWindow", "commands.openLocation", "commands.openNewTab", "commands.openWith", "commands.palette", "commands.paneClose", "commands.paneFocusDown", "commands.paneFocusLeft", "commands.paneFocusRight", "commands.paneFocusUp", "commands.paneNext", "commands.panePrev", "commands.paneSwap", "commands.paste", "commands.pasteImage", "commands.properties", "commands.quicklook", "commands.redo", "commands.refresh", "commands.removeFromRecent", "commands.rename", "commands.restore", "commands.restoreAll", "commands.restoreClosedTab", "commands.ribbonCycle", "commands.script", "commands.search", "commands.selectMatching", "commands.setWallpaper", "commands.settings", "commands.showAllTabs", "commands.sidebar", "commands.sortModified", "commands.sortName", "commands.sortOrder", "commands.sortSize", "commands.sortStarred", "commands.sortType", "commands.splitHorizontal", "commands.splitVertical", "commands.star", "commands.tabClose", "commands.tabNew", "commands.tabNext", "commands.tabPrev", "commands.themeCycle", "commands.toggleStar", "commands.toggleTerminal", "commands.trash", "commands.undo", "commands.unstar", "commands.viewColumns", "commands.viewCycle", "commands.viewDetails", "commands.viewGrid", "commands.viewHidden", "commands.viewList", "commands.viewTree", "commands.visibleColumns", "commands.winClose", "commands.winFullscreen", "commands.winMax", "commands.winMin", "compress.confirmPassword", "compress.create", "compress.format", "compress.name", "compress.password", "compress.passwordMismatch", "compress.title", "confirm.cancel", "confirm.close", "confirm.delete", "confirm.deleteBody", "confirm.done", "confirm.emptyTrash", "confirm.emptyTrashBody", "confirm.title", "conflict.applyAll", "conflict.body", "conflict.keepBoth", "conflict.merge", "conflict.overwrite", "conflict.skip", "conflict.title", "connect.connect", "connect.defaultPort", "connect.hint", "connect.host", "connect.pasteUri", "connect.pathPlaceholder", "connect.port", "connect.recent", "connect.recentUri", "connect.remotePath", "connect.removeRecent", "connect.scheme", "connect.server", "connect.title", "connect.user", "connect.userPlaceholder", "connect.windowTitle", "ctx.extractHere", "dialog.deletePermanently", "drag.copy", "drag.items", "drag.move", "drag.trash", "emblems.title", "emblems.updated", "emoji.searchPlaceholder", "emoji.title", "emojiPicker.empty", "emojiPicker.insert", "emojiPicker.loading", "emojiPicker.noSelection", "emojiPicker.search", "emojiPicker.title", "explorer.back", "explorer.empty", "explorer.error", "explorer.filterPlaceholder", "explorer.forward", "explorer.pathPlaceholder", "explorer.retry", "explorer.up", "extractTo.destPlaceholder", "extractTo.destination", "extractTo.extract", "extractTo.password", "extractTo.title", "filter.clear", "filter.placeholder", "filter.title", "finder.building", "finder.disabled", "finder.empty", "finder.hint", "finder.indexed", "finder.placeholder", "groups.app", "groups.file", "groups.nav", "groups.pane", "groups.tools", "groups.view", "menu.archiveSelection", "menu.batchRename", "menu.bookmarkRemove", "menu.close", "menu.connectServer", "menu.copy", "menu.copyPath", "menu.copyTo", "menu.createHardLink", "menu.createLink", "menu.cut", "menu.deletePermanent", "menu.duplicate", "menu.extract", "menu.extractTo", "menu.favoriteAdd", "menu.favoriteRemove", "menu.favoriteRename", "menu.favoriteResetName", "menu.invertSelection", "menu.moveTo", "menu.newDocument", "menu.newFile", "menu.newFolder", "menu.open", "menu.openInEditor", "menu.openInNewWindow", "menu.openInTerminal", "menu.openLocation", "menu.openNewTab", "menu.openWith", "menu.paste", "menu.pasteInto", "menu.properties", "menu.quicklook", "menu.removeFromRecent", "menu.rename", "menu.restore", "menu.runProgram", "menu.scripts", "menu.selectAll", "menu.selectMatching", "menu.setWallpaper", "menu.star", "menu.trash", "menu.unstar", "moveCopy.browse", "moveCopy.chooseDestination", "moveCopy.copyHere", "moveCopy.copyTitle", "moveCopy.destination", "moveCopy.destinationHint", "moveCopy.moveHere", "moveCopy.moveTitle", "moveCopy.onConflict", "moveCopy.selectionCount", "moveCopy.up", "openWith.alwaysUse", "openWith.alwaysUseApp", "openWith.chooseApp", "openWith.chooseAppFor", "openWith.defaultApp", "openWith.defaultSuffix", "openWith.isDefault", "openWith.noApps", "openWith.noMatch", "openWith.noSelection", "openWith.other", "openWith.recommended", "openWith.searchPlaceholder", "openWith.title", "palette.empty", "palette.noMatches", "palette.placeholder", "palette.title", "palette.windowTitle", "pane.accent", "pane.appearance", "pane.close", "pane.color", "pane.colorGlobal", "pane.colorMenu", "pane.colorTitle", "pane.fullTheme", "pane.inherit", "pane.inheritGlobal", "pane.resetColor", "pane.splitRight", "pane.theme", "pane.tint", "pane.tintStrength", "portal.filterLabel", "portal.nameLabel", "portal.noOptions", "portal.openTitle", "portal.optionsTitle", "portal.saveTitle", "portal.up", "preview.empty", "preview.failed", "preview.fit", "preview.imageUnavailable", "preview.loading", "preview.nextPage", "preview.noText", "preview.openExternal", "preview.pageIndicator", "preview.pages", "preview.pdfUnavailable", "preview.prevPage", "preview.svgUnavailable", "preview.title", "preview.zoomIn", "preview.zoomOut", "props.accessed", "props.album", "props.aperture", "props.apply", "props.applyRecursive", "props.artist", "props.asAdmin", "props.audioCodec", "props.bitRate", "props.camera", "props.channels", "props.chmodFail", "props.close", "props.comment", "props.container", "props.copyright", "props.created", "props.description", "props.dimensions", "props.duration", "props.emblems", "props.emojiAll", "props.emojiApply", "props.emojiBadge", "props.emojiPlaceholder", "props.emojiRemove", "props.executable", "props.execute", "props.exposure", "props.focal", "props.frameRate", "props.gps", "props.group", "props.imageProps", "props.iso", "props.items", "props.linkTarget", "props.mTitle", "props.mediaProps", "props.mode", "props.modified", "props.noEntry", "props.octal", "props.openingExternal", "props.opensWith", "props.originalFolder", "props.other", "props.owner", "props.parentFolder", "props.path", "props.permGroup", "props.permOther", "props.permOwner", "props.permissions", "props.permissionsSet", "props.rating", "props.read", "props.recursive", "props.sampleRate", "props.shotOn", "props.size", "props.software", "props.title", "props.trackNum", "props.type", "props.typeFile", "props.typeFolder", "props.videoCodec", "props.write", "props.year", "quicklook.backendNote", "quicklook.loading", "quicklook.unavailable", "rename.andMore", "rename.applied", "rename.apply", "rename.cancel", "rename.conflict", "rename.defaultPattern", "rename.dialogTitle", "rename.find", "rename.findLabel", "rename.invalidRegex", "rename.invalidRegexError", "rename.noSelection", "rename.original", "rename.pattern", "rename.patternHint", "rename.preview", "rename.renamed", "rename.replace", "rename.replaceWith", "rename.selection", "rename.startIndex", "rename.title", "rename.useRegex", "ribbon.archive", "ribbon.general", "ribbon.groupBatch", "ribbon.groupClipboard", "ribbon.groupExternal", "ribbon.groupInfo", "ribbon.groupLayout", "ribbon.groupManage", "ribbon.groupNavigate", "ribbon.groupNew", "ribbon.groupOrganize", "ribbon.groupSearch", "ribbon.groupShow", "ribbon.groupSort", "ribbon.groupSplit", "ribbon.home", "ribbon.image", "ribbon.panes", "ribbon.tools", "ribbon.trash", "ribbon.view", "run.enterCommand", "run.title", "runProgram.arguments", "runProgram.body", "runProgram.confirm", "runProgram.confirmNamed", "runProgram.dialogTitle", "runProgram.display", "runProgram.emptyProgram", "runProgram.heading", "runProgram.inTerminal", "runProgram.invalidArguments", "runProgram.program", "runProgram.run", "runProgram.runInTerminal", "runProgram.title", "search.content", "search.copyPath", "search.dateAny", "search.dateCustom", "search.dateMonth", "search.dateToday", "search.dateWeek", "search.dateYear", "search.dateYesterday", "search.empty", "search.enterQuery", "search.hint", "search.indexStatus", "search.names", "search.placeholder", "search.rebuild", "search.rebuilding", "search.recursive", "search.recursiveHint", "search.results", "search.scope", "search.searching", "search.stop", "search.stopped", "search.title", "search.typeAll", "search.typeAudio", "search.typeDocuments", "search.typeFolders", "search.typeImages", "search.typeLabel", "search.typePdf", "search.typeSpreadsheets", "search.typeText", "search.typeVideos", "selectMatching.emptyPattern", "selectMatching.hint", "selectMatching.matchingCount", "selectMatching.pattern", "selectMatching.placeholderHint", "selectMatching.select", "selectMatching.selectButton", "selectMatching.title", "selectMatching.windowTitle", "settings.about", "settings.aboutAuthorLabel", "settings.aboutAuthorValue", "settings.aboutBuildDateLabel", "settings.aboutBuildDateValue", "settings.aboutDescription", "settings.aboutLicenseLabel", "settings.aboutLicenseValue", "settings.aboutVersionLabel", "settings.aboutVersionValue", "settings.accent", "settings.accentNone", "settings.appIcon", "settings.appIconAuto", "settings.appIconDark", "settings.appIconLight", "settings.appearance", "settings.autoSaveHint", "settings.bandwidth", "settings.build", "settings.cache", "settings.clear", "settings.confirmDelete", "settings.conflict", "settings.conflictAsk", "settings.conflictKeepBoth", "settings.conflictOverwrite", "settings.conflictSkip", "settings.ctrlWheelZoom", "settings.customKeys", "settings.dateDmy", "settings.dateDmyShort", "settings.dateFormat", "settings.dateIso", "settings.dateLocale", "settings.dateMdy", "settings.dateMdyShort", "settings.dateRelative", "settings.defaultManager", "settings.defaultManagerFail", "settings.defaultManagerOff", "settings.defaultManagerOn", "settings.defaultView", "settings.density", "settings.densityComfortable", "settings.densityCompact", "settings.densitySpacious", "settings.depthAll", "settings.depthOne", "settings.depthThree", "settings.depthTwo", "settings.desktopShortcut", "settings.editor", "settings.files", "settings.folderCounts", "settings.folderDepth", "settings.folderSizes", "settings.fontSize", "settings.hint.bandwidth", "settings.hint.cache", "settings.hint.ctrlWheelZoom", "settings.hint.desktopShortcut", "settings.hint.folderDepth", "settings.hint.ignore", "settings.hint.ribbonCollapsed", "settings.hint.searchIndex", "settings.hint.searchRoots", "settings.hint.sizeMode", "settings.hint.workers", "settings.iconColors", "settings.iconPack", "settings.ignore", "settings.importTheme", "settings.inheritColor", "settings.keyConflict", "settings.language", "settings.layout", "settings.mouseExtraButtons", "settings.nautilusShortcuts", "settings.openFolderOnDndHover", "settings.performance", "settings.profile", "settings.profileDefault", "settings.profileFinder", "settings.profileVim", "settings.record", "settings.recording", "settings.reduceMotion", "settings.reset", "settings.restoreSession", "settings.ribbonClassic", "settings.ribbonCollapsed", "settings.ribbonDensity", "settings.ribbonSimplified", "settings.saved", "settings.scheme", "settings.schemeDark", "settings.schemeLight", "settings.schemeSystem", "settings.searchIndex", "settings.searchRoots", "settings.searchRootsPlaceholder", "settings.shortcutConflict", "settings.shortcuts", "settings.shortcutsHint", "settings.showHidden", "settings.sidebar", "settings.sidebarLeft", "settings.sidebarRight", "settings.singleClick", "settings.sizeAlways", "settings.sizeDemand", "settings.sizeLocal", "settings.sizeMode", "settings.sizeUnit", "settings.sortFoldersFirst", "settings.statusBar", "settings.sucuriShortcuts", "settings.systemFiles", "settings.systemIcons", "settings.systemIconsHint", "settings.terminal", "settings.terminalAuto", "settings.terminalTheme", "settings.theme", "settings.themeImported", "settings.themeInvalid", "settings.thumbnails", "settings.title", "settings.toolbarMinimal", "settings.toolbarMode", "settings.toolbarRibbon", "settings.unlimited", "settings.useTrash", "settings.windowOpacity", "settings.workers", "sidebar.addBookmark", "sidebar.bookmarks", "sidebar.desktop", "sidebar.documents", "sidebar.downloads", "sidebar.drives", "sidebar.eject", "sidebar.favorites", "sidebar.folders", "sidebar.free", "sidebar.home", "sidebar.more", "sidebar.mount", "sidebar.music", "sidebar.narrower", "sidebar.network", "sidebar.noBookmarks", "sidebar.pictures", "sidebar.places", "sidebar.recent", "sidebar.recentFiles", "sidebar.removeBookmark", "sidebar.renameBookmark", "sidebar.resize", "sidebar.starred", "sidebar.templates", "sidebar.trash", "sidebar.unmount", "sidebar.videos", "sidebar.wider", "status.calcSize", "status.calculateSizes", "status.calculating", "status.file", "status.files", "status.folder", "status.folders", "status.items", "status.selected", "status.size", "status.transferring", "status.undo", "tabs.close", "tabs.duplicate", "tabs.label", "tabs.new", "tabs.overview", "tabs.paneLabel", "tabsOverview.empty", "tabsOverview.noSelection", "tabsOverview.title", "templates.create", "templates.empty", "templates.newEmpty", "templates.newEmptyFile", "templates.noSelection", "templates.noTemplates", "templates.title", "templates.windowTitle", "terminal.close", "terminal.dockBottom", "terminal.dockHere", "terminal.dockRight", "terminal.minimize", "terminal.title", "time.dayAgo", "time.hourAgo", "time.justNow", "time.minAgo", "toast.actionFail", "toast.actionStarted", "toast.backend", "toast.compressFail", "toast.compressed", "toast.compressing", "toast.copied", "toast.copiedItems", "toast.copy", "toast.crashRecovered", "toast.createFail", "toast.createLinkDone", "toast.createLinkFail", "toast.created", "toast.cut", "toast.deleteFail", "toast.deleted", "toast.deletedPartial", "toast.duplicateFail", "toast.duplicated", "toast.ejectFail", "toast.emblemsFail", "toast.emojiFail", "toast.emojiSet", "toast.emptyTrashFail", "toast.extractFail", "toast.extracted", "toast.extracting", "toast.favAdded", "toast.favRemoved", "toast.favRenamed", "toast.hashCopied", "toast.hashFail", "toast.hashNeedFile", "toast.mountFail", "toast.mountFailDetail", "toast.mounted", "toast.moved", "toast.newFileFail", "toast.newFolderFail", "toast.newWindowFail", "toast.nothingSelected", "toast.nothingToPaste", "toast.nothingToRedo", "toast.nothingToUndo", "toast.openExternalFail", "toast.openingWith", "toast.pasteFail", "toast.pasted", "toast.pastedImage", "toast.pathsCopied", "toast.permissionsChanged", "toast.permissionsFail", "toast.redoFail", "toast.redone", "toast.renameFail", "toast.renamed", "toast.renamedItems", "toast.restoreFail", "toast.restored", "toast.sameFolderPaste", "toast.selectFirst", "toast.starFail", "toast.templateCreated", "toast.templateFail", "toast.trashEmptied", "toast.trashFail", "toast.trashed", "toast.trashedPartial", "toast.undoFail", "toast.undone", "toast.unmountFail", "toast.wallpaperFail", "toast.wallpaperSet", "toolbar.chromeMode", "toolbar.hidden", "toolbar.newFile", "toolbar.newFolder", "toolbar.palette", "toolbar.refresh", "toolbar.search", "toolbar.settings", "toolbar.sidebar", "toolbar.splitH", "toolbar.splitV", "toolbar.transfers", "transfers.cancel", "transfers.conflict", "transfers.conflictTitle", "transfers.copyLabel", "transfers.empty", "transfers.failed", "transfers.failedCount", "transfers.failedToast", "transfers.failures", "transfers.itemMany", "transfers.itemOne", "transfers.keepBoth", "transfers.moveLabel", "transfers.pause", "transfers.paused", "transfers.resolveFailed", "transfers.resume", "transfers.retry", "transfers.started", "transfers.title", "transfers.verbose", "trash.banner", "trash.emptyTrash", "trash.restoreAll", "trash.restoreSelected", "view.columns", "view.details", "view.grid", "view.list", "view.tree", "xcontent.audioText", "xcontent.blurayText", "xcontent.dismiss", "xcontent.dvdText", "xcontent.ebookText", "xcontent.imageText", "xcontent.openMusic", "xcontent.openPhotos", "xcontent.openVideo", "xcontent.ostreeText", "xcontent.pictureText", "xcontent.runSoftware", "xcontent.softwareText", "xcontent.vcdText", "xcontent.win32Text", NULL};
-static const char * const ui_i18n_strings[] = {"Sucuri", "Sucuri", "Path…", "Caminho…", "Archive", "Arquivo", "Create archive", "Criar arquivo", "Extract archive", "Extrair arquivo", "Extract to", "Extrair para", "Format", "Formato", "{n} items → {dest}", "{n} itens → {dest}", "Name", "Nome", "Password (7z)", "Senha (7z)", "Filter folders…", "Filtrar pastas…", "Current", "Atual", "Accessed", "Acessado", "Created", "Criado", "Group", "Grupo", "Modified", "Modificado", "Name", "Nome", "Owner", "Dono", "Permissions", "Permissões", "Size", "Tamanho", "Type", "Tipo", "List columns", "Colunas da lista", "None", "Nenhuma", "Grid captions", "Legendas da grade", "Choose which columns to show, and their order. The Name column always comes first.", "Escolha quais colunas mostrar e sua ordem. A coluna Nome vem sempre primeiro.", "Choose which columns appear in list view.", "Escolha quais colunas aparecem na visualização em lista.", "Move down", "Mover para baixo", "Move Down", "Mover para baixo", "Move up", "Mover para cima", "Move Up", "Mover para cima", "Reset to defaults", "Redefinir padrões", "Reset", "Redefinir", "Visible columns", "Colunas visíveis", "Batch rename…", "Renomear em lote…", "Calculate hash", "Calcular hash", "Compress selection", "Compactar seleção", "Compress as 7z", "Compactar como 7z", "Compress as tar.gz", "Compactar como tar.gz", "Connect to server…", "Conectar ao servidor…", "Copy", "Copiar", "Copy path", "Copiar caminho", "Copy to…", "Copiar para…", "Create hard link", "Criar link físico", "Create link", "Criar link", "Cut", "Recortar", "Delete permanently", "Excluir permanentemente", "Duplicate", "Duplicar", "Empty trash", "Esvaziar lixeira", "Open error log", "Abrir log de erros", "Open in editor", "Abrir no editor", "Open terminal here", "Abrir terminal aqui", "Extract archive here", "Extrair arquivo aqui", "Extract to…", "Extrair para…", "Focus address bar", "Focar barra de endereço", "Go to file…", "Ir para arquivo…", "Invert selection", "Inverter seleção", "Minimal bar", "Barra mínima", "Ribbon", "Ribbon", "Move to…", "Mover para…", "Go back", "Voltar", "Go forward", "Avançar", "Go home", "Ir para o início", "Go to parent folder", "Ir para a pasta pai", "New document from template…", "Novo documento de modelo…", "New file", "Novo arquivo", "New folder", "Nova pasta", "New window", "Nova janela", "Open", "Abrir", "Open with default app", "Abrir com app padrão", "Open in new window", "Abrir em nova janela", "Open item location", "Abrir local do item", "Open in new tab", "Abrir em nova aba", "Choose app to open with", "Escolher app para abrir", "Command palette", "Paleta de comandos", "Close pane", "Fechar painel", "Focus pane below", "Focar painel abaixo", "Focus pane to the left", "Focar painel à esquerda", "Focus pane to the right", "Focar painel à direita", "Focus pane above", "Focar painel acima", "Focus next pane", "Focar próximo painel", "Focus previous pane", "Focar painel anterior", "Swap with next pane", "Trocar com o próximo painel", "Paste", "Colar", "Paste image from clipboard", "Colar imagem da área de transferência", "Properties", "Propriedades", "Quick Look", "Olhada rápida", "Redo", "Refazer", "Refresh pane", "Atualizar painel", "Remove from recent files", "Remover dos arquivos recentes", "Rename", "Renomear", "Restore from trash", "Restaurar da lixeira", "Restore all from trash", "Restaurar tudo da lixeira", "Restore closed tab", "Restaurar aba fechada", "Cycle toolbar mode", "Alternar modo da barra", "User script", "Script do usuário", "Recursive search", "Pesquisa recursiva", "Select items matching…", "Selecionar itens correspondentes…", "Set as wallpaper", "Definir como papel de parede", "Open settings", "Abrir configurações", "Show all tabs", "Mostrar todas as abas", "Toggle sidebar", "Alternar barra lateral", "Sort by date", "Ordenar por data", "Sort by name", "Ordenar por nome", "Toggle sort order", "Inverter ordem", "Sort by size", "Ordenar por tamanho", "Sort by star", "Ordenar por estrela", "Sort by type", "Ordenar por tipo", "Split pane horizontally", "Dividir painel na horizontal", "Split pane vertically", "Dividir painel na vertical", "Star", "Favoritar", "Close tab", "Fechar aba", "New tab", "Nova aba", "Next tab", "Próxima aba", "Previous tab", "Aba anterior", "Cycle theme", "Alternar tema", "Toggle star", "Alternar estrela", "Toggle terminal", "Alternar terminal", "Move to trash", "Mover para a lixeira", "Undo", "Desfazer", "Unstar", "Desfavoritar", "Columns view", "Visão em colunas", "Cycle view mode", "Alternar modo de visão", "Details view", "Visão detalhada", "Grid view", "Visão em grade", "Toggle hidden files", "Alternar arquivos ocultos", "List view", "Visão em lista", "Tree view", "Visão em árvore", "Visible columns…", "Colunas visíveis…", "Close window", "Fechar janela", "Toggle fullscreen", "Alternar tela cheia", "Maximize / restore window", "Maximizar / restaurar janela", "Minimize window", "Minimizar janela", "Confirm password", "Confirmar senha", "Compress", "Compactar", "Compression", "Compactação", "Archive name", "Nome do arquivo", "Password", "Senha", "Passwords do not match", "As senhas não coincidem", "Compress", "Compactar", "Cancel", "Cancelar", "Close", "Fechar", "Delete", "Excluir", "Permanently delete {n} items? This cannot be undone.", "Excluir permanentemente {n} itens? Não há como desfazer.", "Done", "Concluído", "Empty trash", "Esvaziar lixeira", "Permanently delete all items in the trash? This cannot be undone.", "Excluir permanentemente todos os itens da lixeira? Não há como desfazer.", "Are you sure?", "Tem certeza?", "Apply to all", "Aplicar a todos", "{name} already exists in the destination.", "{name} já existe no destino.", "Keep both", "Manter ambos", "Merge", "Mesclar", "Replace", "Sobrescrever", "Skip", "Pular", "File already exists", "Arquivo já existe", "Connect", "Conectar", "(default)", "(padrão)", "Examples: sftp://user@host, smb://host/share, davs://host, nfs://host/export", "Exemplos: sftp://usuario@host, smb://host/share, davs://host, nfs://host/export", "Host", "Host", "or paste a full uri…", "ou cole uma uri completa…", "/home/user (optional)", "/home/user (opcional)", "Port", "Porta", "Recent servers", "Servidores recentes", "Recent / full URI", "Recente / URI completa", "Remote path", "Caminho remoto", "Remove from recent servers", "Remover dos servidores recentes", "Scheme", "Esquema", "Server address", "Endereço do servidor", "Connect to server", "Conectar ao servidor", "User", "Usuário", "user (optional)", "usuário (opcional)", "Connect to Server", "Conectar ao servidor", "Extract here…", "Extrair aqui…", "Delete permanently…", "Excluir permanentemente…", "Copy", "Copiar", "{n} items", "{n} itens", "Move", "Mover", "Trash", "Lixeira", "Emblems", "Emblemas", "Emblems updated", "Emblemas atualizados", "Search emoji…", "Buscar emoji…", "Emoji badge", "Selo de emoji", "No emojis found", "Nenhum emoji encontrado", "Insert", "Inserir", "Loading emojis…", "Carregando emojis…", "No emoji selected.", "Nenhum emoji selecionado.", "Search emojis by name or keyword…", "Buscar emojis por nome ou palavra-chave…", "Insert Emoji", "Inserir emoji", "Back", "Voltar", "Empty folder", "Pasta vazia", "Could not open folder", "Não foi possível abrir a pasta", "Filter…", "Filtrar…", "Forward", "Avançar", "Path", "Caminho", "Retry", "Tentar novamente", "Go up", "Subir", "Destination directory", "Diretório de destino", "Extract to", "Extrair para", "Extract", "Extrair", "Password (if encrypted)", "Senha (se criptografado)", "Extract archive", "Extrair arquivo", "Clear filter", "Limpar filtro", "Filter by name…", "Filtrar por nome…", "Filter folder", "Filtrar pasta", "Building index…", "Construindo índice…", "Index disabled in Settings", "Índice desativado nas Configurações", "No matches", "Nenhum resultado", "Type to search the index", "Digite para buscar no índice", "{n} entries indexed", "{n} entradas indexadas", "Search indexed files and folders…", "Buscar arquivos e pastas indexados…", "App", "App", "Files", "Arquivos", "Navigate", "Navegar", "Panes and tabs", "Painéis e abas", "Tools", "Ferramentas", "View", "Ver", "Archive selection…", "Compactar seleção…", "Batch rename…", "Renomear em lote…", "Remove bookmark", "Remover marcador", "Close menu", "Fechar menu", "Connect to server…", "Conectar ao servidor…", "Copy", "Copiar", "Copy path", "Copiar caminho", "Copy to…", "Copiar para…", "Create hard link", "Criar link físico", "Create link", "Criar link", "Cut", "Recortar", "Delete permanently", "Excluir permanentemente", "Duplicate", "Duplicar", "Extract here", "Extrair aqui", "Extract to…", "Extrair para…", "Add to bookmarks", "Adicionar aos marcadores", "Remove from bookmarks", "Remover dos marcadores", "Rename bookmark", "Renomear marcador", "Use folder name", "Usar nome da pasta", "Invert selection", "Inverter seleção", "Move to…", "Mover para…", "New document…", "Novo documento…", "New file", "Novo arquivo", "New folder", "Nova pasta", "Open", "Abrir", "Open in editor", "Abrir no editor", "Open in new window", "Abrir em nova janela", "Open terminal here", "Abrir terminal aqui", "Open item location", "Abrir local do item", "Open in new tab", "Abrir em nova aba", "Open with…", "Abrir com…", "Paste", "Colar", "Paste into folder", "Colar na pasta", "Properties", "Propriedades", "Quick Look", "Olhada rápida", "Remove from recent files", "Remover dos arquivos recentes", "Rename", "Renomear", "Restore", "Restaurar", "Run as program…", "Executar como programa…", "Scripts", "Scripts", "Select all", "Selecionar tudo", "Select items matching…", "Selecionar itens correspondentes…", "Set as wallpaper", "Definir como papel de parede", "Star", "Estrelar", "Move to trash", "Mover para a lixeira", "Unstar", "Remover estrela", "Browse…", "Procurar…", "Choose Destination", "Escolher destino", "Copy here", "Copiar aqui", "Copy items", "Copiar itens", "Destination folder", "Pasta de destino", "Choose the destination folder.", "Escolha a pasta de destino.", "Move here", "Mover aqui", "Move items", "Mover itens", "On conflict:", "Em caso de conflito:", "{n} items selected", "{n} itens selecionados", "Up one level", "Subir um nível", "Always use for this type", "Sempre usar para este tipo", "Always use this application", "Sempre usar este aplicativo", "Choose an application", "Escolha um aplicativo", "Choose an application for {mime}", "Escolha um aplicativo para {mime}", "Default application", "Aplicativo padrão", "(default)", "(padrão)", "Default", "Padrão", "No desktop applications found", "Nenhum aplicativo de área de trabalho encontrado", "No applications match", "Nenhum aplicativo corresponde", "No application selected.", "Nenhum aplicativo selecionado.", "Other applications", "Outros aplicativos", "Recommended", "Recomendados", "Search applications…", "Pesquisar aplicativos…", "Open With", "Abrir com", "No matching commands", "Sem comandos correspondentes", "No matching commands", "Nenhum comando correspondente", "Type a command…", "Digite um comando…", "Type a command…", "Digite um comando…", "Command Palette", "Paleta de comandos", "Accent color", "Cor de destaque", "Pane appearance", "Aparência do painel", "Close pane", "Fechar painel", "Pane color", "Cor do painel", "Use global", "Usar global", "Pane theme", "Tema do painel", "Pane color", "Cor do painel", "Or apply a full theme", "Ou aplicar um tema completo", "Inherit global theme", "Herdar tema global", "Inherit global theme", "Herdar tema global", "Reset", "Redefinir", "Split pane right", "Dividir painel à direita", "Pane theme", "Tema do painel", "Background tint", "Matiz de fundo", "Tint strength", "Intensidade da cor", "Filter", "Filtro", "Name", "Nome", "No options.", "Nenhuma opção.", "Open", "Abrir", "Options", "Opções", "Save", "Salvar", "Up one level", "Subir um nível", "Select a file to preview it", "Selecione um arquivo para pré-visualizar", "Preview failed: {error}", "Falha na prévia: {error}", "Fit page", "Ajustar à página", "Image preview unavailable", "Prévia de imagem indisponível", "Loading…", "Carregando…", "Next ›", "Próxima ›", "No extractable text", "Nenhum texto extraível", "Open externally", "Abrir externamente", "Page {n} / {total}", "Página {n} / {total}", "Pages", "Páginas", "PDF preview unavailable.", "Prévia de PDF indisponível.", "‹ Prev", "‹ Anterior", "SVG preview unavailable (unreadable or too large)", "Prévia SVG indisponível (ilegível ou muito grande)", "Preview", "Pré-visualização", "Zoom in", "Ampliar", "Zoom out", "Reduzir", "Accessed", "Acessado", "Album", "Álbum", "Aperture", "Abertura", "Apply", "Aplicar", "Apply recursively", "Aplicar recursivamente", "Artist", "Artista", "as administrator", "como administrador", "Audio codec", "Codec de áudio", "Bit rate", "Taxa de bits", "Camera", "Câmera", "Channels", "Canais", "chmod failed: {error}", "Falha no chmod: {error}", "Close", "Fechar", "Comment", "Comentário", "Container", "Contêiner", "Copyright", "Direitos autorais", "Created", "Criado", "Description", "Descrição", "Dimensions", "Dimensões", "Duration", "Duração", "Emblems", "Emblemas", "All emojis…", "Todos os emojis…", "Apply", "Aplicar", "Emoji badge", "Badge de emoji", "Type or paste an emoji…", "Digite ou cole um emoji…", "Remove", "Remover", "Executable as program", "Executável como programa", "Execute", "Executar", "Exposure", "Exposição", "Focal length", "Distância focal", "Frame rate", "Taxa de quadros", "GPS", "GPS", "Group", "Grupo", "Image Properties", "Propriedades da Imagem", "ISO", "ISO", "Contents", "Conteúdo", "Link target", "Destino do link", "Title", "Título", "Audio/Video Properties", "Propriedades de Áudio/Vídeo", "Mode (octal)", "Modo (octal)", "Modified", "Modificado", "No entry selected.", "Nenhuma entrada selecionada.", "Octal: {mode}", "Modo octal: {mode}", "Opening externally…", "Abrindo externamente…", "Opens with", "Abre com", "Original folder", "Pasta original", "Other", "Outros", "Owner (uid:gid)", "Dono (uid:gid)", "Parent folder", "Pasta pai", "Path", "Caminho", "Group", "Grupo", "Other users", "Outros usuários", "Owner", "Dono", "Permissions", "Permissões", "Permissions set to {octal}", "Permissões definidas como {octal}", "Rating", "Classificação", "Read", "Ler", "Apply to enclosed files and folders", "Aplicar aos arquivos e pastas contidos", "Sample rate", "Taxa de amostragem", "Taken on", "Data da foto", "Size", "Tamanho", "Software", "Software", "Properties", "Propriedades", "Track", "Faixa", "Type", "Tipo", "File", "Arquivo", "Folder", "Pasta", "Video codec", "Codec de vídeo", "Write", "Escrever", "Year", "Ano", "No preview available for this file type", "Sem prévia disponível para este tipo de arquivo", "Loading preview…", "Carregando prévia…", "Preview unavailable", "Prévia indisponível", "+ {n} more…", "+ {n}…", "Renamed {n} items", "{n} itens renomeados", "Apply", "Aplicar", "Cancel", "Cancelar", "conflict", "conflito", "{name}_{n:3}.{ext}", "{name}_{n:3}.{ext}", "Batch Rename", "Renomear em lote", "Find (regex)", "Localizar (regex)", "Find", "Localizar", "Invalid regular expression", "Expressão regular inválida", "Invalid regular expression.", "Expressão regular inválida.", "Select files in the active pane first", "Selecione arquivos no painel ativo primeiro", "Original", "Original", "Pattern", "Padrão", "{name} {ext} {n} {n:3} {date} {created} {modified} {artist} {title} {album} {camera} {track}", "{name} {ext} {n} {n:3} {date} {created} {modified} {artist} {title} {album} {camera} {track}", "Preview", "Prévia", "Renamed", "Renomeado", "Replace", "Substituir", "Replace with", "Substituir por", "{n} items selected", "{n} itens selecionados", "Start index", "Índice inicial", "Batch rename", "Renomear em lote", "Use regular expression", "Usar expressão regular", "Archive", "Arquivo", "General", "Geral", "Batch", "Lote", "Clipboard", "Área de transferência", "External", "Externo", "Info", "Info", "Layout", "Layout", "Manage", "Gerenciar", "Navigate", "Navegar", "New", "Novo", "Organize", "Organizar", "Search", "Pesquisa", "Show", "Exibir", "Sort", "Ordenar", "Split", "Dividir", "Home", "Início", "Image", "Imagem", "Panes", "Painéis", "Tools", "Ferramentas", "Trash", "Lixeira", "View", "Ver", "Enter a command", "Digite um comando", "Run program", "Executar programa", "Arguments", "Argumentos", "How do you want to open it?", "Como você quer abri-lo?", "Run this program?", "Executar este programa?", "Run “{name}”? It is executable.", "Executar “{name}”? Ele é executável.", "Run Program", "Executar programa", "Display", "Exibir", "Program is empty.", "O programa está vazio.", "Executable file", "Arquivo executável", "Run inside a terminal", "Executar em um terminal", "Invalid arguments: {error}", "Argumentos inválidos: {error}", "Program", "Programa", "Run", "Executar", "Run in Terminal", "Executar no Terminal", "“{name}” is an executable text file.", "“{name}” é um arquivo de texto executável.", "File contents", "Conteúdo", "Copy path", "Copiar caminho", "Any time", "Qualquer data", "Custom range…", "Período personalizado…", "Past month", "Último mês", "Today", "Hoje", "Past week", "Última semana", "Past year", "Último ano", "Yesterday", "Ontem", "No results", "Sem resultados", "Enter a query.", "Digite uma consulta.", "Enter opens · Esc closes", "Enter abre · Esc fecha", "Index status", "Status do índice", "File names", "Nomes de arquivo", "Search files…", "Pesquisar arquivos…", "Rebuild index", "Reconstruir índice", "Index rebuild started…", "Reconstrução do índice iniciada…", "Recursive", "Recursiva", "Search inside subfolders as well.", "Pesquisar também dentro de subpastas.", "{n} results", "{n} resultados", "Scope", "Escopo", "Searching…", "Pesquisando…", "Stop", "Parar", "Stopped · {n} results", "Interrompida · {n} resultados", "Search", "Pesquisa", "All types", "Todos os tipos", "Audio", "Áudio", "Documents", "Documentos", "Folders", "Pastas", "Images", "Imagens", "Type:", "Tipo:", "PDF", "PDF", "Spreadsheets", "Planilhas", "Text", "Texto", "Videos", "Vídeos", "Pattern is empty.", "O padrão está vazio.", "Wildcards: * and ?. Without wildcards, matches any name containing the text.", "Curingas: * e ?. Sem curingas, corresponde a qualquer nome que contenha o texto.", "{n} matching", "{n} correspondentes", "Pattern", "Padrão", "Glob or fuzzy text matched against file names.", "Texto glob ou fuzzy comparado com os nomes de arquivo.", "Select matching items", "Selecionar itens correspondentes", "Select", "Selecionar", "Select items matching", "Selecionar itens correspondentes", "Select Matching Items", "Selecionar itens correspondentes", "About", "Sobre", "Developer", "Desenvolvido por", "Emiliano M. Silva 🇧🇷", "Emiliano M. Silva 🇧🇷", "Build date", "Data de compilação", "dev", "dev", "Fast, elegant file navigator licensed under the GNU Affero General Public License (AGPL).", "Navegador de arquivos rápido e elegante, licenciado sob a GNU Affero General Public License (AGPL).", "License", "Licença", "GNU AGPL-3.0 (AGPL)", "GNU AGPL-3.0 (AGPL)", "Version", "Versão", "0.1.1", "0.1.1", "Accent override", "Cor de destaque", "Use theme accent", "Usar destaque do tema", "App icon", "Ícone do aplicativo", "Auto (follow color scheme)", "Automático (seguir esquema de cores)", "Dark", "Escuro", "Light", "Claro", "Appearance", "Aparência", "Changes are applied and saved automatically.", "As alterações são aplicadas e salvas automaticamente.", "Bandwidth limit", "Limite de banda", "Build", "Build", "Thumbnail cache (MB)", "Cache de miniaturas (MB)", "Clear", "Limpar", "Confirm permanent delete", "Confirmar exclusão permanente", "Default conflict policy", "Política padrão de conflito", "Ask", "Perguntar", "Keep both", "Manter ambos", "Overwrite", "Sobrescrever", "Skip", "Pular", "Ctrl + wheel zoom", "Zoom com Ctrl + roda do mouse", "Custom keybindings", "Atalhos personalizados", "DD/MM/YYYY", "DD/MM/AAAA", "DD/MM/YY", "DD/MM/AA", "Date format", "Formato de data", "ISO (YYYY-MM-DD)", "ISO (AAAA-MM-DD)", "System locale", "Local do sistema", "MM/DD/YYYY", "MM/DD/AAAA", "MM/DD/YY", "MM/DD/AA", "Relative", "Relativa", "Default file manager", "Gerenciador de arquivos padrão", "Could not change file association", "Não foi possível mudar a associação", "System default opens folders", "O padrão do sistema abre pastas", "Sucuri opens folders", "Sucuri abre pastas", "Default view", "Visão padrão", "Density", "Densidade", "Comfortable", "Confortável", "Compact", "Compacta", "Spacious", "Espaçosa", "All layers (recursive)", "Todas as camadas (recursivo)", "1 layer", "1 camada", "3 layers", "3 camadas", "2 layers", "2 camadas", "Desktop shortcut", "Atalho na área de trabalho", "External editor", "Editor externo", "Files", "Arquivos", "Show folder counts", "Mostrar contagem de pastas", "Folder size depth", "Profundidade do tamanho das pastas", "Show folder sizes", "Mostrar tamanho de pastas", "Font size", "Tamanho da fonte", "Maximum copy/move speed. 0 means unlimited.", "Velocidade máxima de cópia/movimentação. 0 = ilimitado.", "Disk space for thumbnails, oldest evicted first. Applied on restart.", "Espaço em disco para miniaturas, as mais antigas saem primeiro. Aplicado ao reiniciar.", "Hold Ctrl and scroll the mouse wheel over a pane to enlarge or shrink items.", "Segure Ctrl e role a roda do mouse sobre um painel para aumentar ou diminuir os itens.", "Create or remove a Sucuri shortcut on the Desktop.", "Criar ou remover um atalho do Sucuri na área de trabalho.", "How many subfolder layers are included in folder sizes. 0 counts all layers.", "Quantas camadas de subpastas são incluídas no tamanho das pastas. 0 conta todas as camadas.", "Directory names skipped when searching, sizing and indexing.", "Nomes de diretórios ignorados na busca, no cálculo de tamanhos e na indexação.", "Office-style: keep only the tab row until you click a tab.", "Estilo Office: mantém só a fileira de abas até você clicar numa aba.", "Keeps a locate-style index so Ctrl+P finds files instantly.", "Mantém um índice estilo locate para o Ctrl+P achar arquivos na hora.", "Folders to index, comma separated. Empty indexes your home folder.", "Pastas indexadas, separadas por vírgula. Vazio indexa a pasta home.", "When folder sizes are calculated: always, only on local filesystems, or only when you ask.", "Quando os tamanhos de pasta são calculados: sempre, só em sistemas locais, ou só quando você pedir.", "Threads that walk folders for sizes. Takes effect after a restart.", "Threads que percorrem pastas para calcular tamanhos. Vale após reiniciar.", "Custom icon colors", "Cores personalizadas", "Icon pack", "Pacote de ícones", "Ignored folders (comma separated)", "Pastas ignoradas (separadas por vírgula)", "Import theme JSON", "Importar tema JSON", "New splits inherit pane color", "Divisões herdam a cor do painel", "Already used by {id}", "Já usado por {id}", "Language", "Idioma", "Layout and panes", "Layout e painéis", "Mouse back/forward buttons", "Botões voltar/avançar do mouse", "Common Nautilus shortcuts", "Atalhos comuns do Nautilus", "Open folder hovered during drag and drop", "Abrir pasta sob o cursor durante arrastar e soltar", "Performance", "Desempenho", "Shortcut profile", "Perfil de atalhos", "Default: full keymap", "Padrão: mapa completo", "Finder: Enter opens, Ctrl+O opens too", "Finder: Enter abre, Ctrl+O abre também", "Vim: j/k move, h back, l open", "Vim: j/k movem, h volta, l abre", "Record", "Gravar", "Press keys…", "Pressione as teclas…", "Reduce motion", "Reduzir movimento", "Reset to defaults", "Restaurar padrões", "Restore previous session on startup", "Restaurar sessão anterior ao iniciar", "Classic", "Clássico", "Collapse ribbon body", "Recolher corpo da ribbon", "Ribbon density", "Densidade do ribbon", "Simplified", "Simplificado", "Settings saved", "Configurações salvas", "Color scheme", "Esquema de cor", "Dark", "Escuro", "Light", "Claro", "System", "Sistema", "Search index (locate-style)", "Índice de busca (estilo locate)", "Index roots", "Raízes do índice", "empty = home folder", "vazio = pasta home", "Used by {other}", "Usado por {other}", "Shortcuts", "Atalhos", "Click a shortcut, then press the new key combination (Esc cancels).", "Clique em um atalho e pressione a nova combinação (Esc cancela).", "Show hidden files", "Mostrar arquivos ocultos", "Show sidebar", "Mostrar barra lateral", "Left", "Esquerda", "Right", "Direita", "Single click to open", "Clique único abre", "Always", "Sempre", "On demand", "Sob demanda", "Local drives only", "Só discos locais", "Folder size calculation", "Cálculo de tamanho de pasta", "Size unit", "Unidade de tamanho", "Sort folders before files", "Ordenar pastas antes dos arquivos", "Show status bar", "Mostrar barra de status", "Sucuri shortcuts", "Atalhos do Sucuri", "Show system files", "Mostrar arquivos do sistema", "Use system icon theme", "Usar tema de ícones do sistema", "When on, your desktop icons win and packs only show where no system icon exists. Picking a pack turns this off.", "Quando ativo, os ícones do sistema vencem e os pacotes só aparecem onde não houver ícone do sistema. Escolher um pacote desliga isto.", "External terminal", "Terminal externo", "Follow app theme", "Seguir tema do app", "Terminal theme", "Tema do terminal", "Theme", "Tema", "Theme “{name}” imported", "Tema “{name}” importado", "Invalid theme file", "Arquivo de tema inválido", "Show thumbnails", "Mostrar miniaturas", "Settings", "Configurações", "Minimal bar", "Barra mínima", "Toolbar mode", "Modo da barra", "Ribbon", "Ribbon", "unlimited", "ilimitado", "Use trash by default", "Usar lixeira por padrão", "Window opacity", "Opacidade da janela", "Size workers", "Workers de tamanho", "Add current folder as bookmark", "Adicionar pasta atual aos marcadores", "Bookmarks", "Marcadores", "Desktop", "Área de trabalho", "Documents", "Documentos", "Downloads", "Downloads", "Drives", "Discos", "Eject", "Ejetar", "Bookmarks", "Marcadores", "Folders", "Pastas", "free", "livres", "Home", "Início", "+{n} more", "+{n}", "Mount", "Montar", "Music", "Música", "Narrower sidebar", "Estreitar sidebar", "Network", "Rede", "No bookmarks — use ☆ in a pane or ＋ here.", "Sem marcadores — use ☆ num painel ou ＋ aqui.", "Pictures", "Imagens", "Places", "Locais", "Recent", "Recentes", "Recent files", "Arquivos recentes", "Remove bookmark", "Remover marcador", "Rename bookmark", "Renomear marcador", "Resize sidebar", "Redimensionar barra lateral", "Starred", "Estrelados", "Templates", "Modelos", "Trash", "Lixeira", "Unmount", "Desmontar", "Videos", "Vídeos", "Wider sidebar", "Alargar sidebar", "Calculate size", "Calcular tamanho", "Calculate sizes", "Calcular tamanhos", "calculating sizes…", "calculando tamanhos…", "file", "arquivo", "files", "arquivos", "folder", "pasta", "folders", "pastas", "{files} {filesLabel}, {dirs} {dirsLabel}", "{files} {filesLabel}, {dirs} {dirsLabel}", "{n} selected", "{n} selecionados", "{size} in files", "{size} em arquivos", "{count} transferring", "{count} em transferência", "Undo", "Desfazer", "Close tab", "Fechar aba", "Duplicate tab", "Duplicar aba", "Tabs", "Abas", "New tab", "Nova aba", "Tabs overview", "Visão geral das abas", "Pane {n}", "Painel {n}", "No open tabs.", "Nenhuma aba aberta.", "No tab selected.", "Nenhuma aba selecionada.", "Show All Tabs", "Mostrar todas as abas", "Create", "Criar", "No templates found in the Templates folder.", "Nenhum modelo encontrado na pasta Modelos.", "New empty document", "Novo documento vazio", "New Empty File", "Novo arquivo vazio", "No template selected.", "Nenhum modelo selecionado.", "No templates found.", "Nenhum modelo encontrado.", "New document from template", "Novo documento de modelo", "New Document from Template", "Novo documento a partir de modelo", "Close terminal", "Fechar terminal", "Dock at the bottom", "Ancorar embaixo", "Drop to dock terminal here", "Solte para ancorar o terminal aqui", "Dock on the right", "Ancorar à direita", "Minimize", "Minimizar", "Terminal", "Terminal", "{n}d ago", "há {n} d", "{n}h ago", "há {n} h", "just now", "agora mesmo", "{n}m ago", "há {n} min", "Could not run the script", "Não foi possível executar o script", "Started {name}", "{name} iniciado", "{label} needs the desktop backend", "{label} precisa do backend desktop", "Could not create archive", "Não foi possível criar o arquivo", "Created {name}", "{name} criado", "Compressing {name}…", "Compactando {name}…", "Path copied", "Caminho copiado", "Copied {n} items", "{n} itens copiados", "Copy queued", "Cópia na fila", "Recovered the session after an unexpected exit", "Sessão recuperada após um encerramento inesperado", "Create failed: {error}", "Falha ao criar: {error}", "Created {n} link(s)", "{n} links criados", "Could not create {n} link(s)", "Não foi possível criar {n} links", "Created {name}", "{name} criado", "Cut queued", "Recorte na fila", "Could not delete {n} items", "Não foi possível excluir {n} itens", "Deleted {n} items", "{n} itens excluídos", "Deleted {ok}/{total} items: {error}", "Excluídos {ok}/{total} itens: {error}", "Could not duplicate {n} item(s)", "Não foi possível duplicar {n} itens", "Duplicated {n} item(s)", "{n} itens duplicados", "Could not eject the drive", "Não foi possível ejetar a unidade", "Could not update emblems", "Não foi possível atualizar os emblemas", "Could not update emoji badge", "Não foi possível atualizar o badge de emoji", "Emoji badge set to {emoji}", "Selo de emoji definido como {emoji}", "Could not empty trash", "Não foi possível esvaziar a lixeira", "Could not extract archive", "Não foi possível extrair o arquivo", "Extracted to {name}", "Extraído em {name}", "Extracting {name}…", "Extraindo {name}…", "Added to bookmarks", "Adicionado aos marcadores", "Removed from bookmarks", "Removido dos marcadores", "Bookmark renamed", "Marcador renomeado", "SHA-256 copied to clipboard", "SHA-256 copiado", "Could not hash selection", "Não foi possível calcular o hash", "Select a file to hash", "Selecione um arquivo para o hash", "Could not mount the device", "Não foi possível montar o dispositivo", "Mount failed: {error}", "Falha ao montar: {error}", "Mounted {uri}", "Montado {uri}", "Moved {n} items", "{n} itens movidos", "Could not create file", "Não foi possível criar o arquivo", "Could not create folder", "Não foi possível criar a pasta", "Could not open a new window", "Não foi possível abrir uma nova janela", "Nothing selected", "Nada selecionado", "Clipboard is empty", "Área de transferência vazia", "Nothing to redo", "Nada a refazer", "Nothing to undo", "Nada a desfazer", "Could not open with the system app", "Não foi possível abrir com o app do sistema", "Opening with {name}", "Abrindo com {name}", "Could not paste", "Não foi possível colar", "Paste started", "Colagem iniciada", "Pasted {name}", "Colado {name}", "{n} paths copied", "{n} caminhos copiados", "Permissions updated", "Permissões atualizadas", "Could not change permissions", "Não foi possível alterar as permissões", "Redo failed: {error}", "Falha ao refazer: {error}", "Redone", "Refeito", "Could not rename item", "Não foi possível renomear o item", "Renamed to {name}", "Renomeado para {name}", "Renamed {n} items", "{n} itens renomeados", "Could not restore {n} items", "Não foi possível restaurar {n} itens", "Restored {n} items", "{n} itens restaurados", "Cannot paste into the same or nested folder", "Não é possível colar na mesma pasta ou em subpasta", "Select items first", "Selecione itens primeiro", "Could not change star", "Não foi possível alterar a estrela", "Created from template {name}", "Criado a partir do modelo {name}", "Template copy failed: {error}", "Falha ao copiar modelo: {error}", "Trash emptied", "Lixeira esvaziada", "Could not trash {n} items", "Não foi possível mover {n} itens para a lixeira", "Moved {n} items to trash", "{n} itens movidos para a lixeira", "Trashed {ok}/{total} items: {error}", "Enviados {ok}/{total} itens à lixeira: {error}", "Undo failed: {error}", "Falha ao desfazer: {error}", "Undone", "Desfeito", "Could not unmount the drive", "Não foi possível desmontar a unidade", "Could not set wallpaper", "Não foi possível definir o papel de parede", "Wallpaper updated", "Papel de parede atualizado", "Chrome mode", "Modo do Chrome", "Hidden", "Ocultos", "New file", "Novo arquivo", "New folder", "Nova pasta", "Command palette", "Paleta de comandos", "Refresh", "Atualizar", "Search (recursive)", "Pesquisa (recursiva)", "Settings", "Configurações", "Toggle sidebar", "Alternar barra lateral", "Split horizontal", "Dividir na horizontal", "Split vertical", "Dividir na vertical", "Background transfers", "Transferências em segundo plano", "Cancel", "Cancelar", "conflict", "conflito", "Conflict", "Conflito", "Copy {n} {label}", "Copiar {n} {label}", "No background transfers", "Sem transferências em segundo plano", "Transfer failed: {error}", "Falha na transferência: {error}", "{n} failed", "{n} falharam", "{n} items failed to transfer", "{n} itens falharam na transferência", "Failures", "Falhas", "items", "itens", "item", "item", "Keep Both", "Manter ambos", "Move {n} {label}", "Mover {n} {label}", "Pause", "Pausar", "paused", "pausada", "Resolve failed: {error}", "Falha ao resolver: {error}", "Resume", "Continuar", "Retry", "Tentar novamente", "Transfer started", "Transferência iniciada", "Transfers", "Transferências", "Show transfer rates", "Mostrar taxas de transferência", "Trash", "Lixeira", "Empty trash", "Esvaziar lixeira", "Restore all", "Restaurar tudo", "Restore", "Restaurar", "Columns", "Colunas", "Details", "Detalhes", "Grid", "Grade", "List", "Lista", "Tree", "Árvore", "A music player was detected on this device.", "Um tocador de música foi detectado neste dispositivo.", "A Blu-ray video disc was detected on this device.", "Um disco de vídeo Blu-ray foi detectado neste dispositivo.", "Dismiss", "Dispensar", "A video DVD was detected on this device.", "Um DVD de vídeo foi detectado neste dispositivo.", "An ebook reader was detected on this device.", "Um leitor de livros digitais foi detectado neste dispositivo.", "Photos were detected on this device.", "Fotos foram detectadas neste dispositivo.", "Open music", "Abrir músicas", "Open photos", "Abrir fotos", "Open video", "Abrir vídeo", "An OSTree repository was detected on this device.", "Um repositório OSTree foi detectado neste dispositivo.", "A Picture CD was detected on this device.", "Um CD de fotos (Picture CD) foi detectado neste dispositivo.", "Run autorun software", "Executar software autorun", "Software was detected on this device.", "Software foi detectado neste dispositivo.", "A video CD was detected on this device.", "Um CD de vídeo foi detectado neste dispositivo.", "Windows software was detected on this device.", "Software do Windows foi detectado neste dispositivo."};
+static const char * const ui_i18n_strings[] = {"Sucuri", "Sucuri", "Path…", "Caminho…", "Archive", "Arquivo", "Create archive", "Criar arquivo", "Extract archive", "Extrair arquivo", "Extract to", "Extrair para", "Format", "Formato", "{n} items → {dest}", "{n} itens → {dest}", "Name", "Nome", "Password (7z)", "Senha (7z)", "Filter folders…", "Filtrar pastas…", "Current", "Atual", "Accessed", "Acessado", "Created", "Criado", "Group", "Grupo", "Modified", "Modificado", "Name", "Nome", "Owner", "Dono", "Permissions", "Permissões", "Size", "Tamanho", "Type", "Tipo", "List columns", "Colunas da lista", "None", "Nenhuma", "Grid captions", "Legendas da grade", "Choose which columns to show, and their order. The Name column always comes first.", "Escolha quais colunas mostrar e sua ordem. A coluna Nome vem sempre primeiro.", "Choose which columns appear in list view.", "Escolha quais colunas aparecem na visualização em lista.", "Move down", "Mover para baixo", "Move Down", "Mover para baixo", "Move up", "Mover para cima", "Move Up", "Mover para cima", "Reset to defaults", "Redefinir padrões", "Reset", "Redefinir", "Visible columns", "Colunas visíveis", "Batch rename…", "Renomear em lote…", "Calculate hash", "Calcular hash", "Compress selection", "Compactar seleção", "Compress as 7z", "Compactar como 7z", "Compress as tar.gz", "Compactar como tar.gz", "Connect to server…", "Conectar ao servidor…", "Copy", "Copiar", "Copy path", "Copiar caminho", "Copy to…", "Copiar para…", "Create hard link", "Criar link físico", "Create link", "Criar link", "Cut", "Recortar", "Delete permanently", "Excluir permanentemente", "Duplicate", "Duplicar", "Empty trash", "Esvaziar lixeira", "Open error log", "Abrir log de erros", "Open in editor", "Abrir no editor", "Open terminal here", "Abrir terminal aqui", "Extract archive here", "Extrair arquivo aqui", "Extract to…", "Extrair para…", "Focus address bar", "Focar barra de endereço", "Go to file…", "Ir para arquivo…", "Invert selection", "Inverter seleção", "Minimal bar", "Barra mínima", "Ribbon", "Ribbon", "Move to…", "Mover para…", "Go back", "Voltar", "Go forward", "Avançar", "Go home", "Ir para o início", "Go to parent folder", "Ir para a pasta pai", "New document from template…", "Novo documento de modelo…", "New file", "Novo arquivo", "New folder", "Nova pasta", "New window", "Nova janela", "Open", "Abrir", "Open with default app", "Abrir com app padrão", "Open in new window", "Abrir em nova janela", "Open item location", "Abrir local do item", "Open in new tab", "Abrir em nova aba", "Choose app to open with", "Escolher app para abrir", "Command palette", "Paleta de comandos", "Close pane", "Fechar painel", "Focus pane below", "Focar painel abaixo", "Focus pane to the left", "Focar painel à esquerda", "Focus pane to the right", "Focar painel à direita", "Focus pane above", "Focar painel acima", "Focus next pane", "Focar próximo painel", "Focus previous pane", "Focar painel anterior", "Swap with next pane", "Trocar com o próximo painel", "Paste", "Colar", "Paste image from clipboard", "Colar imagem da área de transferência", "Properties", "Propriedades", "Quick Look", "Olhada rápida", "Redo", "Refazer", "Refresh pane", "Atualizar painel", "Remove from recent files", "Remover dos arquivos recentes", "Rename", "Renomear", "Restore from trash", "Restaurar da lixeira", "Restore all from trash", "Restaurar tudo da lixeira", "Restore closed tab", "Restaurar aba fechada", "Cycle toolbar mode", "Alternar modo da barra", "User script", "Script do usuário", "Recursive search", "Pesquisa recursiva", "Select items matching…", "Selecionar itens correspondentes…", "Set as wallpaper", "Definir como papel de parede", "Open settings", "Abrir configurações", "Show all tabs", "Mostrar todas as abas", "Toggle sidebar", "Alternar barra lateral", "Sort by date", "Ordenar por data", "Sort by name", "Ordenar por nome", "Toggle sort order", "Inverter ordem", "Sort by size", "Ordenar por tamanho", "Sort by star", "Ordenar por estrela", "Sort by type", "Ordenar por tipo", "Split pane horizontally", "Dividir painel na horizontal", "Split pane vertically", "Dividir painel na vertical", "Star", "Favoritar", "Close tab", "Fechar aba", "New tab", "Nova aba", "Next tab", "Próxima aba", "Previous tab", "Aba anterior", "Cycle theme", "Alternar tema", "Toggle star", "Alternar estrela", "Toggle terminal", "Alternar terminal", "Move to trash", "Mover para a lixeira", "Undo", "Desfazer", "Unstar", "Desfavoritar", "Columns view", "Visão em colunas", "Cycle view mode", "Alternar modo de visão", "Details view", "Visão detalhada", "Grid view", "Visão em grade", "Toggle hidden files", "Alternar arquivos ocultos", "List view", "Visão em lista", "Tree view", "Visão em árvore", "Visible columns…", "Colunas visíveis…", "Close window", "Fechar janela", "Toggle fullscreen", "Alternar tela cheia", "Maximize / restore window", "Maximizar / restaurar janela", "Minimize window", "Minimizar janela", "Confirm password", "Confirmar senha", "Compress", "Compactar", "Compression", "Compactação", "Archive name", "Nome do arquivo", "Password", "Senha", "Passwords do not match", "As senhas não coincidem", "Compress", "Compactar", "Cancel", "Cancelar", "Close", "Fechar", "Delete", "Excluir", "Permanently delete {n} items? This cannot be undone.", "Excluir permanentemente {n} itens? Não há como desfazer.", "Done", "Concluído", "Empty trash", "Esvaziar lixeira", "Permanently delete all items in the trash? This cannot be undone.", "Excluir permanentemente todos os itens da lixeira? Não há como desfazer.", "Are you sure?", "Tem certeza?", "Apply to all", "Aplicar a todos", "{name} already exists in the destination.", "{name} já existe no destino.", "Keep both", "Manter ambos", "Merge", "Mesclar", "Replace", "Sobrescrever", "Skip", "Pular", "File already exists", "Arquivo já existe", "Connect", "Conectar", "(default)", "(padrão)", "Examples: sftp://user@host, smb://host/share, davs://host, nfs://host/export", "Exemplos: sftp://usuario@host, smb://host/share, davs://host, nfs://host/export", "Host", "Host", "or paste a full uri…", "ou cole uma uri completa…", "/home/user (optional)", "/home/user (opcional)", "Port", "Porta", "Recent servers", "Servidores recentes", "Recent / full URI", "Recente / URI completa", "Remote path", "Caminho remoto", "Remove from recent servers", "Remover dos servidores recentes", "Scheme", "Esquema", "Server address", "Endereço do servidor", "Connect to server", "Conectar ao servidor", "User", "Usuário", "user (optional)", "usuário (opcional)", "Connect to Server", "Conectar ao servidor", "Extract here…", "Extrair aqui…", "Delete permanently…", "Excluir permanentemente…", "Copy", "Copiar", "{n} items", "{n} itens", "Move", "Mover", "Trash", "Lixeira", "Emblems", "Emblemas", "Emblems updated", "Emblemas atualizados", "Search emoji…", "Buscar emoji…", "Emoji badge", "Selo de emoji", "No emojis found", "Nenhum emoji encontrado", "Insert", "Inserir", "Loading emojis…", "Carregando emojis…", "No emoji selected.", "Nenhum emoji selecionado.", "Search emojis by name or keyword…", "Buscar emojis por nome ou palavra-chave…", "Insert Emoji", "Inserir emoji", "Back", "Voltar", "Empty folder", "Pasta vazia", "Could not open folder", "Não foi possível abrir a pasta", "Filter…", "Filtrar…", "Forward", "Avançar", "Path", "Caminho", "Retry", "Tentar novamente", "Go up", "Subir", "Destination directory", "Diretório de destino", "Extract to", "Extrair para", "Extract", "Extrair", "Password (if encrypted)", "Senha (se criptografado)", "Extract archive", "Extrair arquivo", "Clear filter", "Limpar filtro", "Filter by name…", "Filtrar por nome…", "Filter folder", "Filtrar pasta", "Building index…", "Construindo índice…", "Index disabled in Settings", "Índice desativado nas Configurações", "No matches", "Nenhum resultado", "Type to search the index", "Digite para buscar no índice", "{n} entries indexed", "{n} entradas indexadas", "Search indexed files and folders…", "Buscar arquivos e pastas indexados…", "App", "App", "Files", "Arquivos", "Navigate", "Navegar", "Panes and tabs", "Painéis e abas", "Tools", "Ferramentas", "View", "Ver", "Archive selection…", "Compactar seleção…", "Batch rename…", "Renomear em lote…", "Remove bookmark", "Remover marcador", "Close menu", "Fechar menu", "Connect to server…", "Conectar ao servidor…", "Copy", "Copiar", "Copy path", "Copiar caminho", "Copy to…", "Copiar para…", "Create hard link", "Criar link físico", "Create link", "Criar link", "Cut", "Recortar", "Delete permanently", "Excluir permanentemente", "Duplicate", "Duplicar", "Extract here", "Extrair aqui", "Extract to…", "Extrair para…", "Add to bookmarks", "Adicionar aos marcadores", "Remove from bookmarks", "Remover dos marcadores", "Rename bookmark", "Renomear marcador", "Use folder name", "Usar nome da pasta", "Invert selection", "Inverter seleção", "Move to…", "Mover para…", "New document…", "Novo documento…", "New file", "Novo arquivo", "New folder", "Nova pasta", "Open", "Abrir", "Open in editor", "Abrir no editor", "Open in new window", "Abrir em nova janela", "Open terminal here", "Abrir terminal aqui", "Open item location", "Abrir local do item", "Open in new tab", "Abrir em nova aba", "Open with…", "Abrir com…", "Paste", "Colar", "Paste into folder", "Colar na pasta", "Properties", "Propriedades", "Quick Look", "Olhada rápida", "Remove from recent files", "Remover dos arquivos recentes", "Rename", "Renomear", "Restore", "Restaurar", "Run as program…", "Executar como programa…", "Scripts", "Scripts", "Select all", "Selecionar tudo", "Select items matching…", "Selecionar itens correspondentes…", "Set as wallpaper", "Definir como papel de parede", "Star", "Estrelar", "Move to trash", "Mover para a lixeira", "Unstar", "Remover estrela", "Browse…", "Procurar…", "Choose Destination", "Escolher destino", "Copy here", "Copiar aqui", "Copy items", "Copiar itens", "Destination folder", "Pasta de destino", "Choose the destination folder.", "Escolha a pasta de destino.", "Move here", "Mover aqui", "Move items", "Mover itens", "On conflict:", "Em caso de conflito:", "{n} items selected", "{n} itens selecionados", "Up one level", "Subir um nível", "Always use for this type", "Sempre usar para este tipo", "Always use this application", "Sempre usar este aplicativo", "Choose an application", "Escolha um aplicativo", "Choose an application for {mime}", "Escolha um aplicativo para {mime}", "Default application", "Aplicativo padrão", "(default)", "(padrão)", "Default", "Padrão", "No desktop applications found", "Nenhum aplicativo de área de trabalho encontrado", "No applications match", "Nenhum aplicativo corresponde", "No application selected.", "Nenhum aplicativo selecionado.", "Other applications", "Outros aplicativos", "Recommended", "Recomendados", "Search applications…", "Pesquisar aplicativos…", "Open With", "Abrir com", "No matching commands", "Sem comandos correspondentes", "No matching commands", "Nenhum comando correspondente", "Type a command…", "Digite um comando…", "Type a command…", "Digite um comando…", "Command Palette", "Paleta de comandos", "Accent color", "Cor de destaque", "Pane appearance", "Aparência do painel", "Close pane", "Fechar painel", "Pane color", "Cor do painel", "Use global", "Usar global", "Pane theme", "Tema do painel", "Pane color", "Cor do painel", "Or apply a full theme", "Ou aplicar um tema completo", "Inherit global theme", "Herdar tema global", "Inherit global theme", "Herdar tema global", "Reset", "Redefinir", "Split pane right", "Dividir painel à direita", "Pane theme", "Tema do painel", "Background tint", "Matiz de fundo", "Tint strength", "Intensidade da cor", "Filter", "Filtro", "Name", "Nome", "No options.", "Nenhuma opção.", "Open", "Abrir", "Options", "Opções", "Save", "Salvar", "Up one level", "Subir um nível", "Select a file to preview it", "Selecione um arquivo para pré-visualizar", "Preview failed: {error}", "Falha na prévia: {error}", "Fit page", "Ajustar à página", "Image preview unavailable", "Prévia de imagem indisponível", "Loading…", "Carregando…", "Next ›", "Próxima ›", "No extractable text", "Nenhum texto extraível", "Open externally", "Abrir externamente", "Page {n} / {total}", "Página {n} / {total}", "Pages", "Páginas", "PDF preview unavailable.", "Prévia de PDF indisponível.", "‹ Prev", "‹ Anterior", "SVG preview unavailable (unreadable or too large)", "Prévia SVG indisponível (ilegível ou muito grande)", "Preview", "Pré-visualização", "Zoom in", "Ampliar", "Zoom out", "Reduzir", "Accessed", "Acessado", "Album", "Álbum", "Aperture", "Abertura", "Apply", "Aplicar", "Apply recursively", "Aplicar recursivamente", "Artist", "Artista", "as administrator", "como administrador", "Audio codec", "Codec de áudio", "Bit rate", "Taxa de bits", "Camera", "Câmera", "Channels", "Canais", "chmod failed: {error}", "Falha no chmod: {error}", "Close", "Fechar", "Comment", "Comentário", "Container", "Contêiner", "Copyright", "Direitos autorais", "Created", "Criado", "Description", "Descrição", "Dimensions", "Dimensões", "Duration", "Duração", "Emblems", "Emblemas", "All emojis…", "Todos os emojis…", "Apply", "Aplicar", "Emoji badge", "Badge de emoji", "Type or paste an emoji…", "Digite ou cole um emoji…", "Remove", "Remover", "Executable as program", "Executável como programa", "Execute", "Executar", "Exposure", "Exposição", "Focal length", "Distância focal", "Frame rate", "Taxa de quadros", "GPS", "GPS", "Group", "Grupo", "Image Properties", "Propriedades da Imagem", "ISO", "ISO", "Contents", "Conteúdo", "Link target", "Destino do link", "Title", "Título", "Audio/Video Properties", "Propriedades de Áudio/Vídeo", "Mode (octal)", "Modo (octal)", "Modified", "Modificado", "No entry selected.", "Nenhuma entrada selecionada.", "Octal: {mode}", "Modo octal: {mode}", "Opening externally…", "Abrindo externamente…", "Opens with", "Abre com", "Original folder", "Pasta original", "Other", "Outros", "Owner (uid:gid)", "Dono (uid:gid)", "Parent folder", "Pasta pai", "Path", "Caminho", "Group", "Grupo", "Other users", "Outros usuários", "Owner", "Dono", "Permissions", "Permissões", "Permissions set to {octal}", "Permissões definidas como {octal}", "Rating", "Classificação", "Read", "Ler", "Apply to enclosed files and folders", "Aplicar aos arquivos e pastas contidos", "Sample rate", "Taxa de amostragem", "Taken on", "Data da foto", "Size", "Tamanho", "Software", "Software", "Properties", "Propriedades", "Track", "Faixa", "Type", "Tipo", "File", "Arquivo", "Folder", "Pasta", "Video codec", "Codec de vídeo", "Write", "Escrever", "Year", "Ano", "No preview available for this file type", "Sem prévia disponível para este tipo de arquivo", "Loading preview…", "Carregando prévia…", "Preview unavailable", "Prévia indisponível", "+ {n} more…", "+ {n}…", "Renamed {n} items", "{n} itens renomeados", "Apply", "Aplicar", "Cancel", "Cancelar", "conflict", "conflito", "{name}_{n:3}.{ext}", "{name}_{n:3}.{ext}", "Batch Rename", "Renomear em lote", "Find (regex)", "Localizar (regex)", "Find", "Localizar", "Invalid regular expression", "Expressão regular inválida", "Invalid regular expression.", "Expressão regular inválida.", "Select files in the active pane first", "Selecione arquivos no painel ativo primeiro", "Original", "Original", "Pattern", "Padrão", "{name} {ext} {n} {n:3} {date} {created} {modified} {artist} {title} {album} {camera} {track}", "{name} {ext} {n} {n:3} {date} {created} {modified} {artist} {title} {album} {camera} {track}", "Preview", "Prévia", "Renamed", "Renomeado", "Replace", "Substituir", "Replace with", "Substituir por", "{n} items selected", "{n} itens selecionados", "Start index", "Índice inicial", "Batch rename", "Renomear em lote", "Use regular expression", "Usar expressão regular", "Archive", "Arquivo", "General", "Geral", "Batch", "Lote", "Clipboard", "Área de transferência", "External", "Externo", "Info", "Info", "Layout", "Layout", "Manage", "Gerenciar", "Navigate", "Navegar", "New", "Novo", "Organize", "Organizar", "Search", "Pesquisa", "Show", "Exibir", "Sort", "Ordenar", "Split", "Dividir", "Home", "Início", "Image", "Imagem", "Panes", "Painéis", "Tools", "Ferramentas", "Trash", "Lixeira", "View", "Ver", "Enter a command", "Digite um comando", "Run program", "Executar programa", "Arguments", "Argumentos", "How do you want to open it?", "Como você quer abri-lo?", "Run this program?", "Executar este programa?", "Run “{name}”? It is executable.", "Executar “{name}”? Ele é executável.", "Run Program", "Executar programa", "Display", "Exibir", "Program is empty.", "O programa está vazio.", "Executable file", "Arquivo executável", "Run inside a terminal", "Executar em um terminal", "Invalid arguments: {error}", "Argumentos inválidos: {error}", "Program", "Programa", "Run", "Executar", "Run in Terminal", "Executar no Terminal", "“{name}” is an executable text file.", "“{name}” é um arquivo de texto executável.", "File contents", "Conteúdo", "Copy path", "Copiar caminho", "Any time", "Qualquer data", "Custom range…", "Período personalizado…", "Past month", "Último mês", "Today", "Hoje", "Past week", "Última semana", "Past year", "Último ano", "Yesterday", "Ontem", "No results", "Sem resultados", "Enter a query.", "Digite uma consulta.", "Enter opens · Esc closes", "Enter abre · Esc fecha", "Index status", "Status do índice", "File names", "Nomes de arquivo", "Search files…", "Pesquisar arquivos…", "Rebuild index", "Reconstruir índice", "Index rebuild started…", "Reconstrução do índice iniciada…", "Recursive", "Recursiva", "Search inside subfolders as well.", "Pesquisar também dentro de subpastas.", "{n} results", "{n} resultados", "Scope", "Escopo", "Searching…", "Pesquisando…", "Stop", "Parar", "Stopped · {n} results", "Interrompida · {n} resultados", "Search", "Pesquisa", "All types", "Todos os tipos", "Audio", "Áudio", "Documents", "Documentos", "Folders", "Pastas", "Images", "Imagens", "Type:", "Tipo:", "PDF", "PDF", "Spreadsheets", "Planilhas", "Text", "Texto", "Videos", "Vídeos", "Pattern is empty.", "O padrão está vazio.", "Wildcards: * and ?. Without wildcards, matches any name containing the text.", "Curingas: * e ?. Sem curingas, corresponde a qualquer nome que contenha o texto.", "{n} matching", "{n} correspondentes", "Pattern", "Padrão", "Glob or fuzzy text matched against file names.", "Texto glob ou fuzzy comparado com os nomes de arquivo.", "Select matching items", "Selecionar itens correspondentes", "Select", "Selecionar", "Select items matching", "Selecionar itens correspondentes", "Select Matching Items", "Selecionar itens correspondentes", "About", "Sobre", "Developer", "Desenvolvido por", "Emiliano M. Silva 🇧🇷", "Emiliano M. Silva 🇧🇷", "Build date", "Data de compilação", "dev", "dev", "Fast, elegant file navigator licensed under the GNU Affero General Public License (AGPL).", "Navegador de arquivos rápido e elegante, licenciado sob a GNU Affero General Public License (AGPL).", "License", "Licença", "GNU AGPL-3.0 (AGPL)", "GNU AGPL-3.0 (AGPL)", "Version", "Versão", "0.1.2", "0.1.2", "Accent override", "Cor de destaque", "Use theme accent", "Usar destaque do tema", "App icon", "Ícone do aplicativo", "Auto (follow color scheme)", "Automático (seguir esquema de cores)", "Dark", "Escuro", "Light", "Claro", "Appearance", "Aparência", "Changes are applied and saved automatically.", "As alterações são aplicadas e salvas automaticamente.", "Bandwidth limit", "Limite de banda", "Build", "Build", "Thumbnail cache (MB)", "Cache de miniaturas (MB)", "Clear", "Limpar", "Confirm permanent delete", "Confirmar exclusão permanente", "Default conflict policy", "Política padrão de conflito", "Ask", "Perguntar", "Keep both", "Manter ambos", "Overwrite", "Sobrescrever", "Skip", "Pular", "Ctrl + wheel zoom", "Zoom com Ctrl + roda do mouse", "Custom keybindings", "Atalhos personalizados", "DD/MM/YYYY", "DD/MM/AAAA", "DD/MM/YY", "DD/MM/AA", "Date format", "Formato de data", "ISO (YYYY-MM-DD)", "ISO (AAAA-MM-DD)", "System locale", "Local do sistema", "MM/DD/YYYY", "MM/DD/AAAA", "MM/DD/YY", "MM/DD/AA", "Relative", "Relativa", "Default file manager", "Gerenciador de arquivos padrão", "Could not change file association", "Não foi possível mudar a associação", "System default opens folders", "O padrão do sistema abre pastas", "Sucuri opens folders", "Sucuri abre pastas", "Default view", "Visão padrão", "Density", "Densidade", "Comfortable", "Confortável", "Compact", "Compacta", "Spacious", "Espaçosa", "All layers (recursive)", "Todas as camadas (recursivo)", "1 layer", "1 camada", "3 layers", "3 camadas", "2 layers", "2 camadas", "Desktop shortcut", "Atalho na área de trabalho", "External editor", "Editor externo", "Files", "Arquivos", "Show folder counts", "Mostrar contagem de pastas", "Folder size depth", "Profundidade do tamanho das pastas", "Show folder sizes", "Mostrar tamanho de pastas", "Font size", "Tamanho da fonte", "Maximum copy/move speed. 0 means unlimited.", "Velocidade máxima de cópia/movimentação. 0 = ilimitado.", "Disk space for thumbnails, oldest evicted first. Applied on restart.", "Espaço em disco para miniaturas, as mais antigas saem primeiro. Aplicado ao reiniciar.", "Hold Ctrl and scroll the mouse wheel over a pane to enlarge or shrink items.", "Segure Ctrl e role a roda do mouse sobre um painel para aumentar ou diminuir os itens.", "Create or remove a Sucuri shortcut on the Desktop.", "Criar ou remover um atalho do Sucuri na área de trabalho.", "How many subfolder layers are included in folder sizes. 0 counts all layers.", "Quantas camadas de subpastas são incluídas no tamanho das pastas. 0 conta todas as camadas.", "Directory names skipped when searching, sizing and indexing.", "Nomes de diretórios ignorados na busca, no cálculo de tamanhos e na indexação.", "Office-style: keep only the tab row until you click a tab.", "Estilo Office: mantém só a fileira de abas até você clicar numa aba.", "Keeps a locate-style index so Ctrl+P finds files instantly.", "Mantém um índice estilo locate para o Ctrl+P achar arquivos na hora.", "Folders to index, comma separated. Empty indexes your home folder.", "Pastas indexadas, separadas por vírgula. Vazio indexa a pasta home.", "When folder sizes are calculated: always, only on local filesystems, or only when you ask.", "Quando os tamanhos de pasta são calculados: sempre, só em sistemas locais, ou só quando você pedir.", "Threads that walk folders for sizes. Takes effect after a restart.", "Threads que percorrem pastas para calcular tamanhos. Vale após reiniciar.", "Custom icon colors", "Cores personalizadas", "Icon pack", "Pacote de ícones", "Ignored folders (comma separated)", "Pastas ignoradas (separadas por vírgula)", "Import theme JSON", "Importar tema JSON", "New splits inherit pane color", "Divisões herdam a cor do painel", "Already used by {id}", "Já usado por {id}", "Language", "Idioma", "Layout and panes", "Layout e painéis", "Mouse back/forward buttons", "Botões voltar/avançar do mouse", "Common Nautilus shortcuts", "Atalhos comuns do Nautilus", "Open folder hovered during drag and drop", "Abrir pasta sob o cursor durante arrastar e soltar", "Performance", "Desempenho", "Shortcut profile", "Perfil de atalhos", "Default: full keymap", "Padrão: mapa completo", "Finder: Enter opens, Ctrl+O opens too", "Finder: Enter abre, Ctrl+O abre também", "Vim: j/k move, h back, l open", "Vim: j/k movem, h volta, l abre", "Record", "Gravar", "Press keys…", "Pressione as teclas…", "Reduce motion", "Reduzir movimento", "Reset to defaults", "Restaurar padrões", "Restore previous session on startup", "Restaurar sessão anterior ao iniciar", "Classic", "Clássico", "Collapse ribbon body", "Recolher corpo da ribbon", "Ribbon density", "Densidade do ribbon", "Simplified", "Simplificado", "Settings saved", "Configurações salvas", "Color scheme", "Esquema de cor", "Dark", "Escuro", "Light", "Claro", "System", "Sistema", "Search index (locate-style)", "Índice de busca (estilo locate)", "Index roots", "Raízes do índice", "empty = home folder", "vazio = pasta home", "Used by {other}", "Usado por {other}", "Shortcuts", "Atalhos", "Click a shortcut, then press the new key combination (Esc cancels).", "Clique em um atalho e pressione a nova combinação (Esc cancela).", "Show hidden files", "Mostrar arquivos ocultos", "Show sidebar", "Mostrar barra lateral", "Left", "Esquerda", "Right", "Direita", "Single click to open", "Clique único abre", "Always", "Sempre", "On demand", "Sob demanda", "Local drives only", "Só discos locais", "Folder size calculation", "Cálculo de tamanho de pasta", "Size unit", "Unidade de tamanho", "Sort folders before files", "Ordenar pastas antes dos arquivos", "Show status bar", "Mostrar barra de status", "Sucuri shortcuts", "Atalhos do Sucuri", "Show system files", "Mostrar arquivos do sistema", "Use system icon theme", "Usar tema de ícones do sistema", "When on, your desktop icons win and packs only show where no system icon exists. Picking a pack turns this off.", "Quando ativo, os ícones do sistema vencem e os pacotes só aparecem onde não houver ícone do sistema. Escolher um pacote desliga isto.", "External terminal", "Terminal externo", "Follow app theme", "Seguir tema do app", "Terminal theme", "Tema do terminal", "Theme", "Tema", "Theme “{name}” imported", "Tema “{name}” importado", "Invalid theme file", "Arquivo de tema inválido", "Show thumbnails", "Mostrar miniaturas", "Settings", "Configurações", "Minimal bar", "Barra mínima", "Toolbar mode", "Modo da barra", "Ribbon", "Ribbon", "unlimited", "ilimitado", "Use trash by default", "Usar lixeira por padrão", "Window opacity", "Opacidade da janela", "Size workers", "Workers de tamanho", "Add current folder as bookmark", "Adicionar pasta atual aos marcadores", "Bookmarks", "Marcadores", "Desktop", "Área de trabalho", "Documents", "Documentos", "Downloads", "Downloads", "Drives", "Discos", "Eject", "Ejetar", "Bookmarks", "Marcadores", "Folders", "Pastas", "free", "livres", "Home", "Início", "+{n} more", "+{n}", "Mount", "Montar", "Music", "Música", "Narrower sidebar", "Estreitar sidebar", "Network", "Rede", "No bookmarks — use ☆ in a pane or ＋ here.", "Sem marcadores — use ☆ num painel ou ＋ aqui.", "Pictures", "Imagens", "Places", "Locais", "Recent", "Recentes", "Recent files", "Arquivos recentes", "Remove bookmark", "Remover marcador", "Rename bookmark", "Renomear marcador", "Resize sidebar", "Redimensionar barra lateral", "Starred", "Estrelados", "Templates", "Modelos", "Trash", "Lixeira", "Unmount", "Desmontar", "Videos", "Vídeos", "Wider sidebar", "Alargar sidebar", "Calculate size", "Calcular tamanho", "Calculate sizes", "Calcular tamanhos", "calculating sizes…", "calculando tamanhos…", "file", "arquivo", "files", "arquivos", "folder", "pasta", "folders", "pastas", "{files} {filesLabel}, {dirs} {dirsLabel}", "{files} {filesLabel}, {dirs} {dirsLabel}", "{n} selected", "{n} selecionados", "{size} in files", "{size} em arquivos", "{count} transferring", "{count} em transferência", "Undo", "Desfazer", "Close tab", "Fechar aba", "Duplicate tab", "Duplicar aba", "Tabs", "Abas", "New tab", "Nova aba", "Tabs overview", "Visão geral das abas", "Pane {n}", "Painel {n}", "No open tabs.", "Nenhuma aba aberta.", "No tab selected.", "Nenhuma aba selecionada.", "Show All Tabs", "Mostrar todas as abas", "Create", "Criar", "No templates found in the Templates folder.", "Nenhum modelo encontrado na pasta Modelos.", "New empty document", "Novo documento vazio", "New Empty File", "Novo arquivo vazio", "No template selected.", "Nenhum modelo selecionado.", "No templates found.", "Nenhum modelo encontrado.", "New document from template", "Novo documento de modelo", "New Document from Template", "Novo documento a partir de modelo", "Close terminal", "Fechar terminal", "Dock at the bottom", "Ancorar embaixo", "Drop to dock terminal here", "Solte para ancorar o terminal aqui", "Dock on the right", "Ancorar à direita", "Minimize", "Minimizar", "Terminal", "Terminal", "{n}d ago", "há {n} d", "{n}h ago", "há {n} h", "just now", "agora mesmo", "{n}m ago", "há {n} min", "Could not run the script", "Não foi possível executar o script", "Started {name}", "{name} iniciado", "{label} needs the desktop backend", "{label} precisa do backend desktop", "Could not create archive", "Não foi possível criar o arquivo", "Created {name}", "{name} criado", "Compressing {name}…", "Compactando {name}…", "Path copied", "Caminho copiado", "Copied {n} items", "{n} itens copiados", "Copy queued", "Cópia na fila", "Recovered the session after an unexpected exit", "Sessão recuperada após um encerramento inesperado", "Create failed: {error}", "Falha ao criar: {error}", "Created {n} link(s)", "{n} links criados", "Could not create {n} link(s)", "Não foi possível criar {n} links", "Created {name}", "{name} criado", "Cut queued", "Recorte na fila", "Could not delete {n} items", "Não foi possível excluir {n} itens", "Deleted {n} items", "{n} itens excluídos", "Deleted {ok}/{total} items: {error}", "Excluídos {ok}/{total} itens: {error}", "Could not duplicate {n} item(s)", "Não foi possível duplicar {n} itens", "Duplicated {n} item(s)", "{n} itens duplicados", "Could not eject the drive", "Não foi possível ejetar a unidade", "Could not update emblems", "Não foi possível atualizar os emblemas", "Could not update emoji badge", "Não foi possível atualizar o badge de emoji", "Emoji badge set to {emoji}", "Selo de emoji definido como {emoji}", "Could not empty trash", "Não foi possível esvaziar a lixeira", "Could not extract archive", "Não foi possível extrair o arquivo", "Extracted to {name}", "Extraído em {name}", "Extracting {name}…", "Extraindo {name}…", "Added to bookmarks", "Adicionado aos marcadores", "Removed from bookmarks", "Removido dos marcadores", "Bookmark renamed", "Marcador renomeado", "SHA-256 copied to clipboard", "SHA-256 copiado", "Could not hash selection", "Não foi possível calcular o hash", "Select a file to hash", "Selecione um arquivo para o hash", "Could not mount the device", "Não foi possível montar o dispositivo", "Mount failed: {error}", "Falha ao montar: {error}", "Mounted {uri}", "Montado {uri}", "Moved {n} items", "{n} itens movidos", "Could not create file", "Não foi possível criar o arquivo", "Could not create folder", "Não foi possível criar a pasta", "Could not open a new window", "Não foi possível abrir uma nova janela", "Nothing selected", "Nada selecionado", "Clipboard is empty", "Área de transferência vazia", "Nothing to redo", "Nada a refazer", "Nothing to undo", "Nada a desfazer", "Could not open with the system app", "Não foi possível abrir com o app do sistema", "Opening with {name}", "Abrindo com {name}", "Could not paste", "Não foi possível colar", "Paste started", "Colagem iniciada", "Pasted {name}", "Colado {name}", "{n} paths copied", "{n} caminhos copiados", "Permissions updated", "Permissões atualizadas", "Could not change permissions", "Não foi possível alterar as permissões", "Redo failed: {error}", "Falha ao refazer: {error}", "Redone", "Refeito", "Could not rename item", "Não foi possível renomear o item", "Renamed to {name}", "Renomeado para {name}", "Renamed {n} items", "{n} itens renomeados", "Could not restore {n} items", "Não foi possível restaurar {n} itens", "Restored {n} items", "{n} itens restaurados", "Cannot paste into the same or nested folder", "Não é possível colar na mesma pasta ou em subpasta", "Select items first", "Selecione itens primeiro", "Could not change star", "Não foi possível alterar a estrela", "Created from template {name}", "Criado a partir do modelo {name}", "Template copy failed: {error}", "Falha ao copiar modelo: {error}", "Trash emptied", "Lixeira esvaziada", "Could not trash {n} items", "Não foi possível mover {n} itens para a lixeira", "Moved {n} items to trash", "{n} itens movidos para a lixeira", "Trashed {ok}/{total} items: {error}", "Enviados {ok}/{total} itens à lixeira: {error}", "Undo failed: {error}", "Falha ao desfazer: {error}", "Undone", "Desfeito", "Could not unmount the drive", "Não foi possível desmontar a unidade", "Could not set wallpaper", "Não foi possível definir o papel de parede", "Wallpaper updated", "Papel de parede atualizado", "Chrome mode", "Modo do Chrome", "Hidden", "Ocultos", "New file", "Novo arquivo", "New folder", "Nova pasta", "Command palette", "Paleta de comandos", "Refresh", "Atualizar", "Search (recursive)", "Pesquisa (recursiva)", "Settings", "Configurações", "Toggle sidebar", "Alternar barra lateral", "Split horizontal", "Dividir na horizontal", "Split vertical", "Dividir na vertical", "Background transfers", "Transferências em segundo plano", "Cancel", "Cancelar", "conflict", "conflito", "Conflict", "Conflito", "Copy {n} {label}", "Copiar {n} {label}", "No background transfers", "Sem transferências em segundo plano", "Transfer failed: {error}", "Falha na transferência: {error}", "{n} failed", "{n} falharam", "{n} items failed to transfer", "{n} itens falharam na transferência", "Failures", "Falhas", "items", "itens", "item", "item", "Keep Both", "Manter ambos", "Move {n} {label}", "Mover {n} {label}", "Pause", "Pausar", "paused", "pausada", "Resolve failed: {error}", "Falha ao resolver: {error}", "Resume", "Continuar", "Retry", "Tentar novamente", "Transfer started", "Transferência iniciada", "Transfers", "Transferências", "Show transfer rates", "Mostrar taxas de transferência", "Trash", "Lixeira", "Empty trash", "Esvaziar lixeira", "Restore all", "Restaurar tudo", "Restore", "Restaurar", "Columns", "Colunas", "Details", "Detalhes", "Grid", "Grade", "List", "Lista", "Tree", "Árvore", "A music player was detected on this device.", "Um tocador de música foi detectado neste dispositivo.", "A Blu-ray video disc was detected on this device.", "Um disco de vídeo Blu-ray foi detectado neste dispositivo.", "Dismiss", "Dispensar", "A video DVD was detected on this device.", "Um DVD de vídeo foi detectado neste dispositivo.", "An ebook reader was detected on this device.", "Um leitor de livros digitais foi detectado neste dispositivo.", "Photos were detected on this device.", "Fotos foram detectadas neste dispositivo.", "Open music", "Abrir músicas", "Open photos", "Abrir fotos", "Open video", "Abrir vídeo", "An OSTree repository was detected on this device.", "Um repositório OSTree foi detectado neste dispositivo.", "A Picture CD was detected on this device.", "Um CD de fotos (Picture CD) foi detectado neste dispositivo.", "Run autorun software", "Executar software autorun", "Software was detected on this device.", "Software foi detectado neste dispositivo.", "A video CD was detected on this device.", "Um CD de vídeo foi detectado neste dispositivo.", "Windows software was detected on this device.", "Software do Windows foi detectado neste dispositivo."};
 static bool ui_i18n_initialized = false;
 void ui_init_translations(void)
 {
@@ -7402,6 +8422,8 @@ lv_obj_t *ui_open_overlay_tooltip_ex(ui_overlay_tooltip_t *handles)
     lv_obj_set_scrollbar_mode(ui_overlay_tooltip, LV_SCROLLBAR_MODE_OFF);
     if (handles) handles->root = ui_overlay_tooltip;
     lv_obj_set_style_bg_opa(ui_overlay_tooltip, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_clickable(ui_overlay_tooltip, false);
+    lv_obj_set_scrollable(ui_overlay_tooltip, false);
     lv_obj_add_event_cb(ui_overlay_tooltip, ui_overlay_deleted_tooltip, LV_EVENT_DELETE, NULL);
     lv_obj_t *ui_tooltip_panel = lv_obj_create(ui_overlay_tooltip);
     if (handles) handles->tooltip_panel = ui_tooltip_panel;
@@ -7430,6 +8452,128 @@ lv_obj_t *ui_overlay_tooltip_lookup(ui_overlay_tooltip_t *handles, const char *i
     if (strcmp(id, "root") == 0) return handles->root;
     if (strcmp(id, "tooltip_panel") == 0) return handles->tooltip_panel;
     if (strcmp(id, "tooltip_label") == 0) return handles->tooltip_label;
+    return NULL;
+}
+
+static lv_obj_t *ui_overlay_drag_ghost = NULL;
+static void ui_overlay_deleted_drag_ghost(lv_event_t *e)
+{
+    (void)e;
+    ui_overlay_drag_ghost = NULL;
+}
+void ui_close_overlay_drag_ghost(void)
+{
+    if (ui_overlay_drag_ghost != NULL) {
+        lv_obj_delete(ui_overlay_drag_ghost);
+        ui_overlay_drag_ghost = NULL;
+    }
+}
+lv_obj_t *ui_open_overlay_drag_ghost_ex(ui_overlay_drag_ghost_t *handles)
+{
+    if (ui_overlay_drag_ghost != NULL) return ui_overlay_drag_ghost;
+    ui_init_styles();
+    ui_init_subjects();
+    ui_init_translations();
+    ui_overlay_drag_ghost = lv_obj_create(lv_layer_top());
+    lv_obj_set_size(ui_overlay_drag_ghost, lv_pct(100), lv_pct(100));
+    lv_obj_set_style_pad_all(ui_overlay_drag_ghost, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_border_width(ui_overlay_drag_ghost, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_radius(ui_overlay_drag_ghost, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_scrollbar_mode(ui_overlay_drag_ghost, LV_SCROLLBAR_MODE_OFF);
+    if (handles) handles->root = ui_overlay_drag_ghost;
+    lv_obj_set_style_bg_opa(ui_overlay_drag_ghost, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_clickable(ui_overlay_drag_ghost, false);
+    lv_obj_set_scrollable(ui_overlay_drag_ghost, false);
+    lv_obj_add_event_cb(ui_overlay_drag_ghost, ui_overlay_deleted_drag_ghost, LV_EVENT_DELETE, NULL);
+    lv_obj_t *ui_drag_ghost_panel = lv_obj_create(ui_overlay_drag_ghost);
+    if (handles) handles->drag_ghost_panel = ui_drag_ghost_panel;
+    lv_obj_add_style(ui_drag_ghost_panel, &ui_style_drag_ghost_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_scrollbar_mode(ui_drag_ghost_panel, LV_SCROLLBAR_MODE_OFF);
+    lv_obj_set_size(ui_drag_ghost_panel, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+    lv_obj_align(ui_drag_ghost_panel, LV_ALIGN_TOP_LEFT, 0, 0);
+    lv_obj_set_layout(ui_drag_ghost_panel, LV_LAYOUT_FLEX);
+    lv_obj_set_flex_flow(ui_drag_ghost_panel, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(ui_drag_ghost_panel, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_START);
+    lv_obj_set_floating(ui_drag_ghost_panel, true);
+    lv_obj_set_ignore_layout(ui_drag_ghost_panel, true);
+    lv_obj_t *ui_drag_ghost_badge = lv_label_create(ui_drag_ghost_panel);
+    if (handles) handles->drag_ghost_badge = ui_drag_ghost_badge;
+    lv_obj_add_style(ui_drag_ghost_badge, &ui_style_drag_ghost_badge_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_size(ui_drag_ghost_badge, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+    lv_label_set_text(ui_drag_ghost_badge, "Move");
+    lv_obj_t *ui_drag_ghost_label = lv_label_create(ui_drag_ghost_panel);
+    if (handles) handles->drag_ghost_label = ui_drag_ghost_label;
+    lv_obj_add_style(ui_drag_ghost_label, &ui_style_drag_ghost_label_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_size(ui_drag_ghost_label, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+    lv_label_set_text(ui_drag_ghost_label, "");
+    return ui_overlay_drag_ghost;
+}
+lv_obj_t *ui_open_overlay_drag_ghost(void)
+{
+    return ui_open_overlay_drag_ghost_ex(NULL);
+}
+
+lv_obj_t *ui_overlay_drag_ghost_lookup(ui_overlay_drag_ghost_t *handles, const char *id)
+{
+    if (handles == NULL || id == NULL) return NULL;
+    if (strcmp(id, "root") == 0) return handles->root;
+    if (strcmp(id, "drag_ghost_panel") == 0) return handles->drag_ghost_panel;
+    if (strcmp(id, "drag_ghost_badge") == 0) return handles->drag_ghost_badge;
+    if (strcmp(id, "drag_ghost_label") == 0) return handles->drag_ghost_label;
+    return NULL;
+}
+
+static lv_obj_t *ui_overlay_marquee_box = NULL;
+static void ui_overlay_deleted_marquee_box(lv_event_t *e)
+{
+    (void)e;
+    ui_overlay_marquee_box = NULL;
+}
+void ui_close_overlay_marquee_box(void)
+{
+    if (ui_overlay_marquee_box != NULL) {
+        lv_obj_delete(ui_overlay_marquee_box);
+        ui_overlay_marquee_box = NULL;
+    }
+}
+lv_obj_t *ui_open_overlay_marquee_box_ex(ui_overlay_marquee_box_t *handles)
+{
+    if (ui_overlay_marquee_box != NULL) return ui_overlay_marquee_box;
+    ui_init_styles();
+    ui_init_subjects();
+    ui_init_translations();
+    ui_overlay_marquee_box = lv_obj_create(lv_layer_top());
+    lv_obj_set_size(ui_overlay_marquee_box, lv_pct(100), lv_pct(100));
+    lv_obj_set_style_pad_all(ui_overlay_marquee_box, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_border_width(ui_overlay_marquee_box, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_radius(ui_overlay_marquee_box, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_scrollbar_mode(ui_overlay_marquee_box, LV_SCROLLBAR_MODE_OFF);
+    if (handles) handles->root = ui_overlay_marquee_box;
+    lv_obj_set_style_bg_opa(ui_overlay_marquee_box, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_clickable(ui_overlay_marquee_box, false);
+    lv_obj_set_scrollable(ui_overlay_marquee_box, false);
+    lv_obj_add_event_cb(ui_overlay_marquee_box, ui_overlay_deleted_marquee_box, LV_EVENT_DELETE, NULL);
+    lv_obj_t *ui_marquee_rect = lv_obj_create(ui_overlay_marquee_box);
+    if (handles) handles->marquee_rect = ui_marquee_rect;
+    lv_obj_add_style(ui_marquee_rect, &ui_style_marquee_box_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_pad_all(ui_marquee_rect, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_scrollbar_mode(ui_marquee_rect, LV_SCROLLBAR_MODE_OFF);
+    lv_obj_set_size(ui_marquee_rect, 1, 1);
+    lv_obj_align(ui_marquee_rect, LV_ALIGN_TOP_LEFT, 0, 0);
+    lv_obj_set_floating(ui_marquee_rect, true);
+    lv_obj_set_ignore_layout(ui_marquee_rect, true);
+    return ui_overlay_marquee_box;
+}
+lv_obj_t *ui_open_overlay_marquee_box(void)
+{
+    return ui_open_overlay_marquee_box_ex(NULL);
+}
+
+lv_obj_t *ui_overlay_marquee_box_lookup(ui_overlay_marquee_box_t *handles, const char *id)
+{
+    if (handles == NULL || id == NULL) return NULL;
+    if (strcmp(id, "root") == 0) return handles->root;
+    if (strcmp(id, "marquee_rect") == 0) return handles->marquee_rect;
     return NULL;
 }
 
@@ -8957,7 +10101,7 @@ void ui_template_grid_item_create(lv_obj_t *parent, const ui_template_grid_item_
     lv_obj_add_style(ui_grid_item_root, &ui_style_grid_item_main_focused, LV_PART_MAIN | LV_STATE_FOCUSED);
     lv_obj_add_style(ui_grid_item_root, &ui_style_grid_item_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
     lv_obj_add_style(ui_grid_item_root, &ui_style_grid_item_main_pressed, LV_PART_MAIN | LV_STATE_PRESSED);
-    lv_obj_set_size(ui_grid_item_root, 116, 128);
+    lv_obj_set_size(ui_grid_item_root, 96, 96);
     lv_obj_set_layout(ui_grid_item_root, LV_LAYOUT_FLEX);
     lv_obj_set_flex_flow(ui_grid_item_root, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_flex_align(ui_grid_item_root, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
@@ -9506,9 +10650,9 @@ void ui_template_pane_leaf_create(lv_obj_t *parent, const ui_template_pane_leaf_
     lv_obj_set_flex_grow(ui_file_grid_scroll, 1);
     lv_obj_set_scroll_dir(ui_file_grid_scroll, LV_DIR_VER);
     lv_obj_set_scrollbar_mode(ui_file_grid_scroll, LV_SCROLLBAR_MODE_AUTO);
-    lv_obj_set_style_pad_all(ui_file_grid_scroll, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_pad_column(ui_file_grid_scroll, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_obj_set_style_pad_row(ui_file_grid_scroll, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_pad_all(ui_file_grid_scroll, 4, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_pad_column(ui_file_grid_scroll, 2, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_pad_row(ui_file_grid_scroll, 2, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_t *ui_columns_host = lv_obj_create(ui_primary_pane);
     if (out) out->columns_host = ui_columns_host;
     lv_obj_set_style_bg_opa(ui_columns_host, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -9803,6 +10947,92 @@ void ui_template_split_col_clear(lv_obj_t *parent)
 }
 
 lv_obj_t *ui_template_split_col_lookup(ui_template_split_col_t *item, const char *id)
+{
+    if (item == NULL || id == NULL) return NULL;
+    if (strcmp(id, "root") == 0) return item->root;
+    return NULL;
+}
+
+void ui_template_split_handle_h_create(lv_obj_t *parent, const ui_template_split_handle_h_params_t *params, ui_template_split_handle_h_t *out)
+{
+    if (params == NULL) return;
+    ui_init_styles();
+    ui_init_subjects();
+    ui_init_translations();
+    lv_obj_t *ui_split_handle_h_root = lv_obj_create(parent);
+    if (out) out->root = ui_split_handle_h_root;
+    lv_obj_add_style(ui_split_handle_h_root, &ui_style_split_handle_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_split_handle_h_root, &ui_style_split_handle_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+    lv_obj_set_style_pad_all(ui_split_handle_h_root, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_scrollbar_mode(ui_split_handle_h_root, LV_SCROLLBAR_MODE_OFF);
+    lv_obj_set_size(ui_split_handle_h_root, 5, lv_pct(100));
+}
+
+void ui_template_split_handle_h_update(ui_template_split_handle_h_t *item, const ui_template_split_handle_h_params_t *params)
+{
+    if (item == NULL || params == NULL) return;
+    (void)item;
+}
+
+void ui_template_split_handle_h_render(lv_obj_t *parent, const ui_template_split_handle_h_params_t *items, uint32_t count, ui_template_split_handle_h_t *out_items)
+{
+    if (parent == NULL) return;
+    lv_obj_clean(parent);
+    if (items == NULL) return;
+    for (uint32_t i = 0; i < count; ++i) {
+        ui_template_split_handle_h_create(parent, &items[i], out_items != NULL ? &out_items[i] : NULL);
+    }
+}
+
+void ui_template_split_handle_h_clear(lv_obj_t *parent)
+{
+    if (parent != NULL) lv_obj_clean(parent);
+}
+
+lv_obj_t *ui_template_split_handle_h_lookup(ui_template_split_handle_h_t *item, const char *id)
+{
+    if (item == NULL || id == NULL) return NULL;
+    if (strcmp(id, "root") == 0) return item->root;
+    return NULL;
+}
+
+void ui_template_split_handle_v_create(lv_obj_t *parent, const ui_template_split_handle_v_params_t *params, ui_template_split_handle_v_t *out)
+{
+    if (params == NULL) return;
+    ui_init_styles();
+    ui_init_subjects();
+    ui_init_translations();
+    lv_obj_t *ui_split_handle_v_root = lv_obj_create(parent);
+    if (out) out->root = ui_split_handle_v_root;
+    lv_obj_add_style(ui_split_handle_v_root, &ui_style_split_handle_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_add_style(ui_split_handle_v_root, &ui_style_split_handle_main_hovered, LV_PART_MAIN | LV_STATE_HOVERED);
+    lv_obj_set_style_pad_all(ui_split_handle_v_root, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_scrollbar_mode(ui_split_handle_v_root, LV_SCROLLBAR_MODE_OFF);
+    lv_obj_set_size(ui_split_handle_v_root, lv_pct(100), 5);
+}
+
+void ui_template_split_handle_v_update(ui_template_split_handle_v_t *item, const ui_template_split_handle_v_params_t *params)
+{
+    if (item == NULL || params == NULL) return;
+    (void)item;
+}
+
+void ui_template_split_handle_v_render(lv_obj_t *parent, const ui_template_split_handle_v_params_t *items, uint32_t count, ui_template_split_handle_v_t *out_items)
+{
+    if (parent == NULL) return;
+    lv_obj_clean(parent);
+    if (items == NULL) return;
+    for (uint32_t i = 0; i < count; ++i) {
+        ui_template_split_handle_v_create(parent, &items[i], out_items != NULL ? &out_items[i] : NULL);
+    }
+}
+
+void ui_template_split_handle_v_clear(lv_obj_t *parent)
+{
+    if (parent != NULL) lv_obj_clean(parent);
+}
+
+lv_obj_t *ui_template_split_handle_v_lookup(ui_template_split_handle_v_t *item, const char *id)
 {
     if (item == NULL || id == NULL) return NULL;
     if (strcmp(id, "root") == 0) return item->root;
@@ -24293,7 +25523,7 @@ void ui_create_screen_settings_ex(lv_obj_t *parent, ui_settings_t *handles)
     lv_obj_t *ui_about_version_value = lv_label_create(ui_node_509);
     if (handles) handles->about_version_value = ui_about_version_value;
     lv_obj_add_style(ui_about_version_value, &ui_style_txt_primary_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);
-    lv_label_set_text(ui_about_version_value, "0.1.1");
+    lv_label_set_text(ui_about_version_value, "0.1.2");
     lv_obj_t *ui_node_511 = lv_obj_create(ui_page_about);
     if (handles) handles->node_511 = ui_node_511;
     lv_obj_add_style(ui_node_511, &ui_style_settings_row_divider_main_default, LV_PART_MAIN | LV_STATE_DEFAULT);

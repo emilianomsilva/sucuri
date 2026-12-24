@@ -1644,10 +1644,10 @@
           "text_color": "$text_primary",
           "radius": "$r_md",
           "border_width": 0,
-          "pad_top": 8,
+          "pad_top": 6,
           "pad_bottom": 4,
-          "pad_left": 6,
-          "pad_right": 6,
+          "pad_left": 4,
+          "pad_right": 4,
           "pad_row": 2,
           "transition": {
             "props": [
@@ -2136,6 +2136,86 @@
           "shadow_width": 0,
           "border_color": "$accent",
           "border_width": 1
+        }
+      }
+    },
+    "split_handle": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$border_subtle",
+          "bg_opa": 180,
+          "border_width": 0,
+          "radius": 0
+        },
+        "hovered": {
+          "shadow_width": 0,
+          "bg_color": "$accent",
+          "bg_opa": 230
+        }
+      }
+    },
+    "drop_target": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$bg_selected",
+          "bg_opa": 210,
+          "border_color": "$accent",
+          "border_width": 2,
+          "radius": "$r_sm"
+        }
+      }
+    },
+    "marquee_box": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$accent",
+          "bg_opa": 46,
+          "border_color": "$accent",
+          "border_width": 1,
+          "border_opa": 220,
+          "radius": 2
+        }
+      }
+    },
+    "drag_ghost": {
+      "main": {
+        "default": {
+          "shadow_width": 10,
+          "shadow_opa": 90,
+          "bg_color": "$bg_elevated",
+          "bg_opa": 245,
+          "border_color": "$accent",
+          "border_width": 1,
+          "radius": "$r_md",
+          "pad_hor": 8,
+          "pad_ver": 4,
+          "pad_column": 6
+        }
+      }
+    },
+    "drag_ghost_badge": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "bg_color": "$accent",
+          "bg_opa": 255,
+          "text_color": "$accent_fg",
+          "radius": "$r_sm",
+          "pad_hor": 6,
+          "pad_ver": 1,
+          "text_font": "&sans_11_bold"
+        }
+      }
+    },
+    "drag_ghost_label": {
+      "main": {
+        "default": {
+          "shadow_width": 0,
+          "text_color": "$text_primary",
+          "text_font": "&sans_11"
         }
       }
     }

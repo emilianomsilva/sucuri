@@ -1486,6 +1486,10 @@ func (a *App) handleExplorerKey(ev sdlEvent) {
 	shift := ev.Mod&modShift != 0
 	switch sym {
 	case keyEscape:
+		if a.dnd.Mode != "" {
+			a.cancelDnD(true)
+			return
+		}
 		if a.addressMode != 0 {
 			a.addressMode = 0
 			SetSubjectInt("address_mode", 0)
@@ -1512,6 +1516,11 @@ func (a *App) handleExplorerKey(ev sdlEvent) {
 				SetSubjectBool("show_transfers", false)
 			}
 			return
+		}
+		if a.clipboardCut {
+			a.clipboardCut = false
+			a.clipboard = nil
+			a.renderRows()
 		}
 		t := a.activeTab()
 		if t != nil && len(t.Selected) > 0 {

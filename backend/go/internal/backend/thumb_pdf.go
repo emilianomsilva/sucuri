@@ -186,6 +186,7 @@ func (s *Server) renderThumb(path, kind string, size int64, fi os.FileInfo) ([]b
 			out := filepath.Join(tmpDir, "thumb.png")
 			cmd := exec.CommandContext(s.ctx, "ffmpeg", "-y", "-ss", "0.1", "-i", path,
 				"-frames:v", "1", "-vf", fmt.Sprintf("scale=%d:-1", size), out)
+			prepareCmd(cmd)
 			if err := cmd.Run(); err == nil {
 				return os.ReadFile(out)
 			}
@@ -194,6 +195,7 @@ func (s *Server) renderThumb(path, kind string, size int64, fi os.FileInfo) ([]b
 		if _, err := exec.LookPath("rsvg-convert"); err == nil {
 			out := filepath.Join(tmpDir, "thumb.png")
 			cmd := exec.CommandContext(s.ctx, "rsvg-convert", "-w", strconv.FormatInt(size, 10), "-o", out, path)
+			prepareCmd(cmd)
 			if err := cmd.Run(); err == nil {
 				return os.ReadFile(out)
 			}
@@ -211,7 +213,9 @@ func (s *Server) renderThumb(path, kind string, size int64, fi os.FileInfo) ([]b
 					args = append(args, path+"[0]")
 				}
 				args = append(args, "-thumbnail", fmt.Sprintf("%dx%d", size, size), out)
-				if err := exec.CommandContext(s.ctx, tool, args...).Run(); err == nil {
+				cmd := exec.CommandContext(s.ctx, tool, args...)
+				prepareCmd(cmd)
+				if err := cmd.Run(); err == nil {
 					if data, err := os.ReadFile(out); err == nil && len(data) > 0 {
 						return data, nil
 					}
@@ -230,6 +234,7 @@ func (s *Server) renderThumb(path, kind string, size int64, fi os.FileInfo) ([]b
 			out := filepath.Join(tmpDir, "thumb.png")
 			cmd := exec.CommandContext(s.ctx, "ffmpeg", "-y", "-i", path,
 				"-frames:v", "1", "-vf", fmt.Sprintf("scale=%d:-1", size), out)
+			prepareCmd(cmd)
 			if err := cmd.Run(); err == nil {
 				return os.ReadFile(out)
 			}
@@ -255,7 +260,9 @@ func (s *Server) pdfInfo(p Params) (map[string]any, error) {
 		args = append(args, "-upw", pw)
 	}
 	args = append(args, path)
-	out, err := exec.CommandContext(s.ctx, toolPath("SUCURI_TOOL_PDFINFO", "pdfinfo"), args...).Output()
+	cmd := exec.CommandContext(s.ctx, toolPath("SUCURI_TOOL_PDFINFO", "pdfinfo"), args...)
+	prepareCmd(cmd)
+	out, err := cmd.Output()
 	if err != nil || len(out) == 0 {
 		return nil, errf(protocol.ErrInvalidRequest, "cannot read PDF (missing, corrupt or password-protected)")
 	}
@@ -339,6 +346,7 @@ func (s *Server) renderPDFPage(path string, page int64, thumb bool, sizeOrDpi in
 	}
 	args = append(args, path, base)
 	cmd := exec.CommandContext(s.ctx, tool, args...)
+	prepareCmd(cmd)
 	if out, err := cmd.CombinedOutput(); err != nil {
 		_ = out
 		return nil, errf(protocol.ErrInvalidRequest, "cannot render PDF page (missing, corrupt, password-protected or page out of range)")
@@ -408,7 +416,9 @@ func (s *Server) dispatchPDF(method string, p Params) (any, error) {
 			args = append(args, "-f", "1", "-l", strconv.FormatInt(mp, 10))
 		}
 		args = append(args, path, "-")
-		out, err := exec.CommandContext(s.ctx, tool, args...).Output()
+		cmd := exec.CommandContext(s.ctx, tool, args...)
+		prepareCmd(cmd)
+		out, err := cmd.Output()
 		if err != nil || len(out) == 0 {
 			return nil, errf(protocol.ErrInvalidRequest, "cannot extract PDF text (missing, corrupt or password-protected)")
 		}

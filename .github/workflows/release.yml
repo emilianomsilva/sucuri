@@ -26,7 +26,7 @@ jobs:
       - name: Compute version and UTC build date
         id: meta
         run: |
-          base="0.1.1"
+          base="0.1.2"
           version="$base"
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             version="${GITHUB_REF_NAME#v}"

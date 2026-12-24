@@ -39,6 +39,7 @@ void sucuri_scroll_to_right(void *obj);
 const char *sucuri_obj_child_label_text(void *obj);
 void sucuri_image_set_asset(void *obj, const char *name);
 void sucuri_obj_set_image_tint(void *obj, unsigned int rgb, int opa);
+void sucuri_obj_set_opa(void *obj, int opa);
 int sucuri_clipboard_set_text(const char *text);
 char *sucuri_clipboard_get_text(void);
 void sucuri_clipboard_free_text(char *text);
@@ -88,6 +89,11 @@ const char *sucuri_obj_label_text(void *obj);
 const char *sucuri_translate_text(const char *text);
 void sucuri_obj_set_clickable(void *obj, int enabled);
 void sucuri_obj_set_scrollable(void *obj, int enabled);
+void sucuri_obj_apply_style_class(void *obj, const char *name);
+void sucuri_obj_remove_style_class(void *obj, const char *name);
+void sucuri_obj_scroll_by(void *obj, int dx, int dy);
+void sucuri_set_pointer_capture(int enabled);
+void sucuri_indev_reset_pointer(void);
 int sucuri_current_mods(void);
 
 #ifdef __cplusplus

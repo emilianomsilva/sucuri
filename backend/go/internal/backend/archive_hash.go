@@ -306,6 +306,7 @@ func (s *Server) archiveCreate(p Params) (map[string]any, error) {
 			return nil, invalidf("unsupported archive format %q", format)
 		}
 		cmd.Dir = baseDir
+		prepareCmd(cmd)
 		if out, err := cmd.CombinedOutput(); err != nil {
 			return nil, errf(protocol.ErrIOError, "archive create failed: %s", strings.TrimSpace(string(out)))
 		}
@@ -443,9 +444,13 @@ func (s *Server) archiveList(p Params) (map[string]any, error) {
 	var out []byte
 	var err error
 	if format == "tar.xz" || format == "tar.bz2" {
-		out, err = exec.CommandContext(s.ctx, "tar", "-tf", path).Output()
+		cmd := exec.CommandContext(s.ctx, "tar", "-tf", path)
+		prepareCmd(cmd)
+		out, err = cmd.Output()
 	} else {
-		out, err = exec.CommandContext(s.ctx, "7z", "l", "-slt", path).Output()
+		cmd := exec.CommandContext(s.ctx, "7z", "l", "-slt", path)
+		prepareCmd(cmd)
+		out, err = cmd.Output()
 	}
 	if err != nil {
 		return nil, errf(protocol.ErrIOError, "cannot list archive")
@@ -586,6 +591,7 @@ func (s *Server) archiveExtract(p Params) (map[string]any, error) {
 		default:
 			return nil, invalidf("unsupported archive format %q", format)
 		}
+		prepareCmd(cmd)
 		if out, err := cmd.CombinedOutput(); err != nil {
 			return nil, errf(protocol.ErrIOError, "archive extract failed: %s", strings.TrimSpace(string(out)))
 		}

@@ -31,10 +31,10 @@ scripts/build_go_backend.sh
 WIN_PWD="$(cygpath -m "$PWD")"
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
   -DLVGL_SOURCE_DIR="$WIN_PWD/third_party/lvgl" -DCMAKE_C_COMPILER=gcc \
-  -DSUCURI_APP_VERSION=0.1.1 -DSUCURI_BUILD_DATE="$(date -u +%Y-%m-%d)"
+  -DSUCURI_APP_VERSION=0.1.2 -DSUCURI_BUILD_DATE="$(date -u +%Y-%m-%d)"
 cmake --build build --target sucuri_app -j"$(nproc)"
 ./build/sucuri.exe --version
-SUCURI_APP_VERSION=0.1.1 SUCURI_BUILD_DATE="$(date -u +%Y-%m-%d)" \
+SUCURI_APP_VERSION=0.1.2 SUCURI_BUILD_DATE="$(date -u +%Y-%m-%d)" \
   scripts/package_windows.sh dist
 ```
 

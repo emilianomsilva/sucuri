@@ -213,5 +213,11 @@ func (a *App) pasteInto(dest string) {
 		kind = "move"
 	}
 	a.sendAction("file.paste", map[string]any{"dest_dir": dest, "srcs": srcs, "kind": kind})
+	if cut {
+		a.recordMoveUndo(valid, dest)
+		a.clipboardCut = false
+		a.clipboard = nil
+		a.renderRows()
+	}
 	a.toast("Paste started")
 }

@@ -16,6 +16,7 @@ import (
 	"os/exec"
 	"os/user"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strconv"
 	"strings"
@@ -74,7 +75,7 @@ func entryFromFileInfo(full, name string, fi os.FileInfo, st *store.Store, starr
 		Name:      name,
 		Path:      full,
 		IsDir:     fi.IsDir(),
-		IsHidden:  isHiddenName(name),
+		IsHidden:  isHiddenEntry(fi, name),
 		Modified:  mod,
 		Created:   cre,
 		Accessed:  acc,
@@ -282,7 +283,11 @@ func (st *FSState) list(path string, opts Params) (map[string]any, error) {
 		return listingResult(path, nil), nil
 	}
 	if strings.HasPrefix(path, "file://") {
-		path = store.PercentDecode(strings.TrimPrefix(path, "file://"))
+		if decoded, ok := clipboardFileURIToPath(path); ok {
+			path = decoded
+		} else {
+			path = store.PercentDecode(strings.TrimPrefix(path, "file://"))
+		}
 	}
 	dirEntries, err := os.ReadDir(path)
 	if err != nil {
@@ -294,15 +299,15 @@ func (st *FSState) list(path string, opts Params) (map[string]any, error) {
 	entries = make([]Entry, 0, len(dirEntries))
 	for _, de := range dirEntries {
 		name := de.Name()
-		hidden := isHiddenName(name)
-		if hidden && !showHidden {
-			continue
-		}
 		full := filepath.Join(path, name)
 		fi, err := de.Info()
 		if err != nil {
 			// The entry may have vanished or its parent is a FUSE mount that
 			// rejects stat; skip it rather than failing the whole listing.
+			continue
+		}
+		hidden := isHiddenEntry(fi, name)
+		if hidden && !showHidden {
 			continue
 		}
 		e := entryFromFileInfo(full, name, fi, st.s.store, starred)
@@ -465,9 +470,25 @@ func (st *FSState) trashPath(path string) error {
 	return nil
 }
 
+func samePath(a, b string) bool {
+	ca := filepath.Clean(a)
+	cb := filepath.Clean(b)
+	if runtime.GOOS == "windows" {
+		return strings.EqualFold(ca, cb)
+	}
+	return ca == cb
+}
+
+func hasPathPrefix(p, prefix string) bool {
+	if runtime.GOOS == "windows" {
+		return strings.HasPrefix(strings.ToLower(p), strings.ToLower(prefix))
+	}
+	return strings.HasPrefix(p, prefix)
+}
+
 func (st *FSState) resolveTrashEntry(path string) (trashPath string, ti trashInfo, err error) {
 	filesDir := filepath.Join(trashBaseDir(), "files")
-	if strings.HasPrefix(path, filesDir+string(filepath.Separator)) || filepath.Dir(path) == filesDir {
+	if hasPathPrefix(path, filesDir+string(filepath.Separator)) || samePath(filepath.Dir(path), filesDir) {
 		if _, e := os.Lstat(path); e == nil {
 			return path, readTrashInfo(path), nil
 		}
@@ -1146,6 +1167,7 @@ func (st *FSState) probeMedia(path string) map[string]any {
 		defer cancel()
 		cmd := exec.CommandContext(ctx, toolPath("SUCURI_TOOL_FFPROBE", "ffprobe"),
 			"-v", "quiet", "-print_format", "json", "-show_format", "-show_streams", path)
+		prepareCmd(cmd)
 		data, err := cmd.Output()
 		if err == nil {
 			var doc struct {

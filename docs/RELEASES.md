@@ -1,6 +1,6 @@
 # Releases and GitHub Actions
 
-Current version baseline: **0.1.1** (stable tag `v0.1.1`).
+Current version baseline: **0.1.2** (target tag `v0.1.2`).
 
 [`.github/workflows/release.yml`](../.github/workflows/release.yml) runs on:
 
@@ -13,8 +13,8 @@ Current version baseline: **0.1.1** (stable tag `v0.1.1`).
 A `metadata` job computes the version and UTC build date once per workflow run
 so Linux and Windows binaries match:
 
-- tag `vX.Y.Z` → product version `X.Y.Z` (for example `v0.1.1` → `0.1.1`)
-- `main`/nightly or pull requests → `0.1.1-dev+<short-sha>`
+- tag `vX.Y.Z` → product version `X.Y.Z` (for example `v0.1.2` → `0.1.2`)
+- `main`/nightly or pull requests → `0.1.2-dev+<short-sha>`
 - build date is UTC `YYYY-MM-DD`; set `SOURCE_DATE_EPOCH` for reproducible dates
 
 The values are injected into `--version` and Settings → About by the Go linker

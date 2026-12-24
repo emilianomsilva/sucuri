@@ -88,8 +88,8 @@ func TestIconZoomWheelPersistenceAndClamps(t *testing.T) {
 	UpdateLayout(app.ex.Root())
 	if gw := app.gridRows.Root(0); gw == nil {
 		t.Fatal("grid rows missing")
-	} else if _, _, cw, ch := ObjCoords(gw); cw != 116 || ch != 128 {
-		t.Fatalf("base grid card = %dx%d, want 116x128", cw, ch)
+	} else if _, _, cw, ch := ObjCoords(gw); cw != 96 || ch != 96 {
+		t.Fatalf("base grid card = %dx%d, want 96x96", cw, ch)
 	}
 	grid := ps.leaf.Obj("file_grid_scroll")
 	gx, gy, gwid, gh := ObjCoords(grid)
@@ -98,8 +98,8 @@ func TestIconZoomWheelPersistenceAndClamps(t *testing.T) {
 		t.Fatalf("grid icon scale = %v, want 1.25", got)
 	}
 	UpdateLayout(app.ex.Root())
-	if _, _, cw, ch := ObjCoords(app.gridRows.Root(0)); cw != 145 || ch != 160 {
-		t.Fatalf("scaled grid card = %dx%d, want 145x160", cw, ch)
+	if _, _, cw, ch := ObjCoords(app.gridRows.Root(0)); cw != 106 || ch != 106 {
+		t.Fatalf("scaled grid card = %dx%d, want 106x106", cw, ch)
 	}
 	if img := app.gridRows.Field(0, "grid_item_type_img"); img != nil {
 		if _, _, iw, ih := ObjCoords(img); iw != 50 || ih != 50 {

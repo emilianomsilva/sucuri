@@ -2,10 +2,10 @@
 ; Built by scripts/package_windows.sh with release version/build metadata.
 
 #ifndef AppVersion
-  #define AppVersion "0.1.1"
+  #define AppVersion "0.1.2"
 #endif
 #ifndef AppNumericVersion
-  #define AppNumericVersion "0.1.1"
+  #define AppNumericVersion "0.1.2"
 #endif
 #ifndef BuildDate
   #define BuildDate ""
@@ -21,7 +21,11 @@
 AppId={{6E4D0C56-7D1F-4E8D-9B62-0C7D9A4E5B10}
 AppName=Sucuri
 AppVersion={#AppVersion}
+#if BuildDate != ""
 AppVerName=Sucuri {#AppVersion} (build {#BuildDate})
+#else
+AppVerName=Sucuri {#AppVersion}
+#endif
 AppPublisher=Emiliano M. Silva
 AppPublisherURL=https://github.com/emilianomsilva/sucuri
 AppSupportURL=https://github.com/emilianomsilva/sucuri/issues
@@ -36,8 +40,8 @@ DisableProgramGroupPage=yes
 DisableDirPage=no
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
-ArchitecturesAllowed=x64
-ArchitecturesInstallIn64BitMode=x64
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir={#OutputDir}
 OutputBaseFilename=sucuri-windows-x86_64-setup
 SetupIconFile=..\..\assets\icons\sucuri.ico
@@ -71,3 +75,5 @@ Filename: "{app}\sucuri.exe"; Description: "{cm:LaunchProgram,Sucuri}"; Flags: n
 
 [UninstallRun]
 Filename: "{sys}\cmd.exe"; Parameters: "/C taskkill /IM sucuri.exe /F >NUL 2>&1"; Flags: runhidden; RunOnceId: "StopSucuri"
+Filename: "{sys}\cmd.exe"; Parameters: "/C taskkill /IM sucuri-bridge.exe /F >NUL 2>&1"; Flags: runhidden; RunOnceId: "StopSucuriBridge"
+Filename: "{sys}\cmd.exe"; Parameters: "/C taskkill /IM sucuri-worker.exe /F >NUL 2>&1"; Flags: runhidden; RunOnceId: "StopSucuriWorker"

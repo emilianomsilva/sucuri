@@ -974,6 +974,7 @@ func spawnDetached(program string, args []string, cwd string) bool {
 		return false
 	}
 	cmd := exec.Command(program, args...)
+	prepareDetachedCmd(cmd)
 	if cwd != "" {
 		cmd.Dir = cwd
 	}
@@ -1205,60 +1206,7 @@ func containsStr(list []string, s string) bool {
 	return false
 }
 
-// ---------- clipboard ----------
-
-func writeClipboardText(text string) bool {
-	if runtime.GOOS == "windows" {
-		cmd := exec.Command("clip.exe")
-		cmd.Stdin = strings.NewReader(text)
-		if err := cmd.Run(); err != nil {
-			cmd = exec.Command("clip")
-			cmd.Stdin = strings.NewReader(text)
-			return cmd.Run() == nil
-		}
-		return true
-	}
-	var cmd *exec.Cmd
-	if os.Getenv("WAYLAND_DISPLAY") != "" {
-		cmd = exec.Command("wl-copy")
-	} else {
-		cmd = exec.Command("xclip", "-selection", "clipboard")
-	}
-	cmd.Stdin = strings.NewReader(text)
-	if err := cmd.Start(); err != nil {
-		return false
-	}
-	go func() { _ = cmd.Wait() }()
-	return true
-}
-
-func readClipboardText() string {
-	if runtime.GOOS == "windows" {
-		out, err := exec.Command("powershell.exe", "-NoProfile", "-Command",
-			"[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; Get-Clipboard -Raw").Output()
-		if err != nil {
-			return ""
-		}
-		return strings.TrimRight(string(out), "\r\n")
-	}
-	try := func(name string, args ...string) string {
-		cmd := exec.Command(name, args...)
-		out, err := cmd.Output()
-		if err != nil {
-			return ""
-		}
-		return string(out)
-	}
-	if os.Getenv("WAYLAND_DISPLAY") != "" {
-		if out := try("wl-paste", "--no-newline"); out != "" {
-			return out
-		}
-	}
-	if out := try("wl-paste", "--no-newline"); out != "" {
-		return out
-	}
-	return try("xclip", "-selection", "clipboard", "-o")
-}
+// ---------- clipboard (implemented in clipboard_text_{windows,other}.go) ----------
 
 var _ = bytes.MinRead
 var _ = context.Background

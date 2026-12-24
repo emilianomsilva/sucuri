@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 )
 
@@ -131,7 +132,11 @@ func ParseGTKBookmarkLine(line string) (string, string, bool) {
 	}
 	path := uri
 	if strings.HasPrefix(uri, "file://") {
-		path = PercentDecode(strings.TrimPrefix(uri, "file://"))
+		decoded := PercentDecode(strings.TrimPrefix(uri, "file://"))
+		if len(decoded) >= 3 && decoded[0] == '/' && ((decoded[1] >= 'A' && decoded[1] <= 'Z') || (decoded[1] >= 'a' && decoded[1] <= 'z')) && decoded[2] == ':' {
+			decoded = strings.ReplaceAll(decoded[1:], "/", `\`)
+		}
+		path = decoded
 	}
 	return path, label, true
 }
@@ -212,10 +217,16 @@ func bookmarkURI(path string) string {
 	if strings.Contains(path, "://") {
 		return path
 	}
+	if len(path) >= 2 && ((path[0] >= 'A' && path[0] <= 'Z') || (path[0] >= 'a' && path[0] <= 'z')) && path[1] == ':' {
+		return "file:///" + PercentEncodePath(strings.ReplaceAll(path, `\`, "/"))
+	}
 	return "file://" + PercentEncodePath(path)
 }
 
 func (s *Store) syncBookmarksToGTKLocked() error {
+	if runtime.GOOS == "windows" {
+		return nil
+	}
 	drop := make(map[string]bool)
 	for _, p := range s.syncedPathsLocked() {
 		drop[p] = true
