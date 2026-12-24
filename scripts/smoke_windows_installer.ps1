@@ -23,6 +23,14 @@ function Wait-WithTimeout {
     Get-CimInstance Win32_Process | Where-Object {
         $_.ProcessId -eq $Process.Id -or $_.ParentProcessId -eq $Process.Id
     } | Select-Object ProcessId, ParentProcessId, Name, CommandLine | Format-Table -AutoSize | Out-String | Write-Host
+    try {
+        $Process.Refresh()
+        Write-Host "Process state: HasExited=$($Process.HasExited) MainWindowTitle='$($Process.MainWindowTitle)' Handle=$($Process.MainWindowHandle) Threads=$($Process.Threads.Count) CPU=$($Process.CPU)"
+    } catch { }
+    try {
+        Get-ChildItem -Path (Split-Path $Process.MainModule.FileName) -ErrorAction SilentlyContinue |
+            Select-Object Name, Length | Format-Table -AutoSize | Out-String | Write-Host
+    } catch { }
     try { $Process.Kill() } catch { }
     if ($LogPath -and (Test-Path $LogPath)) {
         Write-Host "----- $LogPath -----"
@@ -70,11 +78,12 @@ Write-Host "Start Menu shortcut: $($shortcut.FullName)"
 $versionOut = Join-Path $env:RUNNER_TEMP "sucuri-version.txt"
 $versionErr = Join-Path $env:RUNNER_TEMP "sucuri-version.err"
 Remove-Item -Force $versionOut, $versionErr -ErrorAction SilentlyContinue
-$vp = Start-Process -FilePath (Join-Path $dir "sucuri.exe") -ArgumentList "--version" `
+$vp = Start-Process -FilePath (Join-Path $dir "sucuri.exe") -ArgumentList "--version" -WorkingDirectory $dir `
     -RedirectStandardOutput $versionOut -RedirectStandardError $versionErr -PassThru
-Wait-WithTimeout -Process $vp -Seconds 30 -What "installed sucuri --version" -LogPath $null
+Wait-WithTimeout -Process $vp -Seconds 30 -What "installed sucuri --version" -LogPath $log
 Get-Content $versionOut -ErrorAction SilentlyContinue | Out-Host
 if ($vp.ExitCode -ne 0) {
+    Get-Content $versionErr -ErrorAction SilentlyContinue | Out-Host
     throw "installed sucuri --version failed: $($vp.ExitCode)"
 }
 
