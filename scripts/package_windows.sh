@@ -6,6 +6,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BUILD="${SUCURI_BUILD_DIR:-$ROOT/build}"
 OUT="${1:-$ROOT/dist}"
+mkdir -p "$OUT"
+OUT="$(cd "$OUT" && pwd)"
 STAGE="$OUT/sucuri-windows-x86_64"
 
 APP_VERSION="${SUCURI_APP_VERSION:-0.1.1}"

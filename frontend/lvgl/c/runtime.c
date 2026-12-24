@@ -100,7 +100,7 @@ static void log_display_diagnostics(const char *reason)
             g_display != NULL ? (double)lv_sdl_window_get_zoom(g_display) : 0.0,
             ratio, pixel_ratio,
 #ifdef _WIN32
-            SDL_GetHint(SDL_HINT_WINDOWS_DPI_AWARENESS) != NULL ? SDL_GetHint(SDL_HINT_WINDOWS_DPI_AWARENESS) : "default"
+            SDL_GetHint("SDL_WINDOWS_DPI_AWARENESS") != NULL ? SDL_GetHint("SDL_WINDOWS_DPI_AWARENESS") : "default"
 #else
             "n/a"
 #endif
@@ -270,7 +270,7 @@ int sucuri_runtime_init(void)
 {
     /* Declare per-monitor DPI awareness before SDL initializes video so
      * Windows never virtualizes and bitmap-upscales the LVGL framebuffer. */
-    SDL_SetHint(SDL_HINT_WINDOWS_DPI_AWARENESS, "permonitorv2");
+    SDL_SetHint("SDL_WINDOWS_DPI_AWARENESS", "permonitorv2");
     SDL_SetHint("SDL_WINDOWS_DPI_SCALING", "0");
     /* Use linear filtering only when the renderer must scale a texture;
      * on 1:1 DPI-aware windows this is a no-op and keeps glyphs sharp. */
