@@ -1568,9 +1568,45 @@ func SetPadLeft(o Obj, v int) {
 	}
 }
 
+func SetPadTop(o Obj, v int) {
+	if o != nil {
+		C.sucuri_obj_set_pad_top(o, C.int(v))
+	}
+}
+
 func SetObjWidth(o Obj, w int) {
 	if o != nil {
 		C.sucuri_obj_set_width(o, C.int(w))
+	}
+}
+
+func SetObjHeight(o Obj, h int) {
+	if o != nil {
+		C.sucuri_obj_set_height(o, C.int(h))
+	}
+}
+
+func SetObjSize(o Obj, w, h int) {
+	if o != nil {
+		C.sucuri_obj_set_size(o, C.int(w), C.int(h))
+	}
+}
+
+func ObjScrollTo(o Obj, x, y int) {
+	if o != nil {
+		C.sucuri_obj_scroll_to_xy(o, C.int(x), C.int(y))
+	}
+}
+
+func SetMonoFont(o Obj, size int) {
+	if o != nil {
+		C.sucuri_obj_set_mono_font(o, C.int(size))
+	}
+}
+
+func SetIconFont(o Obj, size int) {
+	if o != nil {
+		C.sucuri_obj_set_icon_font(o, C.int(size))
 	}
 }
 
@@ -1784,6 +1820,13 @@ func ObjScrollY(o Obj) int {
 		return 0
 	}
 	return int(C.sucuri_obj_get_scroll_y(o))
+}
+
+func ObjScrollX(o Obj) int {
+	if o == nil {
+		return 0
+	}
+	return int(C.sucuri_obj_get_scroll_x(o))
 }
 
 func ObjName(o Obj) string {

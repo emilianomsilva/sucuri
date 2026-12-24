@@ -428,6 +428,7 @@ func (a *App) parseLayoutNode(v any) *PaneLayout {
 			SortOrder:  asString(tm["sort_order"], "asc"),
 			Selected:   map[string]bool{},
 			Filter:     asString(tm["filter"], ""),
+			IconScale:  normalizeIconScale(asFloat(tm["icon_scale"])),
 			Appearance: parsePaneAppearance(tm["appearance"]),
 		}
 		if tab.ViewMode == "" {

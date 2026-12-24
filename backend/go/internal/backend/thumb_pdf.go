@@ -310,8 +310,8 @@ func (s *Server) renderPDFPage(path string, page int64, thumb bool, sizeOrDpi in
 				zoom = 1.5
 			}
 			dpi = int64(zoom * 72.0)
-			if dpi > 300 {
-				dpi = 300
+			if dpi > 400 {
+				dpi = 400
 			}
 			if dpi < 36 {
 				dpi = 36

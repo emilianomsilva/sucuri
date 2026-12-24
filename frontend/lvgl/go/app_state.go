@@ -208,6 +208,9 @@ func (a *App) applyWorkspaceState(ui map[string]any) {
 	if v, ok := ui["preview_width"]; ok {
 		a.previewWidth = clampInt(int(asInt64(v, int64(a.previewWidth))), 120, 720)
 	}
+	if v, ok := ui["preview_zoom"]; ok {
+		a.previewZoom = normalizePreviewZoom(asFloat(v))
+	}
 	if sections := asMap(ui["sections"]); sections != nil {
 		if a.sections == nil {
 			a.sections = map[string]bool{}
@@ -232,6 +235,7 @@ func (a *App) applyWorkspaceState(ui map[string]any) {
 	if preview := a.w("preview_panel"); preview != nil {
 		SetObjWidth(preview, a.previewWidth)
 	}
+	a.updatePreviewZoomUI()
 	SetSubjectBool("toolbar_minimal", a.toolbarMinimal)
 	SetSubjectBool("ribbon_visible", a.ribbonVisible)
 	SetSubjectInt("ribbon_tab", a.ribbonTab)
@@ -259,5 +263,7 @@ func (a *App) applyWorkspaceState(ui map[string]any) {
 	setNested(a.settings, "layout", "ribbonTab", a.ribbonTab)
 	setNested(a.settings, "layout", "showSidebar", a.showSidebar)
 	setNested(a.settings, "layout", "sidebarWidth", a.sidebarWidth)
+	setNested(a.settings, "layout", "previewWidth", a.previewWidth)
+	setNested(a.settings, "layout", "previewZoom", normalizePreviewZoom(a.previewZoom))
 	setNested(a.settings, "appearance", "themeId", themeQtID(a.themeID))
 }

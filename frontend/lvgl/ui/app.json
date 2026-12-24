@@ -32,6 +32,10 @@
       "path": "assets/filetypes/archive_40.png",
       "format": "argb8888"
     },
+    "ft_archive_64": {
+      "path": "assets/filetypes/archive_64.png",
+      "format": "argb8888"
+    },
     "ft_audio_18": {
       "path": "assets/filetypes/audio_18.png",
       "format": "argb8888"
@@ -42,6 +46,10 @@
     },
     "ft_audio_40": {
       "path": "assets/filetypes/audio_40.png",
+      "format": "argb8888"
+    },
+    "ft_audio_64": {
+      "path": "assets/filetypes/audio_64.png",
       "format": "argb8888"
     },
     "ft_candy_archive_18": {
@@ -56,6 +64,10 @@
       "path": "assets/filetypes/packs/candy/archive_40.png",
       "format": "argb8888"
     },
+    "ft_candy_archive_64": {
+      "path": "assets/filetypes/packs/candy/archive_64.png",
+      "format": "argb8888"
+    },
     "ft_candy_audio_18": {
       "path": "assets/filetypes/packs/candy/audio_18.png",
       "format": "argb8888"
@@ -66,6 +78,10 @@
     },
     "ft_candy_audio_40": {
       "path": "assets/filetypes/packs/candy/audio_40.png",
+      "format": "argb8888"
+    },
+    "ft_candy_audio_64": {
+      "path": "assets/filetypes/packs/candy/audio_64.png",
       "format": "argb8888"
     },
     "ft_candy_code_18": {
@@ -80,6 +96,10 @@
       "path": "assets/filetypes/packs/candy/code_40.png",
       "format": "argb8888"
     },
+    "ft_candy_code_64": {
+      "path": "assets/filetypes/packs/candy/code_64.png",
+      "format": "argb8888"
+    },
     "ft_candy_database_18": {
       "path": "assets/filetypes/packs/candy/database_18.png",
       "format": "argb8888"
@@ -90,6 +110,10 @@
     },
     "ft_candy_database_40": {
       "path": "assets/filetypes/packs/candy/database_40.png",
+      "format": "argb8888"
+    },
+    "ft_candy_database_64": {
+      "path": "assets/filetypes/packs/candy/database_64.png",
       "format": "argb8888"
     },
     "ft_candy_disc_18": {
@@ -104,6 +128,10 @@
       "path": "assets/filetypes/packs/candy/disc_40.png",
       "format": "argb8888"
     },
+    "ft_candy_disc_64": {
+      "path": "assets/filetypes/packs/candy/disc_64.png",
+      "format": "argb8888"
+    },
     "ft_candy_excel_18": {
       "path": "assets/filetypes/packs/candy/excel_18.png",
       "format": "argb8888"
@@ -114,6 +142,10 @@
     },
     "ft_candy_excel_40": {
       "path": "assets/filetypes/packs/candy/excel_40.png",
+      "format": "argb8888"
+    },
+    "ft_candy_excel_64": {
+      "path": "assets/filetypes/packs/candy/excel_64.png",
       "format": "argb8888"
     },
     "ft_candy_exec_18": {
@@ -128,6 +160,10 @@
       "path": "assets/filetypes/packs/candy/exec_40.png",
       "format": "argb8888"
     },
+    "ft_candy_exec_64": {
+      "path": "assets/filetypes/packs/candy/exec_64.png",
+      "format": "argb8888"
+    },
     "ft_candy_folder_18": {
       "path": "assets/filetypes/packs/candy/folder_18.png",
       "format": "argb8888"
@@ -138,6 +174,10 @@
     },
     "ft_candy_folder_40": {
       "path": "assets/filetypes/packs/candy/folder_40.png",
+      "format": "argb8888"
+    },
+    "ft_candy_folder_64": {
+      "path": "assets/filetypes/packs/candy/folder_64.png",
       "format": "argb8888"
     },
     "ft_candy_font_18": {
@@ -152,6 +192,10 @@
       "path": "assets/filetypes/packs/candy/font_40.png",
       "format": "argb8888"
     },
+    "ft_candy_font_64": {
+      "path": "assets/filetypes/packs/candy/font_64.png",
+      "format": "argb8888"
+    },
     "ft_candy_generic_18": {
       "path": "assets/filetypes/packs/candy/generic_18.png",
       "format": "argb8888"
@@ -162,6 +206,10 @@
     },
     "ft_candy_generic_40": {
       "path": "assets/filetypes/packs/candy/generic_40.png",
+      "format": "argb8888"
+    },
+    "ft_candy_generic_64": {
+      "path": "assets/filetypes/packs/candy/generic_64.png",
       "format": "argb8888"
     },
     "ft_candy_image_18": {
@@ -176,6 +224,10 @@
       "path": "assets/filetypes/packs/candy/image_40.png",
       "format": "argb8888"
     },
+    "ft_candy_image_64": {
+      "path": "assets/filetypes/packs/candy/image_64.png",
+      "format": "argb8888"
+    },
     "ft_candy_markdown_18": {
       "path": "assets/filetypes/packs/candy/markdown_18.png",
       "format": "argb8888"
@@ -186,6 +238,10 @@
     },
     "ft_candy_markdown_40": {
       "path": "assets/filetypes/packs/candy/markdown_40.png",
+      "format": "argb8888"
+    },
+    "ft_candy_markdown_64": {
+      "path": "assets/filetypes/packs/candy/markdown_64.png",
       "format": "argb8888"
     },
     "ft_candy_pdf_18": {
@@ -200,6 +256,10 @@
       "path": "assets/filetypes/packs/candy/pdf_40.png",
       "format": "argb8888"
     },
+    "ft_candy_pdf_64": {
+      "path": "assets/filetypes/packs/candy/pdf_64.png",
+      "format": "argb8888"
+    },
     "ft_candy_powerpoint_18": {
       "path": "assets/filetypes/packs/candy/powerpoint_18.png",
       "format": "argb8888"
@@ -210,6 +270,10 @@
     },
     "ft_candy_powerpoint_40": {
       "path": "assets/filetypes/packs/candy/powerpoint_40.png",
+      "format": "argb8888"
+    },
+    "ft_candy_powerpoint_64": {
+      "path": "assets/filetypes/packs/candy/powerpoint_64.png",
       "format": "argb8888"
     },
     "ft_candy_text_18": {
@@ -224,6 +288,10 @@
       "path": "assets/filetypes/packs/candy/text_40.png",
       "format": "argb8888"
     },
+    "ft_candy_text_64": {
+      "path": "assets/filetypes/packs/candy/text_64.png",
+      "format": "argb8888"
+    },
     "ft_candy_video_18": {
       "path": "assets/filetypes/packs/candy/video_18.png",
       "format": "argb8888"
@@ -234,6 +302,10 @@
     },
     "ft_candy_video_40": {
       "path": "assets/filetypes/packs/candy/video_40.png",
+      "format": "argb8888"
+    },
+    "ft_candy_video_64": {
+      "path": "assets/filetypes/packs/candy/video_64.png",
       "format": "argb8888"
     },
     "ft_candy_word_18": {
@@ -248,6 +320,10 @@
       "path": "assets/filetypes/packs/candy/word_40.png",
       "format": "argb8888"
     },
+    "ft_candy_word_64": {
+      "path": "assets/filetypes/packs/candy/word_64.png",
+      "format": "argb8888"
+    },
     "ft_code_18": {
       "path": "assets/filetypes/code_18.png",
       "format": "argb8888"
@@ -258,6 +334,10 @@
     },
     "ft_code_40": {
       "path": "assets/filetypes/code_40.png",
+      "format": "argb8888"
+    },
+    "ft_code_64": {
+      "path": "assets/filetypes/code_64.png",
       "format": "argb8888"
     },
     "ft_crimson_archive_18": {
@@ -272,6 +352,10 @@
       "path": "assets/filetypes/packs/crimson/archive_40.png",
       "format": "argb8888"
     },
+    "ft_crimson_archive_64": {
+      "path": "assets/filetypes/packs/crimson/archive_64.png",
+      "format": "argb8888"
+    },
     "ft_crimson_audio_18": {
       "path": "assets/filetypes/packs/crimson/audio_18.png",
       "format": "argb8888"
@@ -282,6 +366,10 @@
     },
     "ft_crimson_audio_40": {
       "path": "assets/filetypes/packs/crimson/audio_40.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_audio_64": {
+      "path": "assets/filetypes/packs/crimson/audio_64.png",
       "format": "argb8888"
     },
     "ft_crimson_code_18": {
@@ -296,6 +384,10 @@
       "path": "assets/filetypes/packs/crimson/code_40.png",
       "format": "argb8888"
     },
+    "ft_crimson_code_64": {
+      "path": "assets/filetypes/packs/crimson/code_64.png",
+      "format": "argb8888"
+    },
     "ft_crimson_database_18": {
       "path": "assets/filetypes/packs/crimson/database_18.png",
       "format": "argb8888"
@@ -306,6 +398,10 @@
     },
     "ft_crimson_database_40": {
       "path": "assets/filetypes/packs/crimson/database_40.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_database_64": {
+      "path": "assets/filetypes/packs/crimson/database_64.png",
       "format": "argb8888"
     },
     "ft_crimson_disc_18": {
@@ -320,6 +416,10 @@
       "path": "assets/filetypes/packs/crimson/disc_40.png",
       "format": "argb8888"
     },
+    "ft_crimson_disc_64": {
+      "path": "assets/filetypes/packs/crimson/disc_64.png",
+      "format": "argb8888"
+    },
     "ft_crimson_excel_18": {
       "path": "assets/filetypes/packs/crimson/excel_18.png",
       "format": "argb8888"
@@ -330,6 +430,10 @@
     },
     "ft_crimson_excel_40": {
       "path": "assets/filetypes/packs/crimson/excel_40.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_excel_64": {
+      "path": "assets/filetypes/packs/crimson/excel_64.png",
       "format": "argb8888"
     },
     "ft_crimson_exec_18": {
@@ -344,6 +448,10 @@
       "path": "assets/filetypes/packs/crimson/exec_40.png",
       "format": "argb8888"
     },
+    "ft_crimson_exec_64": {
+      "path": "assets/filetypes/packs/crimson/exec_64.png",
+      "format": "argb8888"
+    },
     "ft_crimson_folder_18": {
       "path": "assets/filetypes/packs/crimson/folder_18.png",
       "format": "argb8888"
@@ -354,6 +462,10 @@
     },
     "ft_crimson_folder_40": {
       "path": "assets/filetypes/packs/crimson/folder_40.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_folder_64": {
+      "path": "assets/filetypes/packs/crimson/folder_64.png",
       "format": "argb8888"
     },
     "ft_crimson_font_18": {
@@ -368,6 +480,10 @@
       "path": "assets/filetypes/packs/crimson/font_40.png",
       "format": "argb8888"
     },
+    "ft_crimson_font_64": {
+      "path": "assets/filetypes/packs/crimson/font_64.png",
+      "format": "argb8888"
+    },
     "ft_crimson_generic_18": {
       "path": "assets/filetypes/packs/crimson/generic_18.png",
       "format": "argb8888"
@@ -378,6 +494,10 @@
     },
     "ft_crimson_generic_40": {
       "path": "assets/filetypes/packs/crimson/generic_40.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_generic_64": {
+      "path": "assets/filetypes/packs/crimson/generic_64.png",
       "format": "argb8888"
     },
     "ft_crimson_image_18": {
@@ -392,6 +512,10 @@
       "path": "assets/filetypes/packs/crimson/image_40.png",
       "format": "argb8888"
     },
+    "ft_crimson_image_64": {
+      "path": "assets/filetypes/packs/crimson/image_64.png",
+      "format": "argb8888"
+    },
     "ft_crimson_markdown_18": {
       "path": "assets/filetypes/packs/crimson/markdown_18.png",
       "format": "argb8888"
@@ -402,6 +526,10 @@
     },
     "ft_crimson_markdown_40": {
       "path": "assets/filetypes/packs/crimson/markdown_40.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_markdown_64": {
+      "path": "assets/filetypes/packs/crimson/markdown_64.png",
       "format": "argb8888"
     },
     "ft_crimson_pdf_18": {
@@ -416,6 +544,10 @@
       "path": "assets/filetypes/packs/crimson/pdf_40.png",
       "format": "argb8888"
     },
+    "ft_crimson_pdf_64": {
+      "path": "assets/filetypes/packs/crimson/pdf_64.png",
+      "format": "argb8888"
+    },
     "ft_crimson_powerpoint_18": {
       "path": "assets/filetypes/packs/crimson/powerpoint_18.png",
       "format": "argb8888"
@@ -426,6 +558,10 @@
     },
     "ft_crimson_powerpoint_40": {
       "path": "assets/filetypes/packs/crimson/powerpoint_40.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_powerpoint_64": {
+      "path": "assets/filetypes/packs/crimson/powerpoint_64.png",
       "format": "argb8888"
     },
     "ft_crimson_text_18": {
@@ -440,6 +576,10 @@
       "path": "assets/filetypes/packs/crimson/text_40.png",
       "format": "argb8888"
     },
+    "ft_crimson_text_64": {
+      "path": "assets/filetypes/packs/crimson/text_64.png",
+      "format": "argb8888"
+    },
     "ft_crimson_video_18": {
       "path": "assets/filetypes/packs/crimson/video_18.png",
       "format": "argb8888"
@@ -450,6 +590,10 @@
     },
     "ft_crimson_video_40": {
       "path": "assets/filetypes/packs/crimson/video_40.png",
+      "format": "argb8888"
+    },
+    "ft_crimson_video_64": {
+      "path": "assets/filetypes/packs/crimson/video_64.png",
       "format": "argb8888"
     },
     "ft_crimson_word_18": {
@@ -464,6 +608,10 @@
       "path": "assets/filetypes/packs/crimson/word_40.png",
       "format": "argb8888"
     },
+    "ft_crimson_word_64": {
+      "path": "assets/filetypes/packs/crimson/word_64.png",
+      "format": "argb8888"
+    },
     "ft_database_18": {
       "path": "assets/filetypes/database_18.png",
       "format": "argb8888"
@@ -474,6 +622,10 @@
     },
     "ft_database_40": {
       "path": "assets/filetypes/database_40.png",
+      "format": "argb8888"
+    },
+    "ft_database_64": {
+      "path": "assets/filetypes/database_64.png",
       "format": "argb8888"
     },
     "ft_disc_18": {
@@ -488,6 +640,10 @@
       "path": "assets/filetypes/disc_40.png",
       "format": "argb8888"
     },
+    "ft_disc_64": {
+      "path": "assets/filetypes/disc_64.png",
+      "format": "argb8888"
+    },
     "ft_dusk_archive_18": {
       "path": "assets/filetypes/packs/dusk/archive_18.png",
       "format": "argb8888"
@@ -498,6 +654,10 @@
     },
     "ft_dusk_archive_40": {
       "path": "assets/filetypes/packs/dusk/archive_40.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_archive_64": {
+      "path": "assets/filetypes/packs/dusk/archive_64.png",
       "format": "argb8888"
     },
     "ft_dusk_audio_18": {
@@ -512,6 +672,10 @@
       "path": "assets/filetypes/packs/dusk/audio_40.png",
       "format": "argb8888"
     },
+    "ft_dusk_audio_64": {
+      "path": "assets/filetypes/packs/dusk/audio_64.png",
+      "format": "argb8888"
+    },
     "ft_dusk_code_18": {
       "path": "assets/filetypes/packs/dusk/code_18.png",
       "format": "argb8888"
@@ -522,6 +686,10 @@
     },
     "ft_dusk_code_40": {
       "path": "assets/filetypes/packs/dusk/code_40.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_code_64": {
+      "path": "assets/filetypes/packs/dusk/code_64.png",
       "format": "argb8888"
     },
     "ft_dusk_database_18": {
@@ -536,6 +704,10 @@
       "path": "assets/filetypes/packs/dusk/database_40.png",
       "format": "argb8888"
     },
+    "ft_dusk_database_64": {
+      "path": "assets/filetypes/packs/dusk/database_64.png",
+      "format": "argb8888"
+    },
     "ft_dusk_disc_18": {
       "path": "assets/filetypes/packs/dusk/disc_18.png",
       "format": "argb8888"
@@ -546,6 +718,10 @@
     },
     "ft_dusk_disc_40": {
       "path": "assets/filetypes/packs/dusk/disc_40.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_disc_64": {
+      "path": "assets/filetypes/packs/dusk/disc_64.png",
       "format": "argb8888"
     },
     "ft_dusk_excel_18": {
@@ -560,6 +736,10 @@
       "path": "assets/filetypes/packs/dusk/excel_40.png",
       "format": "argb8888"
     },
+    "ft_dusk_excel_64": {
+      "path": "assets/filetypes/packs/dusk/excel_64.png",
+      "format": "argb8888"
+    },
     "ft_dusk_exec_18": {
       "path": "assets/filetypes/packs/dusk/exec_18.png",
       "format": "argb8888"
@@ -570,6 +750,10 @@
     },
     "ft_dusk_exec_40": {
       "path": "assets/filetypes/packs/dusk/exec_40.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_exec_64": {
+      "path": "assets/filetypes/packs/dusk/exec_64.png",
       "format": "argb8888"
     },
     "ft_dusk_folder_18": {
@@ -584,6 +768,10 @@
       "path": "assets/filetypes/packs/dusk/folder_40.png",
       "format": "argb8888"
     },
+    "ft_dusk_folder_64": {
+      "path": "assets/filetypes/packs/dusk/folder_64.png",
+      "format": "argb8888"
+    },
     "ft_dusk_font_18": {
       "path": "assets/filetypes/packs/dusk/font_18.png",
       "format": "argb8888"
@@ -594,6 +782,10 @@
     },
     "ft_dusk_font_40": {
       "path": "assets/filetypes/packs/dusk/font_40.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_font_64": {
+      "path": "assets/filetypes/packs/dusk/font_64.png",
       "format": "argb8888"
     },
     "ft_dusk_generic_18": {
@@ -608,6 +800,10 @@
       "path": "assets/filetypes/packs/dusk/generic_40.png",
       "format": "argb8888"
     },
+    "ft_dusk_generic_64": {
+      "path": "assets/filetypes/packs/dusk/generic_64.png",
+      "format": "argb8888"
+    },
     "ft_dusk_image_18": {
       "path": "assets/filetypes/packs/dusk/image_18.png",
       "format": "argb8888"
@@ -618,6 +814,10 @@
     },
     "ft_dusk_image_40": {
       "path": "assets/filetypes/packs/dusk/image_40.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_image_64": {
+      "path": "assets/filetypes/packs/dusk/image_64.png",
       "format": "argb8888"
     },
     "ft_dusk_markdown_18": {
@@ -632,6 +832,10 @@
       "path": "assets/filetypes/packs/dusk/markdown_40.png",
       "format": "argb8888"
     },
+    "ft_dusk_markdown_64": {
+      "path": "assets/filetypes/packs/dusk/markdown_64.png",
+      "format": "argb8888"
+    },
     "ft_dusk_pdf_18": {
       "path": "assets/filetypes/packs/dusk/pdf_18.png",
       "format": "argb8888"
@@ -642,6 +846,10 @@
     },
     "ft_dusk_pdf_40": {
       "path": "assets/filetypes/packs/dusk/pdf_40.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_pdf_64": {
+      "path": "assets/filetypes/packs/dusk/pdf_64.png",
       "format": "argb8888"
     },
     "ft_dusk_powerpoint_18": {
@@ -656,6 +864,10 @@
       "path": "assets/filetypes/packs/dusk/powerpoint_40.png",
       "format": "argb8888"
     },
+    "ft_dusk_powerpoint_64": {
+      "path": "assets/filetypes/packs/dusk/powerpoint_64.png",
+      "format": "argb8888"
+    },
     "ft_dusk_text_18": {
       "path": "assets/filetypes/packs/dusk/text_18.png",
       "format": "argb8888"
@@ -666,6 +878,10 @@
     },
     "ft_dusk_text_40": {
       "path": "assets/filetypes/packs/dusk/text_40.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_text_64": {
+      "path": "assets/filetypes/packs/dusk/text_64.png",
       "format": "argb8888"
     },
     "ft_dusk_video_18": {
@@ -680,6 +896,10 @@
       "path": "assets/filetypes/packs/dusk/video_40.png",
       "format": "argb8888"
     },
+    "ft_dusk_video_64": {
+      "path": "assets/filetypes/packs/dusk/video_64.png",
+      "format": "argb8888"
+    },
     "ft_dusk_word_18": {
       "path": "assets/filetypes/packs/dusk/word_18.png",
       "format": "argb8888"
@@ -690,6 +910,10 @@
     },
     "ft_dusk_word_40": {
       "path": "assets/filetypes/packs/dusk/word_40.png",
+      "format": "argb8888"
+    },
+    "ft_dusk_word_64": {
+      "path": "assets/filetypes/packs/dusk/word_64.png",
       "format": "argb8888"
     },
     "ft_ember_archive_18": {
@@ -704,6 +928,10 @@
       "path": "assets/filetypes/packs/ember/archive_40.png",
       "format": "argb8888"
     },
+    "ft_ember_archive_64": {
+      "path": "assets/filetypes/packs/ember/archive_64.png",
+      "format": "argb8888"
+    },
     "ft_ember_audio_18": {
       "path": "assets/filetypes/packs/ember/audio_18.png",
       "format": "argb8888"
@@ -714,6 +942,10 @@
     },
     "ft_ember_audio_40": {
       "path": "assets/filetypes/packs/ember/audio_40.png",
+      "format": "argb8888"
+    },
+    "ft_ember_audio_64": {
+      "path": "assets/filetypes/packs/ember/audio_64.png",
       "format": "argb8888"
     },
     "ft_ember_code_18": {
@@ -728,6 +960,10 @@
       "path": "assets/filetypes/packs/ember/code_40.png",
       "format": "argb8888"
     },
+    "ft_ember_code_64": {
+      "path": "assets/filetypes/packs/ember/code_64.png",
+      "format": "argb8888"
+    },
     "ft_ember_database_18": {
       "path": "assets/filetypes/packs/ember/database_18.png",
       "format": "argb8888"
@@ -738,6 +974,10 @@
     },
     "ft_ember_database_40": {
       "path": "assets/filetypes/packs/ember/database_40.png",
+      "format": "argb8888"
+    },
+    "ft_ember_database_64": {
+      "path": "assets/filetypes/packs/ember/database_64.png",
       "format": "argb8888"
     },
     "ft_ember_disc_18": {
@@ -752,6 +992,10 @@
       "path": "assets/filetypes/packs/ember/disc_40.png",
       "format": "argb8888"
     },
+    "ft_ember_disc_64": {
+      "path": "assets/filetypes/packs/ember/disc_64.png",
+      "format": "argb8888"
+    },
     "ft_ember_excel_18": {
       "path": "assets/filetypes/packs/ember/excel_18.png",
       "format": "argb8888"
@@ -762,6 +1006,10 @@
     },
     "ft_ember_excel_40": {
       "path": "assets/filetypes/packs/ember/excel_40.png",
+      "format": "argb8888"
+    },
+    "ft_ember_excel_64": {
+      "path": "assets/filetypes/packs/ember/excel_64.png",
       "format": "argb8888"
     },
     "ft_ember_exec_18": {
@@ -776,6 +1024,10 @@
       "path": "assets/filetypes/packs/ember/exec_40.png",
       "format": "argb8888"
     },
+    "ft_ember_exec_64": {
+      "path": "assets/filetypes/packs/ember/exec_64.png",
+      "format": "argb8888"
+    },
     "ft_ember_folder_18": {
       "path": "assets/filetypes/packs/ember/folder_18.png",
       "format": "argb8888"
@@ -786,6 +1038,10 @@
     },
     "ft_ember_folder_40": {
       "path": "assets/filetypes/packs/ember/folder_40.png",
+      "format": "argb8888"
+    },
+    "ft_ember_folder_64": {
+      "path": "assets/filetypes/packs/ember/folder_64.png",
       "format": "argb8888"
     },
     "ft_ember_font_18": {
@@ -800,6 +1056,10 @@
       "path": "assets/filetypes/packs/ember/font_40.png",
       "format": "argb8888"
     },
+    "ft_ember_font_64": {
+      "path": "assets/filetypes/packs/ember/font_64.png",
+      "format": "argb8888"
+    },
     "ft_ember_generic_18": {
       "path": "assets/filetypes/packs/ember/generic_18.png",
       "format": "argb8888"
@@ -810,6 +1070,10 @@
     },
     "ft_ember_generic_40": {
       "path": "assets/filetypes/packs/ember/generic_40.png",
+      "format": "argb8888"
+    },
+    "ft_ember_generic_64": {
+      "path": "assets/filetypes/packs/ember/generic_64.png",
       "format": "argb8888"
     },
     "ft_ember_image_18": {
@@ -824,6 +1088,10 @@
       "path": "assets/filetypes/packs/ember/image_40.png",
       "format": "argb8888"
     },
+    "ft_ember_image_64": {
+      "path": "assets/filetypes/packs/ember/image_64.png",
+      "format": "argb8888"
+    },
     "ft_ember_markdown_18": {
       "path": "assets/filetypes/packs/ember/markdown_18.png",
       "format": "argb8888"
@@ -834,6 +1102,10 @@
     },
     "ft_ember_markdown_40": {
       "path": "assets/filetypes/packs/ember/markdown_40.png",
+      "format": "argb8888"
+    },
+    "ft_ember_markdown_64": {
+      "path": "assets/filetypes/packs/ember/markdown_64.png",
       "format": "argb8888"
     },
     "ft_ember_pdf_18": {
@@ -848,6 +1120,10 @@
       "path": "assets/filetypes/packs/ember/pdf_40.png",
       "format": "argb8888"
     },
+    "ft_ember_pdf_64": {
+      "path": "assets/filetypes/packs/ember/pdf_64.png",
+      "format": "argb8888"
+    },
     "ft_ember_powerpoint_18": {
       "path": "assets/filetypes/packs/ember/powerpoint_18.png",
       "format": "argb8888"
@@ -858,6 +1134,10 @@
     },
     "ft_ember_powerpoint_40": {
       "path": "assets/filetypes/packs/ember/powerpoint_40.png",
+      "format": "argb8888"
+    },
+    "ft_ember_powerpoint_64": {
+      "path": "assets/filetypes/packs/ember/powerpoint_64.png",
       "format": "argb8888"
     },
     "ft_ember_text_18": {
@@ -872,6 +1152,10 @@
       "path": "assets/filetypes/packs/ember/text_40.png",
       "format": "argb8888"
     },
+    "ft_ember_text_64": {
+      "path": "assets/filetypes/packs/ember/text_64.png",
+      "format": "argb8888"
+    },
     "ft_ember_video_18": {
       "path": "assets/filetypes/packs/ember/video_18.png",
       "format": "argb8888"
@@ -882,6 +1166,10 @@
     },
     "ft_ember_video_40": {
       "path": "assets/filetypes/packs/ember/video_40.png",
+      "format": "argb8888"
+    },
+    "ft_ember_video_64": {
+      "path": "assets/filetypes/packs/ember/video_64.png",
       "format": "argb8888"
     },
     "ft_ember_word_18": {
@@ -896,6 +1184,10 @@
       "path": "assets/filetypes/packs/ember/word_40.png",
       "format": "argb8888"
     },
+    "ft_ember_word_64": {
+      "path": "assets/filetypes/packs/ember/word_64.png",
+      "format": "argb8888"
+    },
     "ft_excel_18": {
       "path": "assets/filetypes/excel_18.png",
       "format": "argb8888"
@@ -906,6 +1198,10 @@
     },
     "ft_excel_40": {
       "path": "assets/filetypes/excel_40.png",
+      "format": "argb8888"
+    },
+    "ft_excel_64": {
+      "path": "assets/filetypes/excel_64.png",
       "format": "argb8888"
     },
     "ft_exec_18": {
@@ -920,6 +1216,10 @@
       "path": "assets/filetypes/exec_40.png",
       "format": "argb8888"
     },
+    "ft_exec_64": {
+      "path": "assets/filetypes/exec_64.png",
+      "format": "argb8888"
+    },
     "ft_folder_18": {
       "path": "assets/filetypes/folder_18.png",
       "format": "argb8888"
@@ -930,6 +1230,10 @@
     },
     "ft_folder_40": {
       "path": "assets/filetypes/folder_40.png",
+      "format": "argb8888"
+    },
+    "ft_folder_64": {
+      "path": "assets/filetypes/folder_64.png",
       "format": "argb8888"
     },
     "ft_folder_open_18": {
@@ -944,6 +1248,10 @@
       "path": "assets/filetypes/folder_open_40.png",
       "format": "argb8888"
     },
+    "ft_folder_open_64": {
+      "path": "assets/filetypes/folder_open_64.png",
+      "format": "argb8888"
+    },
     "ft_font_18": {
       "path": "assets/filetypes/font_18.png",
       "format": "argb8888"
@@ -954,6 +1262,10 @@
     },
     "ft_font_40": {
       "path": "assets/filetypes/font_40.png",
+      "format": "argb8888"
+    },
+    "ft_font_64": {
+      "path": "assets/filetypes/font_64.png",
       "format": "argb8888"
     },
     "ft_forest_archive_18": {
@@ -968,6 +1280,10 @@
       "path": "assets/filetypes/packs/forest/archive_40.png",
       "format": "argb8888"
     },
+    "ft_forest_archive_64": {
+      "path": "assets/filetypes/packs/forest/archive_64.png",
+      "format": "argb8888"
+    },
     "ft_forest_audio_18": {
       "path": "assets/filetypes/packs/forest/audio_18.png",
       "format": "argb8888"
@@ -978,6 +1294,10 @@
     },
     "ft_forest_audio_40": {
       "path": "assets/filetypes/packs/forest/audio_40.png",
+      "format": "argb8888"
+    },
+    "ft_forest_audio_64": {
+      "path": "assets/filetypes/packs/forest/audio_64.png",
       "format": "argb8888"
     },
     "ft_forest_code_18": {
@@ -992,6 +1312,10 @@
       "path": "assets/filetypes/packs/forest/code_40.png",
       "format": "argb8888"
     },
+    "ft_forest_code_64": {
+      "path": "assets/filetypes/packs/forest/code_64.png",
+      "format": "argb8888"
+    },
     "ft_forest_database_18": {
       "path": "assets/filetypes/packs/forest/database_18.png",
       "format": "argb8888"
@@ -1002,6 +1326,10 @@
     },
     "ft_forest_database_40": {
       "path": "assets/filetypes/packs/forest/database_40.png",
+      "format": "argb8888"
+    },
+    "ft_forest_database_64": {
+      "path": "assets/filetypes/packs/forest/database_64.png",
       "format": "argb8888"
     },
     "ft_forest_disc_18": {
@@ -1016,6 +1344,10 @@
       "path": "assets/filetypes/packs/forest/disc_40.png",
       "format": "argb8888"
     },
+    "ft_forest_disc_64": {
+      "path": "assets/filetypes/packs/forest/disc_64.png",
+      "format": "argb8888"
+    },
     "ft_forest_excel_18": {
       "path": "assets/filetypes/packs/forest/excel_18.png",
       "format": "argb8888"
@@ -1026,6 +1358,10 @@
     },
     "ft_forest_excel_40": {
       "path": "assets/filetypes/packs/forest/excel_40.png",
+      "format": "argb8888"
+    },
+    "ft_forest_excel_64": {
+      "path": "assets/filetypes/packs/forest/excel_64.png",
       "format": "argb8888"
     },
     "ft_forest_exec_18": {
@@ -1040,6 +1376,10 @@
       "path": "assets/filetypes/packs/forest/exec_40.png",
       "format": "argb8888"
     },
+    "ft_forest_exec_64": {
+      "path": "assets/filetypes/packs/forest/exec_64.png",
+      "format": "argb8888"
+    },
     "ft_forest_folder_18": {
       "path": "assets/filetypes/packs/forest/folder_18.png",
       "format": "argb8888"
@@ -1050,6 +1390,10 @@
     },
     "ft_forest_folder_40": {
       "path": "assets/filetypes/packs/forest/folder_40.png",
+      "format": "argb8888"
+    },
+    "ft_forest_folder_64": {
+      "path": "assets/filetypes/packs/forest/folder_64.png",
       "format": "argb8888"
     },
     "ft_forest_font_18": {
@@ -1064,6 +1408,10 @@
       "path": "assets/filetypes/packs/forest/font_40.png",
       "format": "argb8888"
     },
+    "ft_forest_font_64": {
+      "path": "assets/filetypes/packs/forest/font_64.png",
+      "format": "argb8888"
+    },
     "ft_forest_generic_18": {
       "path": "assets/filetypes/packs/forest/generic_18.png",
       "format": "argb8888"
@@ -1074,6 +1422,10 @@
     },
     "ft_forest_generic_40": {
       "path": "assets/filetypes/packs/forest/generic_40.png",
+      "format": "argb8888"
+    },
+    "ft_forest_generic_64": {
+      "path": "assets/filetypes/packs/forest/generic_64.png",
       "format": "argb8888"
     },
     "ft_forest_image_18": {
@@ -1088,6 +1440,10 @@
       "path": "assets/filetypes/packs/forest/image_40.png",
       "format": "argb8888"
     },
+    "ft_forest_image_64": {
+      "path": "assets/filetypes/packs/forest/image_64.png",
+      "format": "argb8888"
+    },
     "ft_forest_markdown_18": {
       "path": "assets/filetypes/packs/forest/markdown_18.png",
       "format": "argb8888"
@@ -1098,6 +1454,10 @@
     },
     "ft_forest_markdown_40": {
       "path": "assets/filetypes/packs/forest/markdown_40.png",
+      "format": "argb8888"
+    },
+    "ft_forest_markdown_64": {
+      "path": "assets/filetypes/packs/forest/markdown_64.png",
       "format": "argb8888"
     },
     "ft_forest_pdf_18": {
@@ -1112,6 +1472,10 @@
       "path": "assets/filetypes/packs/forest/pdf_40.png",
       "format": "argb8888"
     },
+    "ft_forest_pdf_64": {
+      "path": "assets/filetypes/packs/forest/pdf_64.png",
+      "format": "argb8888"
+    },
     "ft_forest_powerpoint_18": {
       "path": "assets/filetypes/packs/forest/powerpoint_18.png",
       "format": "argb8888"
@@ -1122,6 +1486,10 @@
     },
     "ft_forest_powerpoint_40": {
       "path": "assets/filetypes/packs/forest/powerpoint_40.png",
+      "format": "argb8888"
+    },
+    "ft_forest_powerpoint_64": {
+      "path": "assets/filetypes/packs/forest/powerpoint_64.png",
       "format": "argb8888"
     },
     "ft_forest_text_18": {
@@ -1136,6 +1504,10 @@
       "path": "assets/filetypes/packs/forest/text_40.png",
       "format": "argb8888"
     },
+    "ft_forest_text_64": {
+      "path": "assets/filetypes/packs/forest/text_64.png",
+      "format": "argb8888"
+    },
     "ft_forest_video_18": {
       "path": "assets/filetypes/packs/forest/video_18.png",
       "format": "argb8888"
@@ -1146,6 +1518,10 @@
     },
     "ft_forest_video_40": {
       "path": "assets/filetypes/packs/forest/video_40.png",
+      "format": "argb8888"
+    },
+    "ft_forest_video_64": {
+      "path": "assets/filetypes/packs/forest/video_64.png",
       "format": "argb8888"
     },
     "ft_forest_word_18": {
@@ -1160,6 +1536,10 @@
       "path": "assets/filetypes/packs/forest/word_40.png",
       "format": "argb8888"
     },
+    "ft_forest_word_64": {
+      "path": "assets/filetypes/packs/forest/word_64.png",
+      "format": "argb8888"
+    },
     "ft_generic_18": {
       "path": "assets/filetypes/generic_18.png",
       "format": "argb8888"
@@ -1170,6 +1550,10 @@
     },
     "ft_generic_40": {
       "path": "assets/filetypes/generic_40.png",
+      "format": "argb8888"
+    },
+    "ft_generic_64": {
+      "path": "assets/filetypes/generic_64.png",
       "format": "argb8888"
     },
     "ft_grape_archive_18": {
@@ -1184,6 +1568,10 @@
       "path": "assets/filetypes/packs/grape/archive_40.png",
       "format": "argb8888"
     },
+    "ft_grape_archive_64": {
+      "path": "assets/filetypes/packs/grape/archive_64.png",
+      "format": "argb8888"
+    },
     "ft_grape_audio_18": {
       "path": "assets/filetypes/packs/grape/audio_18.png",
       "format": "argb8888"
@@ -1194,6 +1582,10 @@
     },
     "ft_grape_audio_40": {
       "path": "assets/filetypes/packs/grape/audio_40.png",
+      "format": "argb8888"
+    },
+    "ft_grape_audio_64": {
+      "path": "assets/filetypes/packs/grape/audio_64.png",
       "format": "argb8888"
     },
     "ft_grape_code_18": {
@@ -1208,6 +1600,10 @@
       "path": "assets/filetypes/packs/grape/code_40.png",
       "format": "argb8888"
     },
+    "ft_grape_code_64": {
+      "path": "assets/filetypes/packs/grape/code_64.png",
+      "format": "argb8888"
+    },
     "ft_grape_database_18": {
       "path": "assets/filetypes/packs/grape/database_18.png",
       "format": "argb8888"
@@ -1218,6 +1614,10 @@
     },
     "ft_grape_database_40": {
       "path": "assets/filetypes/packs/grape/database_40.png",
+      "format": "argb8888"
+    },
+    "ft_grape_database_64": {
+      "path": "assets/filetypes/packs/grape/database_64.png",
       "format": "argb8888"
     },
     "ft_grape_disc_18": {
@@ -1232,6 +1632,10 @@
       "path": "assets/filetypes/packs/grape/disc_40.png",
       "format": "argb8888"
     },
+    "ft_grape_disc_64": {
+      "path": "assets/filetypes/packs/grape/disc_64.png",
+      "format": "argb8888"
+    },
     "ft_grape_excel_18": {
       "path": "assets/filetypes/packs/grape/excel_18.png",
       "format": "argb8888"
@@ -1242,6 +1646,10 @@
     },
     "ft_grape_excel_40": {
       "path": "assets/filetypes/packs/grape/excel_40.png",
+      "format": "argb8888"
+    },
+    "ft_grape_excel_64": {
+      "path": "assets/filetypes/packs/grape/excel_64.png",
       "format": "argb8888"
     },
     "ft_grape_exec_18": {
@@ -1256,6 +1664,10 @@
       "path": "assets/filetypes/packs/grape/exec_40.png",
       "format": "argb8888"
     },
+    "ft_grape_exec_64": {
+      "path": "assets/filetypes/packs/grape/exec_64.png",
+      "format": "argb8888"
+    },
     "ft_grape_folder_18": {
       "path": "assets/filetypes/packs/grape/folder_18.png",
       "format": "argb8888"
@@ -1266,6 +1678,10 @@
     },
     "ft_grape_folder_40": {
       "path": "assets/filetypes/packs/grape/folder_40.png",
+      "format": "argb8888"
+    },
+    "ft_grape_folder_64": {
+      "path": "assets/filetypes/packs/grape/folder_64.png",
       "format": "argb8888"
     },
     "ft_grape_font_18": {
@@ -1280,6 +1696,10 @@
       "path": "assets/filetypes/packs/grape/font_40.png",
       "format": "argb8888"
     },
+    "ft_grape_font_64": {
+      "path": "assets/filetypes/packs/grape/font_64.png",
+      "format": "argb8888"
+    },
     "ft_grape_generic_18": {
       "path": "assets/filetypes/packs/grape/generic_18.png",
       "format": "argb8888"
@@ -1290,6 +1710,10 @@
     },
     "ft_grape_generic_40": {
       "path": "assets/filetypes/packs/grape/generic_40.png",
+      "format": "argb8888"
+    },
+    "ft_grape_generic_64": {
+      "path": "assets/filetypes/packs/grape/generic_64.png",
       "format": "argb8888"
     },
     "ft_grape_image_18": {
@@ -1304,6 +1728,10 @@
       "path": "assets/filetypes/packs/grape/image_40.png",
       "format": "argb8888"
     },
+    "ft_grape_image_64": {
+      "path": "assets/filetypes/packs/grape/image_64.png",
+      "format": "argb8888"
+    },
     "ft_grape_markdown_18": {
       "path": "assets/filetypes/packs/grape/markdown_18.png",
       "format": "argb8888"
@@ -1314,6 +1742,10 @@
     },
     "ft_grape_markdown_40": {
       "path": "assets/filetypes/packs/grape/markdown_40.png",
+      "format": "argb8888"
+    },
+    "ft_grape_markdown_64": {
+      "path": "assets/filetypes/packs/grape/markdown_64.png",
       "format": "argb8888"
     },
     "ft_grape_pdf_18": {
@@ -1328,6 +1760,10 @@
       "path": "assets/filetypes/packs/grape/pdf_40.png",
       "format": "argb8888"
     },
+    "ft_grape_pdf_64": {
+      "path": "assets/filetypes/packs/grape/pdf_64.png",
+      "format": "argb8888"
+    },
     "ft_grape_powerpoint_18": {
       "path": "assets/filetypes/packs/grape/powerpoint_18.png",
       "format": "argb8888"
@@ -1338,6 +1774,10 @@
     },
     "ft_grape_powerpoint_40": {
       "path": "assets/filetypes/packs/grape/powerpoint_40.png",
+      "format": "argb8888"
+    },
+    "ft_grape_powerpoint_64": {
+      "path": "assets/filetypes/packs/grape/powerpoint_64.png",
       "format": "argb8888"
     },
     "ft_grape_text_18": {
@@ -1352,6 +1792,10 @@
       "path": "assets/filetypes/packs/grape/text_40.png",
       "format": "argb8888"
     },
+    "ft_grape_text_64": {
+      "path": "assets/filetypes/packs/grape/text_64.png",
+      "format": "argb8888"
+    },
     "ft_grape_video_18": {
       "path": "assets/filetypes/packs/grape/video_18.png",
       "format": "argb8888"
@@ -1362,6 +1806,10 @@
     },
     "ft_grape_video_40": {
       "path": "assets/filetypes/packs/grape/video_40.png",
+      "format": "argb8888"
+    },
+    "ft_grape_video_64": {
+      "path": "assets/filetypes/packs/grape/video_64.png",
       "format": "argb8888"
     },
     "ft_grape_word_18": {
@@ -1376,6 +1824,10 @@
       "path": "assets/filetypes/packs/grape/word_40.png",
       "format": "argb8888"
     },
+    "ft_grape_word_64": {
+      "path": "assets/filetypes/packs/grape/word_64.png",
+      "format": "argb8888"
+    },
     "ft_image_18": {
       "path": "assets/filetypes/image_18.png",
       "format": "argb8888"
@@ -1386,6 +1838,10 @@
     },
     "ft_image_40": {
       "path": "assets/filetypes/image_40.png",
+      "format": "argb8888"
+    },
+    "ft_image_64": {
+      "path": "assets/filetypes/image_64.png",
       "format": "argb8888"
     },
     "ft_markdown_18": {
@@ -1400,6 +1856,10 @@
       "path": "assets/filetypes/markdown_40.png",
       "format": "argb8888"
     },
+    "ft_markdown_64": {
+      "path": "assets/filetypes/markdown_64.png",
+      "format": "argb8888"
+    },
     "ft_mono_archive_18": {
       "path": "assets/filetypes/packs/mono/archive_18.png",
       "format": "argb8888"
@@ -1410,6 +1870,10 @@
     },
     "ft_mono_archive_40": {
       "path": "assets/filetypes/packs/mono/archive_40.png",
+      "format": "argb8888"
+    },
+    "ft_mono_archive_64": {
+      "path": "assets/filetypes/packs/mono/archive_64.png",
       "format": "argb8888"
     },
     "ft_mono_audio_18": {
@@ -1424,6 +1888,10 @@
       "path": "assets/filetypes/packs/mono/audio_40.png",
       "format": "argb8888"
     },
+    "ft_mono_audio_64": {
+      "path": "assets/filetypes/packs/mono/audio_64.png",
+      "format": "argb8888"
+    },
     "ft_mono_code_18": {
       "path": "assets/filetypes/packs/mono/code_18.png",
       "format": "argb8888"
@@ -1434,6 +1902,10 @@
     },
     "ft_mono_code_40": {
       "path": "assets/filetypes/packs/mono/code_40.png",
+      "format": "argb8888"
+    },
+    "ft_mono_code_64": {
+      "path": "assets/filetypes/packs/mono/code_64.png",
       "format": "argb8888"
     },
     "ft_mono_database_18": {
@@ -1448,6 +1920,10 @@
       "path": "assets/filetypes/packs/mono/database_40.png",
       "format": "argb8888"
     },
+    "ft_mono_database_64": {
+      "path": "assets/filetypes/packs/mono/database_64.png",
+      "format": "argb8888"
+    },
     "ft_mono_disc_18": {
       "path": "assets/filetypes/packs/mono/disc_18.png",
       "format": "argb8888"
@@ -1458,6 +1934,10 @@
     },
     "ft_mono_disc_40": {
       "path": "assets/filetypes/packs/mono/disc_40.png",
+      "format": "argb8888"
+    },
+    "ft_mono_disc_64": {
+      "path": "assets/filetypes/packs/mono/disc_64.png",
       "format": "argb8888"
     },
     "ft_mono_excel_18": {
@@ -1472,6 +1952,10 @@
       "path": "assets/filetypes/packs/mono/excel_40.png",
       "format": "argb8888"
     },
+    "ft_mono_excel_64": {
+      "path": "assets/filetypes/packs/mono/excel_64.png",
+      "format": "argb8888"
+    },
     "ft_mono_exec_18": {
       "path": "assets/filetypes/packs/mono/exec_18.png",
       "format": "argb8888"
@@ -1482,6 +1966,10 @@
     },
     "ft_mono_exec_40": {
       "path": "assets/filetypes/packs/mono/exec_40.png",
+      "format": "argb8888"
+    },
+    "ft_mono_exec_64": {
+      "path": "assets/filetypes/packs/mono/exec_64.png",
       "format": "argb8888"
     },
     "ft_mono_folder_18": {
@@ -1496,6 +1984,10 @@
       "path": "assets/filetypes/packs/mono/folder_40.png",
       "format": "argb8888"
     },
+    "ft_mono_folder_64": {
+      "path": "assets/filetypes/packs/mono/folder_64.png",
+      "format": "argb8888"
+    },
     "ft_mono_font_18": {
       "path": "assets/filetypes/packs/mono/font_18.png",
       "format": "argb8888"
@@ -1506,6 +1998,10 @@
     },
     "ft_mono_font_40": {
       "path": "assets/filetypes/packs/mono/font_40.png",
+      "format": "argb8888"
+    },
+    "ft_mono_font_64": {
+      "path": "assets/filetypes/packs/mono/font_64.png",
       "format": "argb8888"
     },
     "ft_mono_generic_18": {
@@ -1520,6 +2016,10 @@
       "path": "assets/filetypes/packs/mono/generic_40.png",
       "format": "argb8888"
     },
+    "ft_mono_generic_64": {
+      "path": "assets/filetypes/packs/mono/generic_64.png",
+      "format": "argb8888"
+    },
     "ft_mono_image_18": {
       "path": "assets/filetypes/packs/mono/image_18.png",
       "format": "argb8888"
@@ -1530,6 +2030,10 @@
     },
     "ft_mono_image_40": {
       "path": "assets/filetypes/packs/mono/image_40.png",
+      "format": "argb8888"
+    },
+    "ft_mono_image_64": {
+      "path": "assets/filetypes/packs/mono/image_64.png",
       "format": "argb8888"
     },
     "ft_mono_markdown_18": {
@@ -1544,6 +2048,10 @@
       "path": "assets/filetypes/packs/mono/markdown_40.png",
       "format": "argb8888"
     },
+    "ft_mono_markdown_64": {
+      "path": "assets/filetypes/packs/mono/markdown_64.png",
+      "format": "argb8888"
+    },
     "ft_mono_pdf_18": {
       "path": "assets/filetypes/packs/mono/pdf_18.png",
       "format": "argb8888"
@@ -1554,6 +2062,10 @@
     },
     "ft_mono_pdf_40": {
       "path": "assets/filetypes/packs/mono/pdf_40.png",
+      "format": "argb8888"
+    },
+    "ft_mono_pdf_64": {
+      "path": "assets/filetypes/packs/mono/pdf_64.png",
       "format": "argb8888"
     },
     "ft_mono_powerpoint_18": {
@@ -1568,6 +2080,10 @@
       "path": "assets/filetypes/packs/mono/powerpoint_40.png",
       "format": "argb8888"
     },
+    "ft_mono_powerpoint_64": {
+      "path": "assets/filetypes/packs/mono/powerpoint_64.png",
+      "format": "argb8888"
+    },
     "ft_mono_text_18": {
       "path": "assets/filetypes/packs/mono/text_18.png",
       "format": "argb8888"
@@ -1578,6 +2094,10 @@
     },
     "ft_mono_text_40": {
       "path": "assets/filetypes/packs/mono/text_40.png",
+      "format": "argb8888"
+    },
+    "ft_mono_text_64": {
+      "path": "assets/filetypes/packs/mono/text_64.png",
       "format": "argb8888"
     },
     "ft_mono_video_18": {
@@ -1592,6 +2112,10 @@
       "path": "assets/filetypes/packs/mono/video_40.png",
       "format": "argb8888"
     },
+    "ft_mono_video_64": {
+      "path": "assets/filetypes/packs/mono/video_64.png",
+      "format": "argb8888"
+    },
     "ft_mono_word_18": {
       "path": "assets/filetypes/packs/mono/word_18.png",
       "format": "argb8888"
@@ -1602,6 +2126,10 @@
     },
     "ft_mono_word_40": {
       "path": "assets/filetypes/packs/mono/word_40.png",
+      "format": "argb8888"
+    },
+    "ft_mono_word_64": {
+      "path": "assets/filetypes/packs/mono/word_64.png",
       "format": "argb8888"
     },
     "ft_neon_archive_18": {
@@ -1616,6 +2144,10 @@
       "path": "assets/filetypes/packs/neon/archive_40.png",
       "format": "argb8888"
     },
+    "ft_neon_archive_64": {
+      "path": "assets/filetypes/packs/neon/archive_64.png",
+      "format": "argb8888"
+    },
     "ft_neon_audio_18": {
       "path": "assets/filetypes/packs/neon/audio_18.png",
       "format": "argb8888"
@@ -1626,6 +2158,10 @@
     },
     "ft_neon_audio_40": {
       "path": "assets/filetypes/packs/neon/audio_40.png",
+      "format": "argb8888"
+    },
+    "ft_neon_audio_64": {
+      "path": "assets/filetypes/packs/neon/audio_64.png",
       "format": "argb8888"
     },
     "ft_neon_code_18": {
@@ -1640,6 +2176,10 @@
       "path": "assets/filetypes/packs/neon/code_40.png",
       "format": "argb8888"
     },
+    "ft_neon_code_64": {
+      "path": "assets/filetypes/packs/neon/code_64.png",
+      "format": "argb8888"
+    },
     "ft_neon_database_18": {
       "path": "assets/filetypes/packs/neon/database_18.png",
       "format": "argb8888"
@@ -1650,6 +2190,10 @@
     },
     "ft_neon_database_40": {
       "path": "assets/filetypes/packs/neon/database_40.png",
+      "format": "argb8888"
+    },
+    "ft_neon_database_64": {
+      "path": "assets/filetypes/packs/neon/database_64.png",
       "format": "argb8888"
     },
     "ft_neon_disc_18": {
@@ -1664,6 +2208,10 @@
       "path": "assets/filetypes/packs/neon/disc_40.png",
       "format": "argb8888"
     },
+    "ft_neon_disc_64": {
+      "path": "assets/filetypes/packs/neon/disc_64.png",
+      "format": "argb8888"
+    },
     "ft_neon_excel_18": {
       "path": "assets/filetypes/packs/neon/excel_18.png",
       "format": "argb8888"
@@ -1674,6 +2222,10 @@
     },
     "ft_neon_excel_40": {
       "path": "assets/filetypes/packs/neon/excel_40.png",
+      "format": "argb8888"
+    },
+    "ft_neon_excel_64": {
+      "path": "assets/filetypes/packs/neon/excel_64.png",
       "format": "argb8888"
     },
     "ft_neon_exec_18": {
@@ -1688,6 +2240,10 @@
       "path": "assets/filetypes/packs/neon/exec_40.png",
       "format": "argb8888"
     },
+    "ft_neon_exec_64": {
+      "path": "assets/filetypes/packs/neon/exec_64.png",
+      "format": "argb8888"
+    },
     "ft_neon_folder_18": {
       "path": "assets/filetypes/packs/neon/folder_18.png",
       "format": "argb8888"
@@ -1698,6 +2254,10 @@
     },
     "ft_neon_folder_40": {
       "path": "assets/filetypes/packs/neon/folder_40.png",
+      "format": "argb8888"
+    },
+    "ft_neon_folder_64": {
+      "path": "assets/filetypes/packs/neon/folder_64.png",
       "format": "argb8888"
     },
     "ft_neon_font_18": {
@@ -1712,6 +2272,10 @@
       "path": "assets/filetypes/packs/neon/font_40.png",
       "format": "argb8888"
     },
+    "ft_neon_font_64": {
+      "path": "assets/filetypes/packs/neon/font_64.png",
+      "format": "argb8888"
+    },
     "ft_neon_generic_18": {
       "path": "assets/filetypes/packs/neon/generic_18.png",
       "format": "argb8888"
@@ -1722,6 +2286,10 @@
     },
     "ft_neon_generic_40": {
       "path": "assets/filetypes/packs/neon/generic_40.png",
+      "format": "argb8888"
+    },
+    "ft_neon_generic_64": {
+      "path": "assets/filetypes/packs/neon/generic_64.png",
       "format": "argb8888"
     },
     "ft_neon_image_18": {
@@ -1736,6 +2304,10 @@
       "path": "assets/filetypes/packs/neon/image_40.png",
       "format": "argb8888"
     },
+    "ft_neon_image_64": {
+      "path": "assets/filetypes/packs/neon/image_64.png",
+      "format": "argb8888"
+    },
     "ft_neon_markdown_18": {
       "path": "assets/filetypes/packs/neon/markdown_18.png",
       "format": "argb8888"
@@ -1746,6 +2318,10 @@
     },
     "ft_neon_markdown_40": {
       "path": "assets/filetypes/packs/neon/markdown_40.png",
+      "format": "argb8888"
+    },
+    "ft_neon_markdown_64": {
+      "path": "assets/filetypes/packs/neon/markdown_64.png",
       "format": "argb8888"
     },
     "ft_neon_pdf_18": {
@@ -1760,6 +2336,10 @@
       "path": "assets/filetypes/packs/neon/pdf_40.png",
       "format": "argb8888"
     },
+    "ft_neon_pdf_64": {
+      "path": "assets/filetypes/packs/neon/pdf_64.png",
+      "format": "argb8888"
+    },
     "ft_neon_powerpoint_18": {
       "path": "assets/filetypes/packs/neon/powerpoint_18.png",
       "format": "argb8888"
@@ -1770,6 +2350,10 @@
     },
     "ft_neon_powerpoint_40": {
       "path": "assets/filetypes/packs/neon/powerpoint_40.png",
+      "format": "argb8888"
+    },
+    "ft_neon_powerpoint_64": {
+      "path": "assets/filetypes/packs/neon/powerpoint_64.png",
       "format": "argb8888"
     },
     "ft_neon_text_18": {
@@ -1784,6 +2368,10 @@
       "path": "assets/filetypes/packs/neon/text_40.png",
       "format": "argb8888"
     },
+    "ft_neon_text_64": {
+      "path": "assets/filetypes/packs/neon/text_64.png",
+      "format": "argb8888"
+    },
     "ft_neon_video_18": {
       "path": "assets/filetypes/packs/neon/video_18.png",
       "format": "argb8888"
@@ -1794,6 +2382,10 @@
     },
     "ft_neon_video_40": {
       "path": "assets/filetypes/packs/neon/video_40.png",
+      "format": "argb8888"
+    },
+    "ft_neon_video_64": {
+      "path": "assets/filetypes/packs/neon/video_64.png",
       "format": "argb8888"
     },
     "ft_neon_word_18": {
@@ -1808,6 +2400,10 @@
       "path": "assets/filetypes/packs/neon/word_40.png",
       "format": "argb8888"
     },
+    "ft_neon_word_64": {
+      "path": "assets/filetypes/packs/neon/word_64.png",
+      "format": "argb8888"
+    },
     "ft_ocean_archive_18": {
       "path": "assets/filetypes/packs/ocean/archive_18.png",
       "format": "argb8888"
@@ -1818,6 +2414,10 @@
     },
     "ft_ocean_archive_40": {
       "path": "assets/filetypes/packs/ocean/archive_40.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_archive_64": {
+      "path": "assets/filetypes/packs/ocean/archive_64.png",
       "format": "argb8888"
     },
     "ft_ocean_audio_18": {
@@ -1832,6 +2432,10 @@
       "path": "assets/filetypes/packs/ocean/audio_40.png",
       "format": "argb8888"
     },
+    "ft_ocean_audio_64": {
+      "path": "assets/filetypes/packs/ocean/audio_64.png",
+      "format": "argb8888"
+    },
     "ft_ocean_code_18": {
       "path": "assets/filetypes/packs/ocean/code_18.png",
       "format": "argb8888"
@@ -1842,6 +2446,10 @@
     },
     "ft_ocean_code_40": {
       "path": "assets/filetypes/packs/ocean/code_40.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_code_64": {
+      "path": "assets/filetypes/packs/ocean/code_64.png",
       "format": "argb8888"
     },
     "ft_ocean_database_18": {
@@ -1856,6 +2464,10 @@
       "path": "assets/filetypes/packs/ocean/database_40.png",
       "format": "argb8888"
     },
+    "ft_ocean_database_64": {
+      "path": "assets/filetypes/packs/ocean/database_64.png",
+      "format": "argb8888"
+    },
     "ft_ocean_disc_18": {
       "path": "assets/filetypes/packs/ocean/disc_18.png",
       "format": "argb8888"
@@ -1866,6 +2478,10 @@
     },
     "ft_ocean_disc_40": {
       "path": "assets/filetypes/packs/ocean/disc_40.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_disc_64": {
+      "path": "assets/filetypes/packs/ocean/disc_64.png",
       "format": "argb8888"
     },
     "ft_ocean_excel_18": {
@@ -1880,6 +2496,10 @@
       "path": "assets/filetypes/packs/ocean/excel_40.png",
       "format": "argb8888"
     },
+    "ft_ocean_excel_64": {
+      "path": "assets/filetypes/packs/ocean/excel_64.png",
+      "format": "argb8888"
+    },
     "ft_ocean_exec_18": {
       "path": "assets/filetypes/packs/ocean/exec_18.png",
       "format": "argb8888"
@@ -1890,6 +2510,10 @@
     },
     "ft_ocean_exec_40": {
       "path": "assets/filetypes/packs/ocean/exec_40.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_exec_64": {
+      "path": "assets/filetypes/packs/ocean/exec_64.png",
       "format": "argb8888"
     },
     "ft_ocean_folder_18": {
@@ -1904,6 +2528,10 @@
       "path": "assets/filetypes/packs/ocean/folder_40.png",
       "format": "argb8888"
     },
+    "ft_ocean_folder_64": {
+      "path": "assets/filetypes/packs/ocean/folder_64.png",
+      "format": "argb8888"
+    },
     "ft_ocean_font_18": {
       "path": "assets/filetypes/packs/ocean/font_18.png",
       "format": "argb8888"
@@ -1914,6 +2542,10 @@
     },
     "ft_ocean_font_40": {
       "path": "assets/filetypes/packs/ocean/font_40.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_font_64": {
+      "path": "assets/filetypes/packs/ocean/font_64.png",
       "format": "argb8888"
     },
     "ft_ocean_generic_18": {
@@ -1928,6 +2560,10 @@
       "path": "assets/filetypes/packs/ocean/generic_40.png",
       "format": "argb8888"
     },
+    "ft_ocean_generic_64": {
+      "path": "assets/filetypes/packs/ocean/generic_64.png",
+      "format": "argb8888"
+    },
     "ft_ocean_image_18": {
       "path": "assets/filetypes/packs/ocean/image_18.png",
       "format": "argb8888"
@@ -1938,6 +2574,10 @@
     },
     "ft_ocean_image_40": {
       "path": "assets/filetypes/packs/ocean/image_40.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_image_64": {
+      "path": "assets/filetypes/packs/ocean/image_64.png",
       "format": "argb8888"
     },
     "ft_ocean_markdown_18": {
@@ -1952,6 +2592,10 @@
       "path": "assets/filetypes/packs/ocean/markdown_40.png",
       "format": "argb8888"
     },
+    "ft_ocean_markdown_64": {
+      "path": "assets/filetypes/packs/ocean/markdown_64.png",
+      "format": "argb8888"
+    },
     "ft_ocean_pdf_18": {
       "path": "assets/filetypes/packs/ocean/pdf_18.png",
       "format": "argb8888"
@@ -1962,6 +2606,10 @@
     },
     "ft_ocean_pdf_40": {
       "path": "assets/filetypes/packs/ocean/pdf_40.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_pdf_64": {
+      "path": "assets/filetypes/packs/ocean/pdf_64.png",
       "format": "argb8888"
     },
     "ft_ocean_powerpoint_18": {
@@ -1976,6 +2624,10 @@
       "path": "assets/filetypes/packs/ocean/powerpoint_40.png",
       "format": "argb8888"
     },
+    "ft_ocean_powerpoint_64": {
+      "path": "assets/filetypes/packs/ocean/powerpoint_64.png",
+      "format": "argb8888"
+    },
     "ft_ocean_text_18": {
       "path": "assets/filetypes/packs/ocean/text_18.png",
       "format": "argb8888"
@@ -1986,6 +2638,10 @@
     },
     "ft_ocean_text_40": {
       "path": "assets/filetypes/packs/ocean/text_40.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_text_64": {
+      "path": "assets/filetypes/packs/ocean/text_64.png",
       "format": "argb8888"
     },
     "ft_ocean_video_18": {
@@ -2000,6 +2656,10 @@
       "path": "assets/filetypes/packs/ocean/video_40.png",
       "format": "argb8888"
     },
+    "ft_ocean_video_64": {
+      "path": "assets/filetypes/packs/ocean/video_64.png",
+      "format": "argb8888"
+    },
     "ft_ocean_word_18": {
       "path": "assets/filetypes/packs/ocean/word_18.png",
       "format": "argb8888"
@@ -2010,6 +2670,10 @@
     },
     "ft_ocean_word_40": {
       "path": "assets/filetypes/packs/ocean/word_40.png",
+      "format": "argb8888"
+    },
+    "ft_ocean_word_64": {
+      "path": "assets/filetypes/packs/ocean/word_64.png",
       "format": "argb8888"
     },
     "ft_pdf_18": {
@@ -2024,6 +2688,10 @@
       "path": "assets/filetypes/pdf_40.png",
       "format": "argb8888"
     },
+    "ft_pdf_64": {
+      "path": "assets/filetypes/pdf_64.png",
+      "format": "argb8888"
+    },
     "ft_powerpoint_18": {
       "path": "assets/filetypes/powerpoint_18.png",
       "format": "argb8888"
@@ -2034,6 +2702,10 @@
     },
     "ft_powerpoint_40": {
       "path": "assets/filetypes/powerpoint_40.png",
+      "format": "argb8888"
+    },
+    "ft_powerpoint_64": {
+      "path": "assets/filetypes/powerpoint_64.png",
       "format": "argb8888"
     },
     "ft_text_18": {
@@ -2048,6 +2720,10 @@
       "path": "assets/filetypes/text_40.png",
       "format": "argb8888"
     },
+    "ft_text_64": {
+      "path": "assets/filetypes/text_64.png",
+      "format": "argb8888"
+    },
     "ft_video_18": {
       "path": "assets/filetypes/video_18.png",
       "format": "argb8888"
@@ -2060,6 +2736,10 @@
       "path": "assets/filetypes/video_40.png",
       "format": "argb8888"
     },
+    "ft_video_64": {
+      "path": "assets/filetypes/video_64.png",
+      "format": "argb8888"
+    },
     "ft_word_18": {
       "path": "assets/filetypes/word_18.png",
       "format": "argb8888"
@@ -2070,6 +2750,10 @@
     },
     "ft_word_40": {
       "path": "assets/filetypes/word_40.png",
+      "format": "argb8888"
+    },
+    "ft_word_64": {
+      "path": "assets/filetypes/word_64.png",
       "format": "argb8888"
     }
   },
@@ -2108,6 +2792,48 @@
     "mono_11": {
       "path": "fonts/DejaVuSansMono.ttf",
       "size": 11,
+      "strip_metadata": true,
+      "subset_chars": " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ ¡¢£¤¥¦§¨©ª«¬­®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿĀāĂăĄąĆćĈĉĊċČčĎďĐđĒēĔĕĖėĘęĚěĜĝĞğĠġĢģĤĥĦħĨĩĪīĬĭĮįİıĲĳĴĵĶķĸĹĺĻļĽľĿŀŁłŃńŅņŇňŉŊŋŌōŎŏŐőŒœŔŕŖŗŘřŚśŜŝŞşŠšŢţŤťŦŧŨũŪūŬŭŮůŰűŲųŴŵŶŷŸŹźŻżŽžſ—“”…‹›→≈★☆⚽⛺✅✈❗❤⭐️＋🇧🇷🌴🌸🍎🎬🎮🎵🏖🐈🐱🐶💡💯💰💼📚📷🔥😀😄😊😎😴🚗🚩🚲🤩🥰🥳🧑▸▾⌄✓"
+    },
+    "mono_14": {
+      "path": "fonts/DejaVuSansMono.ttf",
+      "size": 14,
+      "strip_metadata": true,
+      "subset_chars": " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ ¡¢£¤¥¦§¨©ª«¬­®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿĀāĂăĄąĆćĈĉĊċČčĎďĐđĒēĔĕĖėĘęĚěĜĝĞğĠġĢģĤĥĦħĨĩĪīĬĭĮįİıĲĳĴĵĶķĸĹĺĻļĽľĿŀŁłŃńŅņŇňŉŊŋŌōŎŏŐőŒœŔŕŖŗŘřŚśŜŝŞşŠšŢţŤťŦŧŨũŪūŬŭŮůŰűŲųŴŵŶŷŸŹźŻżŽžſ—“”…‹›→≈★☆⚽⛺✅✈❗❤⭐️＋🇧🇷🌴🌸🍎🎬🎮🎵🏖🐈🐱🐶💡💯💰💼📚📷🔥😀😄😊😎😴🚗🚩🚲🤩🥰🥳🧑▸▾⌄✓"
+    },
+    "mono_16": {
+      "path": "fonts/DejaVuSansMono.ttf",
+      "size": 16,
+      "strip_metadata": true,
+      "subset_chars": " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ ¡¢£¤¥¦§¨©ª«¬­®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿĀāĂăĄąĆćĈĉĊċČčĎďĐđĒēĔĕĖėĘęĚěĜĝĞğĠġĢģĤĥĦħĨĩĪīĬĭĮįİıĲĳĴĵĶķĸĹĺĻļĽľĿŀŁłŃńŅņŇňŉŊŋŌōŎŏŐőŒœŔŕŖŗŘřŚśŜŝŞşŠšŢţŤťŦŧŨũŪūŬŭŮůŰűŲųŴŵŶŷŸŹźŻżŽžſ—“”…‹›→≈★☆⚽⛺✅✈❗❤⭐️＋🇧🇷🌴🌸🍎🎬🎮🎵🏖🐈🐱🐶💡💯💰💼📚📷🔥😀😄😊😎😴🚗🚩🚲🤩🥰🥳🧑▸▾⌄✓"
+    },
+    "mono_18": {
+      "path": "fonts/DejaVuSansMono.ttf",
+      "size": 18,
+      "strip_metadata": true,
+      "subset_chars": " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ ¡¢£¤¥¦§¨©ª«¬­®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿĀāĂăĄąĆćĈĉĊċČčĎďĐđĒēĔĕĖėĘęĚěĜĝĞğĠġĢģĤĥĦħĨĩĪīĬĭĮįİıĲĳĴĵĶķĸĹĺĻļĽľĿŀŁłŃńŅņŇňŉŊŋŌōŎŏŐőŒœŔŕŖŗŘřŚśŜŝŞşŠšŢţŤťŦŧŨũŪūŬŭŮůŰűŲųŴŵŶŷŸŹźŻżŽžſ—“”…‹›→≈★☆⚽⛺✅✈❗❤⭐️＋🇧🇷🌴🌸🍎🎬🎮🎵🏖🐈🐱🐶💡💯💰💼📚📷🔥😀😄😊😎😴🚗🚩🚲🤩🥰🥳🧑▸▾⌄✓"
+    },
+    "mono_20": {
+      "path": "fonts/DejaVuSansMono.ttf",
+      "size": 20,
+      "strip_metadata": true,
+      "subset_chars": " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ ¡¢£¤¥¦§¨©ª«¬­®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿĀāĂăĄąĆćĈĉĊċČčĎďĐđĒēĔĕĖėĘęĚěĜĝĞğĠġĢģĤĥĦħĨĩĪīĬĭĮįİıĲĳĴĵĶķĸĹĺĻļĽľĿŀŁłŃńŅņŇňŉŊŋŌōŎŏŐőŒœŔŕŖŗŘřŚśŜŝŞşŠšŢţŤťŦŧŨũŪūŬŭŮůŰűŲųŴŵŶŷŸŹźŻżŽžſ—“”…‹›→≈★☆⚽⛺✅✈❗❤⭐️＋🇧🇷🌴🌸🍎🎬🎮🎵🏖🐈🐱🐶💡💯💰💼📚📷🔥😀😄😊😎😴🚗🚩🚲🤩🥰🥳🧑▸▾⌄✓"
+    },
+    "mono_24": {
+      "path": "fonts/DejaVuSansMono.ttf",
+      "size": 24,
+      "strip_metadata": true,
+      "subset_chars": " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ ¡¢£¤¥¦§¨©ª«¬­®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿĀāĂăĄąĆćĈĉĊċČčĎďĐđĒēĔĕĖėĘęĚěĜĝĞğĠġĢģĤĥĦħĨĩĪīĬĭĮįİıĲĳĴĵĶķĸĹĺĻļĽľĿŀŁłŃńŅņŇňŉŊŋŌōŎŏŐőŒœŔŕŖŗŘřŚśŜŝŞşŠšŢţŤťŦŧŨũŪūŬŭŮůŰűŲųŴŵŶŷŸŹźŻżŽžſ—“”…‹›→≈★☆⚽⛺✅✈❗❤⭐️＋🇧🇷🌴🌸🍎🎬🎮🎵🏖🐈🐱🐶💡💯💰💼📚📷🔥😀😄😊😎😴🚗🚩🚲🤩🥰🥳🧑▸▾⌄✓"
+    },
+    "mono_28": {
+      "path": "fonts/DejaVuSansMono.ttf",
+      "size": 28,
+      "strip_metadata": true,
+      "subset_chars": " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ ¡¢£¤¥¦§¨©ª«¬­®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿĀāĂăĄąĆćĈĉĊċČčĎďĐđĒēĔĕĖėĘęĚěĜĝĞğĠġĢģĤĥĦħĨĩĪīĬĭĮįİıĲĳĴĵĶķĸĹĺĻļĽľĿŀŁłŃńŅņŇňŉŊŋŌōŎŏŐőŒœŔŕŖŗŘřŚśŜŝŞşŠšŢţŤťŦŧŨũŪūŬŭŮůŰűŲųŴŵŶŷŸŹźŻżŽžſ—“”…‹›→≈★☆⚽⛺✅✈❗❤⭐️＋🇧🇷🌴🌸🍎🎬🎮🎵🏖🐈🐱🐶💡💯💰💼📚📷🔥😀😄😊😎😴🚗🚩🚲🤩🥰🥳🧑▸▾⌄✓"
+    },
+    "mono_32": {
+      "path": "fonts/DejaVuSansMono.ttf",
+      "size": 32,
       "strip_metadata": true,
       "subset_chars": " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ ¡¢£¤¥¦§¨©ª«¬­®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿĀāĂăĄąĆćĈĉĊċČčĎďĐđĒēĔĕĖėĘęĚěĜĝĞğĠġĢģĤĥĦħĨĩĪīĬĭĮįİıĲĳĴĵĶķĸĹĺĻļĽľĿŀŁłŃńŅņŇňŉŊŋŌōŎŏŐőŒœŔŕŖŗŘřŚśŜŝŞşŠšŢţŤťŦŧŨũŪūŬŭŮůŰűŲųŴŵŶŷŸŹźŻżŽžſ—“”…‹›→≈★☆⚽⛺✅✈❗❤⭐️＋🇧🇷🌴🌸🍎🎬🎮🎵🏖🐈🐱🐶💡💯💰💼📚📷🔥😀😄😊😎😴🚗🚩🚲🤩🥰🥳🧑▸▾⌄✓"
     },

@@ -593,23 +593,35 @@ func thumbEligible(e Entry) bool {
 	return false
 }
 
-func (a *App) requestThumbnailFor(e Entry) {
+func (a *App) requestThumbnailFor(e Entry, displayPx int) {
 	if a.bridge == nil || !thumbEligible(e) || !a.settingsBool("appearance", "showThumbnails", true) {
 		return
 	}
-	if _, ok := a.thumbnails[e.Path]; ok || a.thumbRequested[e.Path] {
+	want := int(float64(displayPx)*2 + 0.5)
+	if want < 64 {
+		want = 64
+	}
+	if want > 512 {
+		want = 512
+	}
+	if prev, ok := a.thumbRequested[e.Path]; ok {
+		if prev >= want {
+			return
+		}
+		// Request a larger thumbnail when zooming in; keep the existing one
+		// displayed until the refreshed event arrives.
+	} else if len(a.thumbRequested) >= 200 {
 		return
 	}
-	if len(a.thumbRequested) >= 200 {
-		return
-	}
-	a.thumbRequested[e.Path] = true
-	a.bridge.Request("ui.request_thumbnail", map[string]any{"path": e.Path, "size": 64})
+	a.thumbRequested[e.Path] = want
+	a.bridge.Request("ui.request_thumbnail", map[string]any{"path": e.Path, "size": want})
 }
 
-func (a *App) fileRowFor(e Entry, selected bool) FileRowItem {
-	a.requestThumbnailFor(e)
-	icon, color, asset, typical := a.entryIconFields(e, 20)
+func (a *App) fileRowFor(e Entry, selected bool, scale float64) FileRowItem {
+	iconPx := scaledIconPx(20, scale)
+	assetPx := snappedAssetPx(iconPx)
+	a.requestThumbnailFor(e, iconPx)
+	icon, color, asset, typical := a.entryIconFields(e, assetPx)
 	tint, tintOpa := a.entryIconTint(e)
 	var thumb ImageDsc
 	if a.settingsBool("appearance", "showThumbnails", true) {
@@ -689,9 +701,12 @@ func (a *App) renderPaneListRows(ps *paneState, t *Tab) {
 		return
 	}
 	vis := a.visibleEntries(t)
+	scale := a.tabIconScale(t)
+	iconPx := scaledIconPx(20, scale)
+	rowHeight := scaledRowHeight(28, scale)
 	items := make([]FileRowItem, 0, len(vis))
 	for _, e := range vis {
-		items = append(items, a.fileRowFor(e, t.Selected[e.Path]))
+		items = append(items, a.fileRowFor(e, t.Selected[e.Path], scale))
 	}
 	ps.files = RenderFileRows(parent, items)
 	cols := settingStringSlice(a.settings, "layout", "listColumns")
@@ -706,6 +721,15 @@ func (a *App) renderPaneListRows(ps *paneState, t *Tab) {
 		key := objKey(root)
 		a.rowHits[key] = rowHit{PaneID: ps.pane.ID, Index: i}
 		a.rowLongHits[key] = rowHit{PaneID: ps.pane.ID, Index: i}
+		SetObjHeight(root, rowHeight)
+		for _, id := range []string{"file_row_type_img", "file_row_thumb"} {
+			if img := ps.files.Field(i, id); img != nil {
+				SetObjSize(img, iconPx, iconPx)
+			}
+		}
+		if ic := ps.files.Field(i, "root_icon"); ic != nil {
+			SetIconFont(ic, iconFontSize(iconPx))
+		}
 		if lbl := ps.files.Field(i, "file_row_size"); lbl != nil {
 			SetHidden(lbl, !showSize)
 		}
@@ -724,11 +748,16 @@ func (a *App) renderPaneGridRows(ps *paneState, t *Tab) {
 		return
 	}
 	vis := a.visibleEntries(t)
+	scale := a.tabIconScale(t)
+	iconPx := scaledIconPx(40, scale)
+	assetPx := snappedAssetPx(iconPx)
+	cardW := scaledGridCardWidth(scale)
+	cardH := scaledGridCardHeight(scale)
 	items := make([]GridItem, 0, len(vis))
 	for _, e := range vis {
-		a.requestThumbnailFor(e)
+		a.requestThumbnailFor(e, iconPx)
 		detail := a.entryDetail(e)
-		icon, color, asset, typical := a.entryIconFields(e, 40)
+		icon, color, asset, typical := a.entryIconFields(e, assetPx)
 		tint, tintOpa := a.entryIconTint(e)
 		var thumb ImageDsc
 		if a.settingsBool("appearance", "showThumbnails", true) {
@@ -751,9 +780,19 @@ func (a *App) renderPaneGridRows(ps *paneState, t *Tab) {
 	}
 	ps.grid = RenderGridItems(parent, items)
 	for i := 0; i < ps.grid.Len(); i++ {
-		key := objKey(ps.grid.Root(i))
+		root := ps.grid.Root(i)
+		key := objKey(root)
 		a.gridHits[key] = rowHit{PaneID: ps.pane.ID, Index: i}
 		a.gridLongHits[key] = rowHit{PaneID: ps.pane.ID, Index: i}
+		SetObjSize(root, cardW, cardH)
+		for _, id := range []string{"grid_item_type_img", "grid_item_thumb"} {
+			if img := ps.grid.Field(i, id); img != nil {
+				SetObjSize(img, iconPx, iconPx)
+			}
+		}
+		if ic := ps.grid.Field(i, "root_icon"); ic != nil {
+			SetIconFont(ic, iconFontSize(iconPx))
+		}
 	}
 }
 
@@ -787,10 +826,14 @@ func (a *App) renderPaneFileTree(ps *paneState, t *Tab) {
 		add(e, 0)
 	}
 	items := make([]TreeRowItem, 0, len(flat))
+	scale := a.tabIconScale(t)
+	iconPx := scaledIconPx(18, scale)
+	assetPx := snappedAssetPx(iconPx)
+	rowHeight := scaledRowHeight(24, scale)
 	for _, ref := range flat {
 		e := ref.Entry
 		arrow := ""
-		icon, color, asset, typical := a.entryIconFields(e, 18)
+		icon, color, asset, typical := a.entryIconFields(e, assetPx)
 		tint, tintOpa := a.entryIconTint(e)
 		if e.IsDir {
 			if a.fileTreeExpand[e.Path] {
@@ -822,6 +865,13 @@ func (a *App) renderPaneFileTree(ps *paneState, t *Tab) {
 			if tgl := ps.fileTree.Toggle(i); tgl != nil {
 				a.treeToggleHits[objKey(tgl)] = treeToggleRef{PaneID: ps.pane.ID, Path: flat[i].Entry.Path}
 			}
+		}
+		SetObjHeight(root, rowHeight)
+		if img := ps.fileTree.Field(i, "tree_row_type_img"); img != nil {
+			SetObjSize(img, iconPx, iconPx)
+		}
+		if ic := ps.fileTree.Field(i, "root_icon"); ic != nil {
+			SetIconFont(ic, iconFontSize(iconPx))
 		}
 		SetPadLeft(root, 4+flat[i].Depth*16)
 	}
@@ -870,6 +920,10 @@ func (a *App) renderPaneColumns(ps *paneState, t *Tab) {
 	}
 	ps.columns = RenderColumnPanels(parent, panels)
 	ps.columnEntries = make([]*ColumnEntries, 0, len(chain))
+	scale := a.tabIconScale(t)
+	iconPx := scaledIconPx(18, scale)
+	assetPx := snappedAssetPx(iconPx)
+	rowHeight := scaledRowHeight(24, scale)
 	for j, dir := range chain {
 		var entries []Entry
 		if dir == t.Path {
@@ -889,7 +943,7 @@ func (a *App) renderPaneColumns(ps *paneState, t *Tab) {
 			} else if e.Path == chain[minInt(j+1, len(chain)-1)] {
 				sel = true
 			}
-			icon, color, asset, typical := a.entryIconFields(e, 18)
+			icon, color, asset, typical := a.entryIconFields(e, assetPx)
 			tint, tintOpa := a.entryIconTint(e)
 			items = append(items, ColumnEntryItem{Label: e.Name, Icon: icon, IconColor: color, TypeAsset: asset, Typical: typical, IconTint: tint, IconTintOpa: tintOpa, Detail: a.entryDetail(e), Selected: sel})
 		}
@@ -898,7 +952,15 @@ func (a *App) renderPaneColumns(ps *paneState, t *Tab) {
 		ps.columnEntries = append(ps.columnEntries, rowSet)
 		for i := 0; i < rowSet.Len() && i < len(entries); i++ {
 			e := entries[i]
-			a.columnHits[objKey(rowSet.Root(i))] = columnHit{PaneID: ps.pane.ID, Path: e.Path, IsDir: e.IsDir, Dir: dir}
+			root := rowSet.Root(i)
+			a.columnHits[objKey(root)] = columnHit{PaneID: ps.pane.ID, Path: e.Path, IsDir: e.IsDir, Dir: dir}
+			SetObjHeight(root, rowHeight)
+			if img := rowSet.Field(i, "column_entry_type_img"); img != nil {
+				SetObjSize(img, iconPx, iconPx)
+			}
+			if ic := rowSet.Field(i, "root_icon"); ic != nil {
+				SetIconFont(ic, iconFontSize(iconPx))
+			}
 		}
 	}
 }

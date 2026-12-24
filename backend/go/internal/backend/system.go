@@ -823,31 +823,20 @@ func (ss *SystemState) dispatch(method string, p Params) (any, error) {
 	case "system.read_log":
 		return map[string]any{"text": ss.readLog()}, nil
 	case "system.clipboard_write":
-		ok := writeClipboard(p.Str("text"), false)
+		ok := writeClipboardText(p.Str("text"))
 		return map[string]any{"ok": ok}, nil
 	case "system.clipboard_write_files":
-		var b strings.Builder
-		for _, v := range p.Array("paths") {
-			if s, ok := asString(v); ok && s != "" {
-				b.WriteString("file://")
-				b.WriteString(s)
-				b.WriteByte('\n')
-			}
-		}
-		ok := writeClipboard(b.String(), true)
+		paths := p.Strings("paths")
+		ok := writeFileClipboard(paths, p.Bool("cut", false))
 		return map[string]any{"ok": ok}, nil
 	case "system.clipboard_read_text":
-		return map[string]any{"text": readClipboard(false)}, nil
+		return map[string]any{"text": readClipboardText()}, nil
 	case "system.clipboard_read_files":
-		text := readClipboard(true)
-		var paths []string
-		for _, line := range strings.Split(text, "\n") {
-			line = strings.TrimSpace(line)
-			if strings.HasPrefix(line, "file://") {
-				paths = append(paths, store.PercentDecode(strings.TrimPrefix(line, "file://")))
-			}
+		paths, cut := readFileClipboard()
+		if paths == nil {
+			paths = []string{}
 		}
-		return map[string]any{"paths": paths, "cut": false}, nil
+		return map[string]any{"paths": paths, "cut": cut}, nil
 	case "system.clipboard_save_image":
 		return nil, errf(protocol.ErrUnsupportedMethod, "system.clipboard_save_image is not supported")
 	case "system.set_undo_status":
@@ -1218,11 +1207,8 @@ func containsStr(list []string, s string) bool {
 
 // ---------- clipboard ----------
 
-func writeClipboard(text string, files bool) bool {
+func writeClipboardText(text string) bool {
 	if runtime.GOOS == "windows" {
-		if files {
-			return false
-		}
 		cmd := exec.Command("clip.exe")
 		cmd.Stdin = strings.NewReader(text)
 		if err := cmd.Run(); err != nil {
@@ -1232,14 +1218,9 @@ func writeClipboard(text string, files bool) bool {
 		}
 		return true
 	}
-	useWayland := os.Getenv("WAYLAND_DISPLAY") != ""
 	var cmd *exec.Cmd
-	if useWayland {
-		args := []string{}
-		if files {
-			args = append(args, "--type", "text/uri-list")
-		}
-		cmd = exec.Command("wl-copy", args...)
+	if os.Getenv("WAYLAND_DISPLAY") != "" {
+		cmd = exec.Command("wl-copy")
 	} else {
 		cmd = exec.Command("xclip", "-selection", "clipboard")
 	}
@@ -1251,11 +1232,8 @@ func writeClipboard(text string, files bool) bool {
 	return true
 }
 
-func readClipboard(files bool) string {
+func readClipboardText() string {
 	if runtime.GOOS == "windows" {
-		if files {
-			return ""
-		}
 		out, err := exec.Command("powershell.exe", "-NoProfile", "-Command",
 			"[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; Get-Clipboard -Raw").Output()
 		if err != nil {
@@ -1271,11 +1249,10 @@ func readClipboard(files bool) string {
 		}
 		return string(out)
 	}
-	if files {
-		if out := try("wl-paste", "--type", "text/uri-list", "--no-newline"); out != "" {
+	if os.Getenv("WAYLAND_DISPLAY") != "" {
+		if out := try("wl-paste", "--no-newline"); out != "" {
 			return out
 		}
-		return try("xclip", "-selection", "clipboard", "-t", "text/uri-list", "-o")
 	}
 	if out := try("wl-paste", "--no-newline"); out != "" {
 		return out

@@ -181,7 +181,10 @@ func encodeImageFileAsPNG(path string) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
-func (s *Server) requestPreview(path string) {
+func (s *Server) requestPreview(path string, zoom float64) {
+	if zoom <= 0 {
+		zoom = 1.0
+	}
 	token := s.nextPreviewToken()
 	fi, err := os.Stat(path)
 	if err != nil {
@@ -264,7 +267,7 @@ func (s *Server) requestPreview(path string) {
 	}
 
 	if ext == "pdf" {
-		s.requestPDFPage(path, 0, 1.0, token)
+		s.requestPDFPage(path, 0, zoom, token)
 		return
 	}
 
@@ -384,8 +387,8 @@ func (s *Server) requestPDFPage(path string, page int, zoom float64, token int64
 	if zoom < 0.25 {
 		zoom = 0.25
 	}
-	if zoom > 4.0 {
-		zoom = 4.0
+	if zoom > 5.0 {
+		zoom = 5.0
 	}
 	info, err := s.call("pdf", "pdf.info", map[string]any{"path": path})
 	if s.previewStale(token) {

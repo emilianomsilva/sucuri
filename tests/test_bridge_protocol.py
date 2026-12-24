@@ -188,6 +188,8 @@ def main():
         check(hello.get("bridge") == "sucuri-bridge", "protocol.hello succeeds")
         check("bridge.entries" in hello.get("capabilities", {}).get("events", []),
               "hello advertises UI protocol events")
+        check("ui.clipboard_read_files" in hello.get("capabilities", {}).get("methods", []),
+              "hello advertises external file clipboard read")
         init = c.call("bridge.init", {"initial_path": folder})
         check(init.get("accepted") is True, "bridge.init accepted")
         ev = c.wait_event("bridge.entries", lambda p: p.get("path") == folder)
@@ -201,6 +203,9 @@ def main():
               "tree_list emits directory entries for tree/columns views")
         ready = c.wait_event("bridge.ready")
         check(ready is not None, "bridge.ready emitted")
+        clip = c.call("ui.clipboard_read_files", {})
+        check(isinstance(clip.get("paths"), list) and "cut" in clip,
+              "ui.clipboard_read_files returns paths and cut intent")
 
         # Per-tab state/watches: a pane can have several tabs at different paths.
         c.call("ui.navigate", {"pane_id": "pane-1", "tab_id": "tab-1", "path": tab_alpha})

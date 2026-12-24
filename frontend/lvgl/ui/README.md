@@ -50,7 +50,7 @@ JSON→LVGL generator; Sucuri's build and runtime never invoke the generator.
   `Lucide.LICENSE`) is built from the exact Lucide SVG stroke geometry
   with smooth curve flattening for crisp icon fonts at every `icon_size`.
 - `assets/` — app icon PNGs (including 64 px light/dark window-icon assets)
-  and 18/20/40 px multicolor file-type icons rendered from the canonical Qt
+  and 18/20/40/64 px multicolor file-type icons rendered from the canonical Qt
   SVG data by `tools/render_lvgl_assets.py` / `tools/render_app_icons.py`;
   multi-size desktop theme PNGs live under `assets/icons/`.
 
@@ -84,8 +84,9 @@ border, child label text). No UI widgets are constructed in Go or C.
 
 The session layout JSON (`ui.close` / `ui.layout_changed`) persists split
 panes and ratios, per-pane appearance and tabs (path, view, sort, selection,
-filter, history, active tab, per-tab appearance), active pane, toolbar/ribbon mode and tab, panel
-visibility, sidebar/preview widths, sidebar sections and theme. Window geometry
+filter, history, active tab, per-tab appearance and per-tab `icon_scale` for
+Ctrl+wheel icon zoom), active pane, toolbar/ribbon mode and tab, panel
+visibility, sidebar/preview widths, preview zoom, sidebar sections and theme. Window geometry
 is written to `window.json`; settings (theme, shortcuts, hidden files, etc.)
 are saved to `settings.json` synchronously on close and on changes.
 

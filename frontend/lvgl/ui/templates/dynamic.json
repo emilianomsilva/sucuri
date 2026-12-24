@@ -89,7 +89,8 @@
               "height": 20
             },
             "properties": {
-              "src": "&ft_generic_20"
+              "src": "&ft_generic_20",
+              "inner_align": "contain"
             },
             "styles": {
               "main": {
@@ -115,6 +116,9 @@
                   "radius": 2
                 }
               }
+            },
+            "properties": {
+              "inner_align": "contain"
             }
           },
           {
@@ -738,7 +742,8 @@
               "height": 40
             },
             "properties": {
-              "src": "&ft_generic_40"
+              "src": "&ft_generic_40",
+              "inner_align": "contain"
             },
             "styles": {
               "main": {
@@ -764,6 +769,9 @@
                   "radius": 2
                 }
               }
+            },
+            "properties": {
+              "inner_align": "contain"
             }
           },
           {
@@ -923,7 +931,8 @@
               "height": 18
             },
             "properties": {
-              "src": "&ft_generic_18"
+              "src": "&ft_generic_18",
+              "inner_align": "contain"
             },
             "styles": {
               "main": {
@@ -1088,7 +1097,8 @@
               "height": 18
             },
             "properties": {
-              "src": "&ft_generic_18"
+              "src": "&ft_generic_18",
+              "inner_align": "contain"
             },
             "styles": {
               "main": {

@@ -575,6 +575,12 @@ func (a *App) updateSettingsControls() {
 	if sw := a.settingsView.Obj("set_accent_swatch"); sw != nil {
 		SetBgColor(sw, a.paneAccent)
 	}
+	if lbl := a.settingsView.Obj("about_version_value"); lbl != nil {
+		SetLabelText(lbl, versionText())
+	}
+	if lbl := a.settingsView.Obj("about_build_date_value"); lbl != nil {
+		SetLabelText(lbl, buildDateText())
+	}
 	a.updateShortcutLabels()
 	scheme := settingString(m, "appearance", "colorScheme", "system")
 	switch scheme {

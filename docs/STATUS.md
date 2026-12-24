@@ -1,6 +1,6 @@
 # Development status
 
-Updated: 2026-12-22
+Updated: 2026-12-23
 
 ## Active repository (Go/C)
 
@@ -16,8 +16,10 @@ Updated: 2026-12-22
 | Icons | Cohesive 3D-style file-type icons plus 3D variants for all named icon packs and monochrome/custom tint base; color-picker palette glyph redrawn with thinner strokes |
 | Naming | Product, binary, launcher, desktop entry, icons and docs use **Sucuri** only; no legacy suffixed naming remains |
 | Linux install | `scripts/install.sh` installs to `~/.local/lib/sucuri`, one `~/.local/bin/sucuri` launcher, `sucuri.desktop` and icons |
-| Windows portability | Backend cross-compiles for Windows; platform pty helper, Windows state dirs, Win32 drives/statfs, explorer/clipboard integration, `.exe` bridge lookup, Win32 headless tick, CMake SDL2 fallback and MSYS2 workflow added |
-| Releases | `.github/workflows/release.yml` is green on Linux and Windows; publishes stable `v*` releases and a rolling `nightly` prerelease with installers/checksums and both archives; version baseline is `0.1.0` (`v0.1.0` tag) |
+| Rendering and zoom | DPI-aware sharp SDL/LVGL rendering with `SUCURI_DEBUG_DISPLAY=1` diagnostics; per-tab Ctrl+wheel icon zoom persisted via `icon_scale`; preview resize and zoom toolbar/Ctrl+wheel with persisted `preview_zoom` across image/PDF/text/Markdown/metadata |
+| Clipboard | SDL text clipboard, Shift+Insert paste, file URI/path normalization in address/path fields, external file clipboard read/write (`text/uri-list`/GNOME cut on Linux, native CF_HDROP + Preferred DropEffect on Windows), internal clipboard fallback |
+| Windows portability | Backend cross-compiles for Windows; native CF_HDROP/Preferred DropEffect clipboard, platform pty helper, Windows state dirs, Win32 drives/statfs, explorer integration, `.exe` bridge lookup, Win32 headless tick, CMake SDL2 fallback, MSYS2 workflow and Inno Setup installer added |
+| Releases | `.github/workflows/release.yml` builds Linux tarball + Windows Inno Setup `sucuri-windows-x86_64-setup.exe`, injects version/build date from one metadata job, smoke-tests silent install/uninstall, and publishes stable `v*` + rolling `nightly` releases with checksums; version baseline is `0.1.1` (`v0.1.1` tag) |
 | Tests | Linux `ctest` 4/4 passed (`backend_protocol`, `bridge_protocol`, `backend_go_unit`, `sucuri_go`); Go vet clean; Shapeshifter regeneration check passes |
 | JSON UI sync | `UI_CODEGEN=... tools/regen_ui.sh --check` passes |
 

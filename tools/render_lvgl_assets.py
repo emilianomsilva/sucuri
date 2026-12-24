@@ -96,7 +96,7 @@ def main() -> None:
 
     for name, body in icons["file_type_icons"].items():
         svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">{body}</svg>'
-        for px in (18, 20, 40):
+        for px in (18, 20, 40, 64):
             write_png(render_svg(svg, px), filetypes / f"{name}_{px}.png")
 
     # Qt/LVGL renders the 256x256 folder glyphs as fill-only colored paths.
@@ -109,7 +109,7 @@ def main() -> None:
                 '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" '
                 f'fill="{color}" color="{color}" stroke="none">{body}</svg>'
             )
-            for px in (18, 20, 40):
+            for px in (18, 20, 40, 64):
                 target = (
                     filetypes / "packs" / prefix / f"{name}_{px}.png"
                     if prefix
@@ -129,7 +129,7 @@ def main() -> None:
             new_roles = role_colors(base)
             recolored = recolor_body(body, roles[name], new_roles)
             svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">{recolored}</svg>'
-            for px in (18, 20, 40):
+            for px in (18, 20, 40, 64):
                 target = filetypes / "packs" / pack / f"{name}_{px}.png"
                 write_png(render_svg(svg, px), target)
         folder_color = pack_color(icons, pack, "folder", "#38bdf8")
@@ -147,7 +147,7 @@ def main() -> None:
     for name, body in icons["file_type_icons"].items():
         recolored = recolor_body(body, roles[name], mono_roles)
         svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">{recolored}</svg>'
-        for px in (18, 20, 40):
+        for px in (18, 20, 40, 64):
             target = filetypes / "packs" / "mono" / f"{name}_{px}.png"
             write_png(render_svg(svg, px), target)
     render_folder("mono", mono_base)

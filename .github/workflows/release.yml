@@ -15,7 +15,38 @@ env:
   LVGL_COMMIT: a57f5f6880774798fed780267f0c7f7ed28e4973
 
 jobs:
+  metadata:
+    runs-on: ubuntu-22.04
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      numeric_version: ${{ steps.meta.outputs.numeric_version }}
+      build_date: ${{ steps.meta.outputs.build_date }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compute version and UTC build date
+        id: meta
+        run: |
+          base="0.1.1"
+          version="$base"
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            version="${GITHUB_REF_NAME#v}"
+          else
+            short="$(git rev-parse --short=7 HEAD)"
+            version="${base}-dev+${short}"
+          fi
+          numeric="${version%%-*}"
+          if [[ -n "${SOURCE_DATE_EPOCH:-}" ]]; then
+            build_date="$(date -u -d "@${SOURCE_DATE_EPOCH}" +%Y-%m-%d)"
+          else
+            build_date="$(date -u +%Y-%m-%d)"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "numeric_version=$numeric" >> "$GITHUB_OUTPUT"
+          echo "build_date=$build_date" >> "$GITHUB_OUTPUT"
+          echo "Building Sucuri $version (build $build_date)"
+
   linux:
+    needs: metadata
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
@@ -33,12 +64,18 @@ jobs:
       - name: Build Go backend
         run: scripts/build_go_backend.sh
       - name: Configure
-        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DLVGL_SOURCE_DIR="$PWD/third_party/lvgl"
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DLVGL_SOURCE_DIR="$PWD/third_party/lvgl" \
+            -DSUCURI_APP_VERSION="${{ needs.metadata.outputs.version }}" \
+            -DSUCURI_BUILD_DATE="${{ needs.metadata.outputs.build_date }}"
       - name: Build Sucuri
         run: cmake --build build --target sucuri_app -j"$(nproc)"
       - name: Test
         run: |
           ctest --test-dir build --output-on-failure
+          version="${{ needs.metadata.outputs.version }}"
+          test "$(./build/sucuri --version | head -n1)" = "sucuri $version (Go + C/LVGL 9.6.1)"
           ./build/sucuri --version
       - name: Package
         run: scripts/package_linux.sh dist
@@ -48,6 +85,7 @@ jobs:
           path: dist/sucuri-linux-x86_64.tar.gz
 
   windows:
+    needs: metadata
     runs-on: windows-latest
     defaults:
       run:
@@ -57,6 +95,9 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: "1.22.x"
+      - name: Install Inno Setup
+        shell: powershell
+        run: choco install innosetup --no-progress -y
       - uses: msys2/setup-msys2@v2
         with:
           msystem: MINGW64
@@ -69,7 +110,6 @@ jobs:
             mingw-w64-x86_64-pkgconf
             mingw-w64-x86_64-SDL2
             git
-            zip
       - name: Fetch pinned LVGL
         run: |
           git clone --depth 1 --branch "$LVGL_TAG" https://github.com/lvgl/lvgl.git third_party/lvgl
@@ -81,19 +121,51 @@ jobs:
           WIN_PWD="$(cygpath -m "$PWD")"
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
             -DLVGL_SOURCE_DIR="$WIN_PWD/third_party/lvgl" \
-            -DCMAKE_C_COMPILER=gcc
+            -DCMAKE_C_COMPILER=gcc \
+            -DSUCURI_APP_VERSION="${{ needs.metadata.outputs.version }}" \
+            -DSUCURI_BUILD_DATE="${{ needs.metadata.outputs.build_date }}"
       - name: Build Sucuri
         run: cmake --build build --target sucuri_app -j"$(nproc)"
       - name: Smoke test
         run: |
           test -f build/sucuri.exe
+          version="${{ needs.metadata.outputs.version }}"
+          test "$(./build/sucuri.exe --version | head -n1)" = "sucuri $version (Go + C/LVGL 9.6.1)"
           ./build/sucuri.exe --version
-      - name: Package
+      - name: Package installer
+        env:
+          SUCURI_APP_VERSION: ${{ needs.metadata.outputs.version }}
+          SUCURI_NUMERIC_VERSION: ${{ needs.metadata.outputs.numeric_version }}
+          SUCURI_BUILD_DATE: ${{ needs.metadata.outputs.build_date }}
         run: scripts/package_windows.sh dist
+      - name: Smoke test installer
+        shell: powershell
+        run: |
+          $setup = Join-Path $PWD 'dist\sucuri-windows-x86_64-setup.exe'
+          if (!(Test-Path $setup)) { throw "setup exe missing: $setup" }
+          $dir = Join-Path $env:RUNNER_TEMP 'SucuriInstall'
+          if (Test-Path $dir) { Remove-Item -Recurse -Force $dir }
+          $p = Start-Process -FilePath $setup -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER',"/DIR=$dir" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "installer exited with $($p.ExitCode)" }
+          if (!(Test-Path (Join-Path $dir 'sucuri.exe'))) { throw 'sucuri.exe missing after install' }
+          if (!(Test-Path (Join-Path $dir 'sucuri-bridge.exe'))) { throw 'sucuri-bridge.exe missing after install' }
+          $startMenu = [Environment]::GetFolderPath('Programs')
+          $shortcut = Get-ChildItem -Path $startMenu -Filter 'Sucuri.lnk' -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (!$shortcut) { throw 'Start Menu shortcut missing after install' }
+          & (Join-Path $dir 'sucuri.exe') --version | Out-Host
+          if ($LASTEXITCODE -ne 0) { throw "installed sucuri --version failed: $LASTEXITCODE" }
+          $unins = Join-Path $dir 'unins000.exe'
+          if (!(Test-Path $unins)) { throw 'uninstaller missing' }
+          $u = Start-Process -FilePath $unins -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
+          if ($u.ExitCode -ne 0) { throw "uninstaller exited with $($u.ExitCode)" }
+          if (Test-Path (Join-Path $dir 'sucuri.exe')) { throw 'sucuri.exe remained after uninstall' }
+          if (Get-ChildItem -Path $startMenu -Filter 'Sucuri.lnk' -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1) {
+            throw 'Start Menu shortcut remained after uninstall'
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: windows-dist
-          path: dist/sucuri-windows-x86_64.zip
+          path: dist/sucuri-windows-x86_64-setup.exe
 
   publish:
     needs: [linux, windows]
@@ -109,12 +181,11 @@ jobs:
         with:
           name: windows-dist
           path: release-assets
-      - name: Add installers and checksums
+      - name: Add Linux installer and checksums
         run: |
           cp scripts/install-release.sh release-assets/install.sh
-          cp scripts/install-release.ps1 release-assets/install.ps1
           cd release-assets
-          sha256sum sucuri-linux-x86_64.tar.gz sucuri-windows-x86_64.zip > SHA256SUMS
+          sha256sum sucuri-linux-x86_64.tar.gz sucuri-windows-x86_64-setup.exe > SHA256SUMS
       - name: Publish release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -122,10 +193,14 @@ jobs:
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             tag="${GITHUB_REF_NAME}"
             title="Sucuri ${tag}"
-            gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "$title" --notes "Sucuri ${tag} Linux x86_64 and Windows x86_64 builds."
+            gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "$title" --notes "Sucuri ${tag}: Linux x86_64 and Windows x86_64 (setup installer)."
             gh release upload "$tag" release-assets/* --clobber
           else
             tag="nightly"
             gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --prerelease --title "Sucuri nightly" --notes "Rolling build from main."
             gh release upload "$tag" release-assets/* --clobber
           fi
+          # Remove obsolete installer artifacts from older rolling releases.
+          for old in install.ps1 sucuri-windows-x86_64.zip; do
+            gh release delete-asset "$tag" "$old" -y >/dev/null 2>&1 || true
+          done

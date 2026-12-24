@@ -22,6 +22,7 @@ const (
 	modAlt       = 0x0300
 	modMeta      = 0x0C00
 	keySpace     = 32
+	keyInsert    = 1073741897
 	keyComma     = 44
 	keyMinus     = 45
 	keyPeriod    = 46
@@ -840,7 +841,7 @@ func (a *App) pasteText(obj Obj) {
 		return
 	}
 	if text := a.readClipboardText(); text != "" {
-		a.insertTextAtCursor(obj, text)
+		a.insertTextAtCursor(obj, a.normalizePastedTextForField(obj, text))
 		return
 	}
 	if a.bridge == nil {
@@ -873,6 +874,16 @@ func (a *App) handleTextEditKey(ev sdlEvent) bool {
 	shift := ev.Mod&modShift != 0
 	alt := ev.Mod&modAlt != 0
 	sym := canonicalKeySym(ev.Sym)
+	if !alt && sym == keyInsert {
+		if ctrl && !shift {
+			a.copyText(obj, false)
+			return true
+		}
+		if shift && !ctrl {
+			a.pasteText(obj)
+			return true
+		}
+	}
 	if ctrl && !alt {
 		switch sym {
 		case 'a':
@@ -941,7 +952,7 @@ func (a *App) handleEditableSubmit(obj Obj) {
 	}
 	switch obj {
 	case a.w("address_edit"):
-		path := strings.TrimSpace(GetTextareaText(obj))
+		path := normalizePathInputText(strings.TrimSpace(GetTextareaText(obj)))
 		a.addressMode = 0
 		SetSubjectInt("address_mode", 0)
 		a.clearKeyFocus()
@@ -1408,7 +1419,16 @@ func (a *App) pageRows() int {
 	if ps := a.activePaneState(); ps != nil && ps.leaf != nil {
 		_, _, _, h := ObjCoords(ps.leaf.Obj("file_list_scroll"))
 		if h > 0 {
-			n := h / 28
+			scale := 1.0
+			base := 28
+			if t := a.activeTab(); t != nil {
+				scale = a.tabIconScale(t)
+				if t.ViewMode == "tree" {
+					base = 24
+				}
+			}
+			rowHeight := scaledRowHeight(base, scale)
+			n := h / rowHeight
 			if n < 1 {
 				n = 1
 			}
@@ -1422,7 +1442,11 @@ func (a *App) gridColumnCount() int {
 	if ps := a.activePaneState(); ps != nil && ps.leaf != nil {
 		_, _, w, _ := ObjCoords(ps.leaf.Obj("file_grid_scroll"))
 		if w > 0 {
-			n := w / 116
+			scale := 1.0
+			if t := a.activeTab(); t != nil {
+				scale = a.tabIconScale(t)
+			}
+			n := w / scaledGridCardWidth(scale)
 			if n < 1 {
 				n = 1
 			}
@@ -1733,6 +1757,32 @@ func (a *App) handleTouchEvent(ev sdlEvent) {
 
 func (a *App) handleWheelEvent(ev sdlEvent) {
 	a.hideTooltip()
+	a.pointerX, a.pointerY = ev.X, ev.Y
+	ctrl := ev.Mod&modCtrl != 0
+	if ctrl && a.activeScreen == "explorer" && a.overlay == nil {
+		dir := 0
+		if ev.WheelY > 0 {
+			dir = 1
+		} else if ev.WheelY < 0 {
+			dir = -1
+		}
+		if a.showPreview {
+			if panel := a.w("preview_panel"); panel != nil && pointInObj(panel, ev.X, ev.Y) {
+				if dir != 0 {
+					a.adjustPreviewZoom(dir)
+					return
+				}
+			}
+		}
+		if a.settingsBool("layout", "ctrlWheelZoom", true) {
+			if ps := a.paneAtPoint(ev.X, ev.Y); ps != nil && ps.leaf != nil {
+				if dir != 0 {
+					a.adjustPaneIconZoom(ps, dir)
+					return
+				}
+			}
+		}
+	}
 	root := a.activeFocusRoot()
 	if root == nil {
 		return
@@ -1745,8 +1795,9 @@ func (a *App) handleWheelEvent(ev sdlEvent) {
 // clipboardResult is delivered from the clipboard-read goroutine back onto
 // the main UI thread in pump().
 type clipboardResult struct {
-	obj  Obj
-	text string
+	obj      Obj
+	text     string
+	terminal bool
 }
 
 func (a *App) applyClipboardResults() {
@@ -1756,13 +1807,44 @@ func (a *App) applyClipboardResults() {
 	for {
 		select {
 		case res := <-a.clipboardResults:
+			if res.terminal {
+				if a.termFocused && a.showTerminal {
+					a.sendPTY(res.text)
+				}
+				continue
+			}
 			if res.obj != nil && a.keyFocus == res.obj && IsEditable(res.obj) {
-				a.insertTextAtCursor(res.obj, res.text)
+				a.insertTextAtCursor(res.obj, a.normalizePastedTextForField(res.obj, res.text))
 			}
 		default:
 			return
 		}
 	}
+}
+
+func (a *App) pasteTerminalText() {
+	if text := a.readClipboardText(); text != "" {
+		a.sendPTY(text)
+		return
+	}
+	if a.bridge == nil {
+		a.toast("Clipboard unavailable")
+		return
+	}
+	go func(b *BridgeClient) {
+		res, err := b.Call("ui.clipboard_read", map[string]any{}, 1500*time.Millisecond)
+		if err != nil || res == nil {
+			return
+		}
+		text := asString(res["text"], "")
+		if text == "" {
+			return
+		}
+		select {
+		case a.clipboardResults <- clipboardResult{text: text, terminal: true}:
+		default:
+		}
+	}(a.bridge)
 }
 
 func (a *App) openAddressBar() {

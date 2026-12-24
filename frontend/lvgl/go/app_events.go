@@ -1254,14 +1254,21 @@ func (a *App) handleUIEvent(ev uiEvent) {
 		}
 	case "on_pdf_prev":
 		if a.previewPath != "" && a.previewPage > 0 && a.bridge != nil {
-			a.bridge.Request("ui.request_pdf_page", map[string]any{"path": a.previewPath, "page": a.previewPage - 1, "zoom": a.previewZoom})
+			a.bridge.Request("ui.request_pdf_page", map[string]any{"path": a.previewPath, "page": a.previewPage - 1, "zoom": a.pdfRenderZoom()})
 		}
 	case "on_pdf_next":
 		if a.previewPath != "" && a.previewPage+1 < a.previewCount && a.bridge != nil {
-			a.bridge.Request("ui.request_pdf_page", map[string]any{"path": a.previewPath, "page": a.previewPage + 1, "zoom": a.previewZoom})
+			a.bridge.Request("ui.request_pdf_page", map[string]any{"path": a.previewPath, "page": a.previewPage + 1, "zoom": a.pdfRenderZoom()})
 		}
 	case "on_pdf_text_toggle":
 		SetSubjectBool("pdf_show_text", IsChecked(a.w("pv_pdf_text_check")))
+		a.applyPreviewZoom()
+	case "on_preview_zoom_in":
+		a.adjustPreviewZoom(1)
+	case "on_preview_zoom_out":
+		a.adjustPreviewZoom(-1)
+	case "on_preview_zoom_fit":
+		a.resetPreviewZoom()
 	case "on_archive_fmt":
 		SetSubjectBool("archive_show_pass", GetDropdownSelected(ev.Target) >= 3)
 	case "on_emoji_cat_changed", "on_emoji_search_changed":
@@ -1462,7 +1469,7 @@ func (a *App) submitExtractArchive() {
 	if a.overlayID != "extract_archive" || a.overlay == nil {
 		return
 	}
-	dest := strings.TrimSpace(GetTextareaText(a.overlay.Obj("ea_dest")))
+	dest := normalizePathInputText(strings.TrimSpace(GetTextareaText(a.overlay.Obj("ea_dest"))))
 	archive := a.extractPath
 	if archive == "" {
 		archive = a.selectedPrimary()
@@ -1545,7 +1552,7 @@ func (a *App) submitMoveCopy() {
 	if a.overlayID != "move_copy" || a.overlay == nil {
 		return
 	}
-	dest := strings.TrimSpace(GetTextareaText(a.overlay.Obj("mc_dest")))
+	dest := normalizePathInputText(strings.TrimSpace(GetTextareaText(a.overlay.Obj("mc_dest"))))
 	errLbl := a.overlay.Obj("mc_error")
 	if dest == "" {
 		setSettingsError(errLbl, "Destination is required.")
@@ -1587,6 +1594,16 @@ func (a *App) sendPTY(data string) {
 
 func (a *App) handleTerminalKey(ev sdlEvent) bool {
 	ctrl := ev.Mod&modCtrl != 0
+	shift := ev.Mod&modShift != 0
+	if ctrl && shift {
+		switch canonicalKeySym(ev.Sym) {
+		case 'v':
+			a.pasteTerminalText()
+			return true
+		case 'c':
+			return true
+		}
+	}
 	if ctrl {
 		sym := ev.Sym
 		if sym >= 'A' && sym <= 'Z' {
@@ -1709,9 +1726,16 @@ func (a *App) handleMouseButtonMods(button, down, x, y, mods int) {
 		if a.resizeDrag != "" {
 			drag := a.resizeDrag
 			a.resizeDrag = ""
-			if drag == "sidebar" {
+			switch drag {
+			case "sidebar":
 				a.setSettingsChoice("layout", "sidebarWidth", a.sidebarWidth)
 				a.saveSettings()
+			case "preview":
+				a.syncWorkspaceSettings()
+				a.saveSettings()
+				if GetSubjectInt("preview_mode") == 2 && a.previewPath != "" {
+					a.previewPDFAt = time.Now().Add(150 * time.Millisecond)
+				}
 			}
 			a.notifyLayout()
 		}
@@ -1953,6 +1977,7 @@ func (a *App) handleMouseMove(x, y int) {
 		}
 		a.previewWidth = w
 		SetObjWidth(a.w("preview_panel"), w)
+		a.applyPreviewZoom()
 	default:
 		a.updateHoverTooltip(x, y)
 	}

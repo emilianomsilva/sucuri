@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 )
 
 var (
@@ -75,14 +76,22 @@ func (a *App) requestPreview(path string) {
 	}
 	a.previewPath = path
 	a.previewPage = 0
+	a.previewImageW, a.previewImageH = 0, 0
+	a.previewPDFW, a.previewPDFH = 0, 0
+	a.previewPDFAt = time.Time{}
 	if o := a.w("pv_status"); o != nil {
 		SetLabelText(o, filepath.Base(path)+" — Loading…")
 	}
-	a.bridge.Request("ui.request_preview", map[string]any{"path": path})
+	a.bridge.Request("ui.request_preview", map[string]any{"path": path, "zoom": a.pdfRenderZoom()})
 }
 
 func (a *App) clearPreview() {
 	a.previewPath = ""
+	a.previewPage = 0
+	a.previewCount = 0
+	a.previewImageW, a.previewImageH = 0, 0
+	a.previewPDFW, a.previewPDFH = 0, 0
+	a.previewPDFAt = time.Time{}
 	a.setText("pv_status", "No file selected")
 	SetSubjectInt("preview_mode", 0)
 	SetSubjectBool("meta_has_poster", false)
@@ -105,19 +114,27 @@ func decodeB64(s string) []byte {
 }
 
 func (a *App) showPreviewImage(path, title, data string) {
-	png := decodeB64(data)
-	if len(png) == 0 {
+	pngData := decodeB64(data)
+	if len(pngData) == 0 {
 		a.showPreviewMeta(path, title, "Image preview unavailable.")
 		return
 	}
+	w, h := pngDimensions(pngData)
+	if w <= 0 || h <= 0 {
+		a.showPreviewMeta(path, title, "Image preview unavailable.")
+		return
+	}
+	a.previewImageW, a.previewImageH = w, h
 	if img := a.w("pv_image"); img != nil {
-		SetImageDsc(img, NewImagePng(png))
+		SetImageDsc(img, NewImagePng(pngData))
 	}
 	SetSubjectInt("preview_mode", 1)
 	if title == "" {
 		title = filepath.Base(path)
 	}
 	a.setText("pv_status", title)
+	a.previewPDFAt = time.Time{}
+	a.applyPreviewZoom()
 }
 
 func (a *App) showPreviewText(path, title, text string, truncated bool) {
@@ -129,6 +146,8 @@ func (a *App) showPreviewText(path, title, text string, truncated bool) {
 		title = filepath.Base(path)
 	}
 	a.setText("pv_status", title)
+	a.previewPDFAt = time.Time{}
+	a.applyPreviewZoom()
 }
 
 func (a *App) showPreviewMarkdown(path, title, text string) {
@@ -140,6 +159,8 @@ func (a *App) showPreviewMarkdown(path, title, text string) {
 		title = filepath.Base(path)
 	}
 	a.setText("pv_status", title)
+	a.previewPDFAt = time.Time{}
+	a.applyPreviewZoom()
 }
 
 func (a *App) showPreviewMeta(path, title, text string) {
@@ -152,15 +173,21 @@ func (a *App) showPreviewMeta(path, title, text string) {
 		title = filepath.Base(path)
 	}
 	a.setText("pv_status", title)
+	a.previewPDFAt = time.Time{}
+	a.applyPreviewZoom()
 }
 
 func (a *App) showPreviewPDF(path, title string, page, pageCount int, pngBase64, text string) {
 	a.previewPath = path
 	a.previewPage = page
 	a.previewCount = pageCount
-	if png := decodeB64(pngBase64); len(png) > 0 {
+	a.previewPDFAt = time.Time{}
+	if pngData := decodeB64(pngBase64); len(pngData) > 0 {
+		if w, h := pngDimensions(pngData); w > 0 && h > 0 {
+			a.previewPDFW, a.previewPDFH = w, h
+		}
 		if img := a.w("pv_pdf_image"); img != nil {
-			SetImageDsc(img, NewImagePng(png))
+			SetImageDsc(img, NewImagePng(pngData))
 		}
 	}
 	if p := a.w("pv_pdf_page"); p != nil {
@@ -175,6 +202,7 @@ func (a *App) showPreviewPDF(path, title string, page, pageCount int, pngBase64,
 		title = filepath.Base(path)
 	}
 	a.setText("pv_status", title)
+	a.applyPreviewZoom()
 }
 
 func boolToInt(v bool) int {
@@ -374,13 +402,14 @@ func ansiToMarkup(raw string) string {
 }
 
 func (a *App) showPreviewPoster(data string) {
-	png := decodeB64(data)
-	if len(png) == 0 {
+	pngData := decodeB64(data)
+	if len(pngData) == 0 {
 		SetSubjectBool("meta_has_poster", false)
 		return
 	}
 	if img := a.w("pv_meta_poster_img"); img != nil {
-		SetImageDsc(img, NewImagePng(png))
+		SetImageDsc(img, NewImagePng(pngData))
 		SetSubjectBool("meta_has_poster", true)
+		a.applyPreviewMetaZoom()
 	}
 }

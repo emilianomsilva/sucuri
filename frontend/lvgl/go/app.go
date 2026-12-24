@@ -46,6 +46,7 @@ type Tab struct {
 	DirCount   int
 	Bytes      int64
 	Filter     string
+	IconScale  float64
 	Appearance PaneAppearance
 }
 
@@ -195,12 +196,21 @@ type App struct {
 
 	// thumbnails and preview
 	thumbnails     map[string]ImageDsc
-	thumbRequested map[string]bool
+	thumbRequested map[string]int
 	fileTreeExpand map[string]bool
 	previewPath    string
 	previewPage    int
 	previewCount   int
 	previewZoom    float64
+	previewImageW  int
+	previewImageH  int
+	previewPDFW    int
+	previewPDFH    int
+	previewPDFAt   time.Time
+
+	// deferred workspace persistence (coalesces wheel zoom and drag bursts)
+	layoutNotifyDirty bool
+	layoutNotifyAt    time.Time
 
 	// resizing / dragging
 	sidebarWidth  int
@@ -347,7 +357,7 @@ func NewApp(initialPath string, explicit bool) *App {
 		treeExpand:        map[string]bool{},
 		fileTreeExpand:    make(map[string]bool),
 		thumbnails:        make(map[string]ImageDsc),
-		thumbRequested:    make(map[string]bool),
+		thumbRequested:    make(map[string]int),
 		dynOwners:         make(map[string]map[uintptr]func()),
 		transfers:         make(map[string]map[string]any),
 		settingsHits:      make(map[uintptr]string),
@@ -909,6 +919,29 @@ func (a *App) notifyLayout() {
 	a.bridge.Request("ui.layout_changed", map[string]any{"layout": layout})
 }
 
+func (a *App) scheduleLayoutNotify() {
+	a.layoutNotifyDirty = true
+	a.layoutNotifyAt = time.Now().Add(120 * time.Millisecond)
+}
+
+func (a *App) flushLayoutNotify() {
+	if !a.layoutNotifyDirty || time.Now().Before(a.layoutNotifyAt) {
+		return
+	}
+	a.layoutNotifyDirty = false
+	a.syncWorkspaceSettings()
+	a.saveSettings()
+	a.notifyLayout()
+}
+
+func (a *App) syncWorkspaceSettings() {
+	if a.settings == nil {
+		a.settings = map[string]any{}
+	}
+	setNested(a.settings, "layout", "previewWidth", a.previewWidth)
+	setNested(a.settings, "layout", "previewZoom", normalizePreviewZoom(a.previewZoom))
+}
+
 func (a *App) layoutJSON() map[string]any {
 	if a.layout == nil {
 		a.layout = &PaneLayout{Pane: a.activePane(), Ratio: 0.5}
@@ -937,6 +970,7 @@ func (a *App) workspaceStateJSON() map[string]any {
 		"show_terminal":           a.showTerminal,
 		"sidebar_width":           a.sidebarWidth,
 		"preview_width":           a.previewWidth,
+		"preview_zoom":            normalizePreviewZoom(a.previewZoom),
 		"sections":                sections,
 		"theme_id":                a.themeID,
 		"default_pane_appearance": serializePaneAppearance(a.defaultPaneAppearance),
@@ -997,6 +1031,7 @@ func (a *App) serializeLayoutNode(n *PaneLayout) map[string]any {
 				"id": t.ID, "path": t.Path, "view_mode": t.ViewMode, "sort_by": t.SortBy,
 				"sort_order": t.SortOrder, "selected": keysOfSelected(t.Selected),
 				"filter": t.Filter, "history": hist, "hist_index": t.HistIdx,
+				"icon_scale": a.tabIconScale(t),
 				"appearance": serializePaneAppearance(t.Appearance),
 			})
 		}
@@ -1523,7 +1558,7 @@ func (a *App) copySelected(cut bool) {
 	for _, s := range sel {
 		paths = append(paths, s)
 	}
-	a.sendAction("clipboard.write_files", map[string]any{"paths": paths})
+	a.sendAction("clipboard.write_files", map[string]any{"paths": paths, "cut": cut})
 	if cut {
 		a.toast("Cut to clipboard")
 	} else {
@@ -1534,26 +1569,7 @@ func (a *App) copySelected(cut bool) {
 // copyPathToClipboard is implemented in clipboard.go together with the other
 // clipboard text helpers.
 
-func (a *App) pasteInto(dest string) {
-	if dest == "" {
-		dest = a.currentDir()
-	}
-	payload := map[string]any{"dest_dir": dest}
-	if len(a.clipboard) > 0 {
-		srcs := make([]any, 0, len(a.clipboard))
-		for _, s := range a.clipboard {
-			srcs = append(srcs, s)
-		}
-		payload["srcs"] = srcs
-		if a.clipboardCut {
-			payload["kind"] = "move"
-		} else {
-			payload["kind"] = "copy"
-		}
-	}
-	a.sendAction("file.paste", payload)
-	a.toast("Paste started")
-}
+// pasteInto is implemented in clipboard_uri.go together with URI/path parsing.
 
 func (a *App) trashSelected() {
 	sel := a.selectedPaths()
@@ -1864,6 +1880,19 @@ func (a *App) applySavedSettings(s map[string]any) {
 			a.sidebarWidth = w
 		}
 	}
+	if v := nestedVal(s, "layout", "previewWidth"); v != nil {
+		w := int(asInt64(v, int64(a.previewWidth)))
+		if w >= 120 && w <= 720 {
+			a.previewWidth = w
+		}
+	}
+	if v := nestedVal(s, "layout", "previewZoom"); v != nil {
+		a.previewZoom = normalizePreviewZoom(asFloat(v))
+	}
+	if preview := a.w("preview_panel"); preview != nil {
+		SetObjWidth(preview, a.previewWidth)
+	}
+	a.updatePreviewZoomUI()
 	if v := nestedVal(s, "appearance", "themeId"); v != nil {
 		tid := asString(v, "catppuccin_mocha")
 		a.themeID = themeKey(tid)
@@ -1997,6 +2026,11 @@ func (a *App) tickTimers() {
 			a.updateStatus()
 		}
 	}
+	a.flushLayoutNotify()
+	if !a.previewPDFAt.IsZero() && !now.Before(a.previewPDFAt) {
+		a.previewPDFAt = time.Time{}
+		a.refreshPreviewPDF()
+	}
 }
 
 func (a *App) pump() {
@@ -2053,6 +2087,7 @@ func (a *App) shutdown() {
 		closeParams := map[string]any{
 			"window_state": win, "session_layout": a.layoutJSON(),
 		}
+		a.syncWorkspaceSettings()
 		if a.settings != nil {
 			closeParams["settings"] = a.settings
 		}

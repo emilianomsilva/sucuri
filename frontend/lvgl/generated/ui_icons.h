@@ -17,7 +17,17 @@ const lv_font_t *ui_get_icon_font_lucide(void);
 const lv_font_t *ui_get_icon_font_lucide_16(void);
 const lv_font_t *ui_get_icon_font_lucide_18(void);
 const lv_font_t *ui_get_icon_font_lucide_20(void);
+const lv_font_t *ui_get_icon_font_lucide_24(void);
+const lv_font_t *ui_get_icon_font_lucide_28(void);
+const lv_font_t *ui_get_icon_font_lucide_32(void);
+const lv_font_t *ui_get_icon_font_lucide_36(void);
 const lv_font_t *ui_get_icon_font_lucide_40(void);
+const lv_font_t *ui_get_icon_font_lucide_48(void);
+const lv_font_t *ui_get_icon_font_lucide_56(void);
+const lv_font_t *ui_get_icon_font_lucide_64(void);
+const lv_font_t *ui_get_icon_font_lucide_80(void);
+const lv_font_t *ui_get_icon_font_lucide_100(void);
+const lv_font_t *ui_get_icon_font_lucide_120(void);
 
 #ifdef __cplusplus
 } /* extern "C" */

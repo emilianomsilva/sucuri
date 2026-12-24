@@ -9,7 +9,7 @@ same repository. The application therefore calls the backend through
 - no child process spawn
 - no stdio pipe framing
 - no JSON encode/decode per request/event
-- one executable for the Windows/zip distribution (plus DLLs/assets)
+- one executable for the Windows setup installer distribution (plus DLLs/assets)
 - events are delivered through a buffered Go channel
 - requests are dispatched in FIFO order by a single worker loop, preserving
   ordering of state-changing UI commands/layout/settings while backend jobs
@@ -36,6 +36,9 @@ When neither is supplied, no bridge binary is needed.
   `protocol.shutdown`
 - paths: POSIX absolute, Windows absolute and UNC paths round-trip unchanged;
   virtual URIs are opaque
+- UI clipboard helper methods: `ui.clipboard_read` for text and
+  `ui.clipboard_read_files` for external file lists (returns `paths` and `cut`);
+  passthrough actions `clipboard.write_text` / `clipboard.write_files`
 - error codes: stable codes from the schema
 
 This is kept for `sucuri-worker`, the archived Qt+Go path, and `sucuri-bridge`

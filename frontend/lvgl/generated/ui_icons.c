@@ -14328,6 +14328,38 @@ const lv_font_t *ui_get_icon_font_lucide_20(void)
     }
     return ui_icon_ttf_lucide_font_20;
 }
+static lv_font_t *ui_icon_ttf_lucide_font_24 = NULL;
+const lv_font_t *ui_get_icon_font_lucide_24(void)
+{
+    if (ui_icon_ttf_lucide_font_24 == NULL) {
+        ui_icon_ttf_lucide_font_24 = lv_tiny_ttf_create_data(ui_icon_ttf_lucide_data, sizeof(ui_icon_ttf_lucide_data), 24);
+    }
+    return ui_icon_ttf_lucide_font_24;
+}
+static lv_font_t *ui_icon_ttf_lucide_font_28 = NULL;
+const lv_font_t *ui_get_icon_font_lucide_28(void)
+{
+    if (ui_icon_ttf_lucide_font_28 == NULL) {
+        ui_icon_ttf_lucide_font_28 = lv_tiny_ttf_create_data(ui_icon_ttf_lucide_data, sizeof(ui_icon_ttf_lucide_data), 28);
+    }
+    return ui_icon_ttf_lucide_font_28;
+}
+static lv_font_t *ui_icon_ttf_lucide_font_32 = NULL;
+const lv_font_t *ui_get_icon_font_lucide_32(void)
+{
+    if (ui_icon_ttf_lucide_font_32 == NULL) {
+        ui_icon_ttf_lucide_font_32 = lv_tiny_ttf_create_data(ui_icon_ttf_lucide_data, sizeof(ui_icon_ttf_lucide_data), 32);
+    }
+    return ui_icon_ttf_lucide_font_32;
+}
+static lv_font_t *ui_icon_ttf_lucide_font_36 = NULL;
+const lv_font_t *ui_get_icon_font_lucide_36(void)
+{
+    if (ui_icon_ttf_lucide_font_36 == NULL) {
+        ui_icon_ttf_lucide_font_36 = lv_tiny_ttf_create_data(ui_icon_ttf_lucide_data, sizeof(ui_icon_ttf_lucide_data), 36);
+    }
+    return ui_icon_ttf_lucide_font_36;
+}
 static lv_font_t *ui_icon_ttf_lucide_font_40 = NULL;
 const lv_font_t *ui_get_icon_font_lucide_40(void)
 {
@@ -14335,4 +14367,52 @@ const lv_font_t *ui_get_icon_font_lucide_40(void)
         ui_icon_ttf_lucide_font_40 = lv_tiny_ttf_create_data(ui_icon_ttf_lucide_data, sizeof(ui_icon_ttf_lucide_data), 40);
     }
     return ui_icon_ttf_lucide_font_40;
+}
+static lv_font_t *ui_icon_ttf_lucide_font_48 = NULL;
+const lv_font_t *ui_get_icon_font_lucide_48(void)
+{
+    if (ui_icon_ttf_lucide_font_48 == NULL) {
+        ui_icon_ttf_lucide_font_48 = lv_tiny_ttf_create_data(ui_icon_ttf_lucide_data, sizeof(ui_icon_ttf_lucide_data), 48);
+    }
+    return ui_icon_ttf_lucide_font_48;
+}
+static lv_font_t *ui_icon_ttf_lucide_font_56 = NULL;
+const lv_font_t *ui_get_icon_font_lucide_56(void)
+{
+    if (ui_icon_ttf_lucide_font_56 == NULL) {
+        ui_icon_ttf_lucide_font_56 = lv_tiny_ttf_create_data(ui_icon_ttf_lucide_data, sizeof(ui_icon_ttf_lucide_data), 56);
+    }
+    return ui_icon_ttf_lucide_font_56;
+}
+static lv_font_t *ui_icon_ttf_lucide_font_64 = NULL;
+const lv_font_t *ui_get_icon_font_lucide_64(void)
+{
+    if (ui_icon_ttf_lucide_font_64 == NULL) {
+        ui_icon_ttf_lucide_font_64 = lv_tiny_ttf_create_data(ui_icon_ttf_lucide_data, sizeof(ui_icon_ttf_lucide_data), 64);
+    }
+    return ui_icon_ttf_lucide_font_64;
+}
+static lv_font_t *ui_icon_ttf_lucide_font_80 = NULL;
+const lv_font_t *ui_get_icon_font_lucide_80(void)
+{
+    if (ui_icon_ttf_lucide_font_80 == NULL) {
+        ui_icon_ttf_lucide_font_80 = lv_tiny_ttf_create_data(ui_icon_ttf_lucide_data, sizeof(ui_icon_ttf_lucide_data), 80);
+    }
+    return ui_icon_ttf_lucide_font_80;
+}
+static lv_font_t *ui_icon_ttf_lucide_font_100 = NULL;
+const lv_font_t *ui_get_icon_font_lucide_100(void)
+{
+    if (ui_icon_ttf_lucide_font_100 == NULL) {
+        ui_icon_ttf_lucide_font_100 = lv_tiny_ttf_create_data(ui_icon_ttf_lucide_data, sizeof(ui_icon_ttf_lucide_data), 100);
+    }
+    return ui_icon_ttf_lucide_font_100;
+}
+static lv_font_t *ui_icon_ttf_lucide_font_120 = NULL;
+const lv_font_t *ui_get_icon_font_lucide_120(void)
+{
+    if (ui_icon_ttf_lucide_font_120 == NULL) {
+        ui_icon_ttf_lucide_font_120 = lv_tiny_ttf_create_data(ui_icon_ttf_lucide_data, sizeof(ui_icon_ttf_lucide_data), 120);
+    }
+    return ui_icon_ttf_lucide_font_120;
 }

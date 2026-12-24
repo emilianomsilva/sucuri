@@ -4753,7 +4753,7 @@
                 "preview_handle"
               ],
               "size": {
-                "width": 5,
+                "width": 10,
                 "height": "100%"
               },
               "bind": {
@@ -4797,6 +4797,124 @@
                 }
               },
               "children": [
+                {
+                  "kind": "obj",
+                  "id": "pv_toolbar",
+                  "size": {
+                    "width": "100%",
+                    "height": 26
+                  },
+                  "layout": {
+                    "type": "flex",
+                    "flex": {
+                      "flow": "row",
+                      "cross_place": "center"
+                    }
+                  },
+                  "styles": {
+                    "main": {
+                      "default": {
+                        "pad_column": 4
+                      }
+                    }
+                  },
+                  "children": [
+                    {
+                      "kind": "button",
+                      "id": "pv_zoom_out",
+                      "classes": [
+                        "chrome_btn"
+                      ],
+                      "size": {
+                        "height": 24
+                      },
+                      "events": {
+                        "clicked": "on_preview_zoom_out"
+                      },
+                      "input": {
+                        "focusable": true,
+                        "accessible_label": "t:preview.zoomOut"
+                      },
+                      "children": [
+                        {
+                          "kind": "label",
+                          "properties": {
+                            "text": "-"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "label",
+                      "id": "pv_zoom_label",
+                      "classes": [
+                        "txt_muted"
+                      ],
+                      "size": {
+                        "width": 48
+                      },
+                      "styles": {
+                        "main": {
+                          "default": {
+                            "text_align": "center"
+                          }
+                        }
+                      },
+                      "properties": {
+                        "text": "100%"
+                      }
+                    },
+                    {
+                      "kind": "button",
+                      "id": "pv_zoom_in",
+                      "classes": [
+                        "chrome_btn"
+                      ],
+                      "size": {
+                        "height": 24
+                      },
+                      "events": {
+                        "clicked": "on_preview_zoom_in"
+                      },
+                      "input": {
+                        "focusable": true,
+                        "accessible_label": "t:preview.zoomIn"
+                      },
+                      "children": [
+                        {
+                          "kind": "label",
+                          "properties": {
+                            "text": "+"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "button",
+                      "id": "pv_zoom_fit",
+                      "classes": [
+                        "chrome_btn"
+                      ],
+                      "size": {
+                        "height": 24
+                      },
+                      "events": {
+                        "clicked": "on_preview_zoom_fit"
+                      },
+                      "input": {
+                        "focusable": true
+                      },
+                      "children": [
+                        {
+                          "kind": "label",
+                          "properties": {
+                            "text": "t:preview.fit"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
                 {
                   "kind": "label",
                   "id": "pv_status",
@@ -4888,11 +5006,15 @@
                             "type": "flex",
                             "flex": {
                               "flow": "column",
-                              "main_place": "center",
-                              "cross_place": "center"
+                              "main_place": "start",
+                              "cross_place": "start"
                             },
                             "item": {
                               "flex_grow": 1
+                            },
+                            "scroll": {
+                              "direction": "all",
+                              "scrollbar_mode": "auto"
                             }
                           },
                           "children": [
@@ -4902,11 +5024,6 @@
                               "size": {
                                 "width": "100%",
                                 "height": 240
-                              },
-                              "layout": {
-                                "item": {
-                                  "flex_grow": 1
-                                }
                               },
                               "properties": {
                                 "inner_align": "contain"
@@ -5058,11 +5175,15 @@
                             "type": "flex",
                             "flex": {
                               "flow": "column",
-                              "main_place": "center",
-                              "cross_place": "center"
+                              "main_place": "start",
+                              "cross_place": "start"
                             },
                             "item": {
                               "flex_grow": 1
+                            },
+                            "scroll": {
+                              "direction": "all",
+                              "scrollbar_mode": "auto"
                             }
                           },
                           "bind": {
@@ -5078,11 +5199,6 @@
                               "size": {
                                 "width": "100%",
                                 "height": 240
-                              },
-                              "layout": {
-                                "item": {
-                                  "flex_grow": 1
-                                }
                               },
                               "properties": {
                                 "inner_align": "contain"
@@ -5250,6 +5366,10 @@
                         },
                         "item": {
                           "flex_grow": 1
+                        },
+                        "scroll": {
+                          "direction": "ver",
+                          "scrollbar_mode": "auto"
                         }
                       },
                       "styles": {
@@ -11426,6 +11546,1976 @@
               },
               "properties": {
                 "src": "&ft_ocean_word_40"
+              }
+            },
+            {
+              "kind": "obj",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "flags": [
+                "hidden"
+              ],
+              "icon": "file",
+              "icon_size": 24
+            },
+            {
+              "kind": "obj",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "flags": [
+                "hidden"
+              ],
+              "icon": "file",
+              "icon_size": 28
+            },
+            {
+              "kind": "obj",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "flags": [
+                "hidden"
+              ],
+              "icon": "file",
+              "icon_size": 32
+            },
+            {
+              "kind": "obj",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "flags": [
+                "hidden"
+              ],
+              "icon": "file",
+              "icon_size": 36
+            },
+            {
+              "kind": "obj",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "flags": [
+                "hidden"
+              ],
+              "icon": "file",
+              "icon_size": 48
+            },
+            {
+              "kind": "obj",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "flags": [
+                "hidden"
+              ],
+              "icon": "file",
+              "icon_size": 56
+            },
+            {
+              "kind": "obj",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "flags": [
+                "hidden"
+              ],
+              "icon": "file",
+              "icon_size": 64
+            },
+            {
+              "kind": "obj",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "flags": [
+                "hidden"
+              ],
+              "icon": "file",
+              "icon_size": 80
+            },
+            {
+              "kind": "obj",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "flags": [
+                "hidden"
+              ],
+              "icon": "file",
+              "icon_size": 100
+            },
+            {
+              "kind": "obj",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "flags": [
+                "hidden"
+              ],
+              "icon": "file",
+              "icon_size": 120
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_archive_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_audio_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_candy_archive_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_candy_audio_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_candy_code_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_candy_database_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_candy_disc_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_candy_excel_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_candy_exec_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_candy_folder_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_candy_font_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_candy_generic_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_candy_image_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_candy_markdown_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_candy_pdf_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_candy_powerpoint_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_candy_text_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_candy_video_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_candy_word_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_code_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_crimson_archive_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_crimson_audio_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_crimson_code_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_crimson_database_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_crimson_disc_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_crimson_excel_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_crimson_exec_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_crimson_folder_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_crimson_font_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_crimson_generic_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_crimson_image_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_crimson_markdown_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_crimson_pdf_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_crimson_powerpoint_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_crimson_text_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_crimson_video_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_crimson_word_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_database_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_disc_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_dusk_archive_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_dusk_audio_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_dusk_code_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_dusk_database_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_dusk_disc_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_dusk_excel_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_dusk_exec_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_dusk_folder_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_dusk_font_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_dusk_generic_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_dusk_image_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_dusk_markdown_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_dusk_pdf_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_dusk_powerpoint_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_dusk_text_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_dusk_video_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_dusk_word_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_ember_archive_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_ember_audio_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_ember_code_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_ember_database_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_ember_disc_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_ember_excel_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_ember_exec_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_ember_folder_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_ember_font_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_ember_generic_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_ember_image_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_ember_markdown_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_ember_pdf_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_ember_powerpoint_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_ember_text_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_ember_video_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_ember_word_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_excel_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_exec_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_folder_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_folder_open_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_font_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_forest_archive_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_forest_audio_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_forest_code_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_forest_database_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_forest_disc_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_forest_excel_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_forest_exec_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_forest_folder_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_forest_font_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_forest_generic_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_forest_image_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_forest_markdown_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_forest_pdf_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_forest_powerpoint_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_forest_text_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_forest_video_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_forest_word_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_generic_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_grape_archive_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_grape_audio_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_grape_code_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_grape_database_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_grape_disc_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_grape_excel_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_grape_exec_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_grape_folder_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_grape_font_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_grape_generic_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_grape_image_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_grape_markdown_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_grape_pdf_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_grape_powerpoint_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_grape_text_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_grape_video_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_grape_word_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_image_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_markdown_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_mono_archive_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_mono_audio_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_mono_code_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_mono_database_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_mono_disc_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_mono_excel_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_mono_exec_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_mono_folder_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_mono_font_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_mono_generic_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_mono_image_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_mono_markdown_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_mono_pdf_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_mono_powerpoint_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_mono_text_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_mono_video_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_mono_word_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_neon_archive_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_neon_audio_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_neon_code_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_neon_database_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_neon_disc_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_neon_excel_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_neon_exec_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_neon_folder_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_neon_font_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_neon_generic_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_neon_image_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_neon_markdown_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_neon_pdf_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_neon_powerpoint_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_neon_text_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_neon_video_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_neon_word_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_ocean_archive_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_ocean_audio_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_ocean_code_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_ocean_database_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_ocean_disc_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_ocean_excel_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_ocean_exec_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_ocean_folder_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_ocean_font_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_ocean_generic_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_ocean_image_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_ocean_markdown_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_ocean_pdf_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_ocean_powerpoint_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_ocean_text_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_ocean_video_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_ocean_word_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_pdf_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_powerpoint_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_text_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_video_64"
+              }
+            },
+            {
+              "kind": "image",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "properties": {
+                "src": "&ft_word_64"
+              }
+            },
+            {
+              "kind": "label",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "flags": [
+                "hidden"
+              ],
+              "styles": {
+                "main": {
+                  "default": {
+                    "text_font": "&mono_14"
+                  }
+                }
+              },
+              "properties": {
+                "text": ""
+              }
+            },
+            {
+              "kind": "label",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "flags": [
+                "hidden"
+              ],
+              "styles": {
+                "main": {
+                  "default": {
+                    "text_font": "&mono_16"
+                  }
+                }
+              },
+              "properties": {
+                "text": ""
+              }
+            },
+            {
+              "kind": "label",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "flags": [
+                "hidden"
+              ],
+              "styles": {
+                "main": {
+                  "default": {
+                    "text_font": "&mono_18"
+                  }
+                }
+              },
+              "properties": {
+                "text": ""
+              }
+            },
+            {
+              "kind": "label",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "flags": [
+                "hidden"
+              ],
+              "styles": {
+                "main": {
+                  "default": {
+                    "text_font": "&mono_20"
+                  }
+                }
+              },
+              "properties": {
+                "text": ""
+              }
+            },
+            {
+              "kind": "label",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "flags": [
+                "hidden"
+              ],
+              "styles": {
+                "main": {
+                  "default": {
+                    "text_font": "&mono_24"
+                  }
+                }
+              },
+              "properties": {
+                "text": ""
+              }
+            },
+            {
+              "kind": "label",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "flags": [
+                "hidden"
+              ],
+              "styles": {
+                "main": {
+                  "default": {
+                    "text_font": "&mono_28"
+                  }
+                }
+              },
+              "properties": {
+                "text": ""
+              }
+            },
+            {
+              "kind": "label",
+              "size": {
+                "width": 1,
+                "height": 1
+              },
+              "flags": [
+                "hidden"
+              ],
+              "styles": {
+                "main": {
+                  "default": {
+                    "text_font": "&mono_32"
+                  }
+                }
+              },
+              "properties": {
+                "text": ""
               }
             }
           ]

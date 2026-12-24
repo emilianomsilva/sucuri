@@ -15,11 +15,33 @@ only the Go/C application and its supporting assets, tools and docs.
 - Legacy archive: <https://github.com/emilianomsilva/ugly-ducling>
 - Split inventory and provenance: [`docs/REPO_SPLIT.md`](docs/REPO_SPLIT.md)
 
+## Install (copy and paste)
+
+Linux x86_64 (downloads the latest release, verifies `SHA256SUMS`, installs
+launcher, icons and desktop entry):
+
+```sh
+curl -fsSL https://github.com/emilianomsilva/sucuri/releases/latest/download/install.sh | sh
+```
+
+Windows x86_64 (PowerShell; downloads `sucuri-windows-x86_64-setup.exe` and
+runs the per-user Inno Setup installer):
+
+```powershell
+curl.exe -fL https://github.com/emilianomsilva/sucuri/releases/latest/download/sucuri-windows-x86_64-setup.exe -o "$env:TEMP\SucuriSetup.exe"; & "$env:TEMP\SucuriSetup.exe"
+```
+
+Versions, nightly links and silent-install notes are in
+[`docs/RELEASES.md`](docs/RELEASES.md); Windows binaries are unsigned for now.
+
 ## Features
 
 - Multi-pane browsing with splits, tabs, list/details/grid/columns/tree views
 - Full keyboard operation with configurable shortcuts, focus traversal,
   inline text editing, clipboard, menu navigation and typeahead
+- Ctrl+wheel icon-size zoom per tab (persisted), preview pane resize and
+  zoom controls (image, PDF, text, Markdown and metadata), DPI-aware sharp
+  rendering, and external text/file clipboard interoperability
 - Ctrl+click selection toggle across list, grid, tree and columns views
 - Hover tooltips for every button (explicit accessible labels with translated
   visible-label fallback)
@@ -47,7 +69,10 @@ only the Go/C application and its supporting assets, tools and docs.
   `LVGL_SOURCE_DIR=/path/to/lvgl`). The UI generator is **not** needed to build:
   generated C is committed under `frontend/lvgl/generated/`.
 - Optional runtime CLI tools for some features: Poppler, ffmpeg/ffprobe, tar,
-  7z, ImageMagick/rsvg-convert
+  7z, ImageMagick/rsvg-convert; on Linux `wl-clipboard`/`xclip` for file
+  clipboard interop with desktop file managers
+- Set `SUCURI_DEBUG_DISPLAY=1` to log SDL video driver, display DPI, window,
+  renderer output and LVGL resolution/scale diagnostics to stderr
 
 ## Build
 
@@ -75,9 +100,10 @@ scripts/install.sh --skip-build
 
 ### Windows
 
-Use MSYS2 MINGW64 with GCC, CMake, Ninja, pkg-config, SDL2 and Go; see
-[`docs/WINDOWS.md`](docs/WINDOWS.md). CI builds the portable zip on every
-push via [`.github/workflows/release.yml`](.github/workflows/release.yml).
+Use MSYS2 MINGW64 with GCC, CMake, Ninja, pkg-config, SDL2, Go and Inno Setup
+6; see [`docs/WINDOWS.md`](docs/WINDOWS.md). CI builds the per-user
+`sucuri-windows-x86_64-setup.exe` installer on every push via
+[`.github/workflows/release.yml`](.github/workflows/release.yml).
 
 ### Tests
 
@@ -118,6 +144,6 @@ UI_CODEGEN=/path/to/json-to-lvgl-generator tools/regen_ui.sh --check
 
 ## Releases
 
-GitHub Actions builds Linux and Windows archives on pushes/tags and publishes
-them to releases. Stable download links and install commands are documented in
-[`docs/RELEASES.md`](docs/RELEASES.md).
+GitHub Actions builds the Linux archive and the Windows setup installer on
+pushes/tags and publishes them to GitHub Releases. Stable download links and
+install commands are documented in [`docs/RELEASES.md`](docs/RELEASES.md).

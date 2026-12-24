@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(sucuri LANGUAGES C)
+project(sucuri VERSION 0.1.1 LANGUAGES C)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -77,7 +77,7 @@ if(TARGET sucuri_ui AND GO_EXECUTABLE)
         COMMAND ${GO_EXECUTABLE} test ./...
         WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/frontend/lvgl/go)
     set_tests_properties(sucuri_go PROPERTIES
-        TIMEOUT 300
+        TIMEOUT 600
         ENVIRONMENT "CGO_ENABLED=1;GOCACHE=${CMAKE_BINARY_DIR}/go-cache;CGO_CFLAGS=${SUCURI_GO_TEST_CFLAGS};CGO_LDFLAGS=${SUCURI_GO_TEST_LDFLAGS}"
     )
 endif()

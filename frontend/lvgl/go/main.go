@@ -9,9 +9,30 @@ import (
 	"syscall"
 )
 
+// appVersion and buildDate are injected by the CMake build so the linked
+// binary, --version output and Settings -> About always match the release.
+var (
+	appVersion = "0.1.1"
+	buildDate  = "dev"
+)
+
 // buildStamp is set by the CMake build to the hash of the linked C UI archive
 // so Go's build cache invalidates when regenerated C/font/icon assets change.
 var buildStamp = "dev"
+
+func versionText() string {
+	if appVersion == "" {
+		return "0.1.1"
+	}
+	return appVersion
+}
+
+func buildDateText() string {
+	if buildDate == "" {
+		return "dev"
+	}
+	return buildDate
+}
 
 func main() {
 	bridgePath := ""
@@ -25,7 +46,7 @@ func main() {
 			bridgePath = args[i+1]
 			i++
 		case a == "--version":
-			fmt.Println("sucuri 0.1.0 (Go + C/LVGL 9.6.1)")
+			fmt.Printf("sucuri %s (Go + C/LVGL 9.6.1)\nBuild: %s\n", versionText(), buildDateText())
 			return
 		case a == "-h" || a == "--help":
 			fmt.Println("Usage: sucuri [--bridge PATH] [--select PATH] [PATH]")

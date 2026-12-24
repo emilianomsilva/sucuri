@@ -187,8 +187,12 @@ func (s *Server) handleThumbnailCommand(params map[string]any) (map[string]any, 
 
 func (s *Server) handlePreviewCommand(params map[string]any) (map[string]any, error) {
 	path := strValue(params, "path")
+	zoom := 1.0
+	if v, ok := params["zoom"]; ok {
+		zoom = asFloat(v)
+	}
 	if path != "" {
-		s.requestPreview(path)
+		s.requestPreview(path, zoom)
 	}
 	return map[string]any{}, nil
 }
@@ -446,6 +450,21 @@ func (s *Server) handleClipboardReadCommand(params map[string]any) (map[string]a
 		return nil, err
 	}
 	return map[string]any{"text": strValue(res, "text")}, nil
+}
+
+func (s *Server) handleClipboardReadFilesCommand(params map[string]any) (map[string]any, error) {
+	res, err := s.call("system", "system.clipboard_read_files", map[string]any{})
+	if err != nil {
+		return nil, err
+	}
+	paths := stringList(res["paths"])
+	if paths == nil {
+		paths = []string{}
+	}
+	return map[string]any{
+		"paths": paths,
+		"cut":   boolValue(res, false, "cut"),
+	}, nil
 }
 
 // absPath is a small helper used by preview/actions.

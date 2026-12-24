@@ -12304,6 +12304,122 @@
                               "width": 168
                             },
                             "properties": {
+                              "text": "t:settings.aboutVersionLabel"
+                            }
+                          },
+                          {
+                            "kind": "label",
+                            "id": "about_version_value",
+                            "classes": [
+                              "txt_primary"
+                            ],
+                            "properties": {
+                              "text": "0.1.1"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "obj",
+                        "classes": [
+                          "settings_row_divider"
+                        ],
+                        "size": {
+                          "width": "100%",
+                          "height": 1
+                        }
+                      },
+                      {
+                        "kind": "obj",
+                        "classes": [
+                          "settings_row"
+                        ],
+                        "size": {
+                          "width": "100%",
+                          "height": "content"
+                        },
+                        "layout": {
+                          "type": "flex",
+                          "flex": {
+                            "flow": "row",
+                            "cross_place": "center"
+                          }
+                        },
+                        "styles": {
+                          "main": {
+                            "default": {
+                              "pad_column": 12
+                            }
+                          }
+                        },
+                        "children": [
+                          {
+                            "kind": "label",
+                            "classes": [
+                              "settings_row_label"
+                            ],
+                            "size": {
+                              "width": 168
+                            },
+                            "properties": {
+                              "text": "t:settings.aboutBuildDateLabel"
+                            }
+                          },
+                          {
+                            "kind": "label",
+                            "id": "about_build_date_value",
+                            "classes": [
+                              "txt_primary"
+                            ],
+                            "properties": {
+                              "text": "dev"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "obj",
+                        "classes": [
+                          "settings_row_divider"
+                        ],
+                        "size": {
+                          "width": "100%",
+                          "height": 1
+                        }
+                      },
+                      {
+                        "kind": "obj",
+                        "classes": [
+                          "settings_row"
+                        ],
+                        "size": {
+                          "width": "100%",
+                          "height": "content"
+                        },
+                        "layout": {
+                          "type": "flex",
+                          "flex": {
+                            "flow": "row",
+                            "cross_place": "center"
+                          }
+                        },
+                        "styles": {
+                          "main": {
+                            "default": {
+                              "pad_column": 12
+                            }
+                          }
+                        },
+                        "children": [
+                          {
+                            "kind": "label",
+                            "classes": [
+                              "settings_row_label"
+                            ],
+                            "size": {
+                              "width": 168
+                            },
+                            "properties": {
                               "text": "t:settings.aboutLicenseLabel"
                             }
                           },

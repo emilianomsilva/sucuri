@@ -182,7 +182,7 @@ func (s *Server) handleHello(req protocol.Request) error {
 	result := map[string]any{
 		"protocol_version": protocol.ProtocolVersion,
 		"module":           s.module,
-		"module_version":   "0.1.0",
+		"module_version":   "0.1.1",
 		"backend":          "go",
 		"capabilities": map[string]any{
 			"methods":          moduleMethods(s.module),
