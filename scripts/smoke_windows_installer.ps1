@@ -105,6 +105,14 @@ if (!$shortcut) {
 }
 Write-Host "Start Menu shortcut: $($shortcut.FullName)"
 
+Write-Host "Installed binaries and DLLs:"
+Get-ChildItem -Path $dir -Include "*.exe","*.dll" -File -Recurse |
+    Select-Object Name, Length | Format-Table -AutoSize | Out-String | Write-Host
+
+if (!(Test-Path (Join-Path $dir "SDL2.dll"))) {
+    throw "SDL2.dll missing after install"
+}
+
 $versionOut = Join-Path $env:RUNNER_TEMP "sucuri-version.txt"
 $versionErr = Join-Path $env:RUNNER_TEMP "sucuri-version.err"
 Remove-Item -Force $versionOut, $versionErr -ErrorAction SilentlyContinue
@@ -117,6 +125,31 @@ if ($null -eq $versionExit) { $versionExit = 0 }
 if ($versionExit -ne 0) {
     Get-Content $versionErr -ErrorAction SilentlyContinue | Out-Host
     throw "installed sucuri --version failed: $versionExit"
+}
+
+# Verify SDL2 (+ sdl2-compat -> SDL3.dll and all transitive DLLs) loads
+# without MSYS2/MinGW directories on PATH, matching a clean end-user Windows PC.
+$origPath = $env:PATH
+$origVideo = $env:SDL_VIDEODRIVER
+$sdlOut = Join-Path $env:RUNNER_TEMP "sucuri-sdl.txt"
+$sdlErr = Join-Path $env:RUNNER_TEMP "sucuri-sdl.err"
+Remove-Item -Force $sdlOut, $sdlErr -ErrorAction SilentlyContinue
+try {
+    $env:PATH = (($origPath -split ';') | Where-Object { $_ -and $_ -notmatch '(?i)(msys|mingw)' }) -join ';'
+    $env:SDL_VIDEODRIVER = "dummy"
+    $sp = Start-Process -FilePath (Join-Path $dir "sucuri.exe") -ArgumentList "--check-sdl" -WorkingDirectory $dir `
+        -RedirectStandardOutput $sdlOut -RedirectStandardError $sdlErr -PassThru
+    Wait-WithTimeout -Process $sp -Seconds 30 -What "installed sucuri --check-sdl" -LogPath $log
+    Get-Content $sdlOut -ErrorAction SilentlyContinue | Out-Host
+    $sdlExit = $sp.ExitCode
+    if ($null -eq $sdlExit) { $sdlExit = 0 }
+    if ($sdlExit -ne 0) {
+        Get-Content $sdlErr -ErrorAction SilentlyContinue | Out-Host
+        throw "installed sucuri --check-sdl failed: $sdlExit"
+    }
+} finally {
+    $env:PATH = $origPath
+    $env:SDL_VIDEODRIVER = $origVideo
 }
 
 $unins = Join-Path $dir "unins000.exe"

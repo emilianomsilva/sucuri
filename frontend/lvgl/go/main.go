@@ -48,6 +48,11 @@ func main() {
 		case a == "--version":
 			fmt.Printf("sucuri %s (Go + C/LVGL 9.6.1)\nBuild: %s\n", versionText(), buildDateText())
 			return
+		case a == "--check-sdl":
+			if !RuntimeCheckSDL() {
+				os.Exit(1)
+			}
+			return
 		case a == "-h" || a == "--help":
 			fmt.Println("Usage: sucuri [--bridge PATH] [--select PATH] [PATH]")
 			return

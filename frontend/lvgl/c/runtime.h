@@ -9,6 +9,7 @@ extern "C" {
 #endif
 
 int sucuri_runtime_init(void);
+int sucuri_runtime_check_sdl(void);
 int sucuri_runtime_init_headless(int width, int height);
 uint32_t sucuri_runtime_pump(void);
 void sucuri_runtime_delay(uint32_t ms);

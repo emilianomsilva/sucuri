@@ -36,6 +36,10 @@ func RuntimeInit() bool {
 	return C.sucuri_runtime_init() != 0
 }
 
+func RuntimeCheckSDL() bool {
+	return C.sucuri_runtime_check_sdl() != 0
+}
+
 func RuntimeInitHeadless(w, h int) bool {
 	return C.sucuri_runtime_init_headless(C.int(w), C.int(h)) != 0
 }

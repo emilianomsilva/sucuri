@@ -290,6 +290,23 @@ static void show_fatal_error(const char *msg)
 #endif
 }
 
+int sucuri_runtime_check_sdl(void)
+{
+    if(SDL_Init(SDL_INIT_VIDEO) != 0) {
+        fprintf(stderr, "sucuri: SDL video init failed: %s\n", SDL_GetError());
+        return 0;
+    }
+    SDL_version linked;
+    SDL_GetVersion(&linked);
+    const char *driver = SDL_GetCurrentVideoDriver();
+    printf("SDL %u.%u.%u driver=%s\n",
+           linked.major, linked.minor, linked.patch,
+           driver != NULL ? driver : "unknown");
+    fflush(stdout);
+    SDL_Quit();
+    return 1;
+}
+
 int sucuri_runtime_init(void)
 {
     /* Declare per-monitor DPI awareness before SDL initializes video so

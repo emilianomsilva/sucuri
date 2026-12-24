@@ -59,19 +59,71 @@ an uninstall entry. Silent install:
 TXT
 
 # Bundle non-system DLL dependencies from the MSYS2 toolchain.
-for exe in "$STAGE"/*.exe; do
-  while IFS= read -r dll; do
-    [[ -f "$dll" ]] && cp -n "$dll" "$STAGE/" || true
-  done < <(ldd "$exe" 2>/dev/null | awk '/=> \/mingw64\/bin\// {print $3}' | sort -u)
+MINGW_BIN="${MSYSTEM_PREFIX:-/mingw64}/bin"
+if [[ ! -d "$MINGW_BIN" ]]; then
+  MINGW_BIN="/mingw64/bin"
+fi
+
+bundle_dll_by_name() {
+  local name="$1"
+  [[ -z "$name" ]] && return 0
+  # Case-insensitive lookup in MINGW_BIN so Windows PE casing mismatches never skip a DLL.
+  local src=""
+  if [[ -f "$MINGW_BIN/$name" ]]; then
+    src="$MINGW_BIN/$name"
+  else
+    src="$(find "$MINGW_BIN" -maxdepth 1 -iname "$name" -print -quit 2>/dev/null || true)"
+  fi
+  if [[ -n "$src" && -f "$src" ]]; then
+    local base
+    base="$(basename "$src")"
+    if [[ ! -f "$STAGE/$base" ]]; then
+      cp -f "$src" "$STAGE/$base"
+      return 1
+    fi
+  fi
+  return 0
+}
+
+collect_deps() {
+  local changed=0
+  local target
+  for target in "$STAGE"/*.exe "$STAGE"/*.dll; do
+    [[ -f "$target" ]] || continue
+    while IFS= read -r dll_name; do
+      [[ -z "$dll_name" ]] && continue
+      if ! bundle_dll_by_name "$dll_name"; then
+        changed=1
+      fi
+    done < <(objdump -p "$target" 2>/dev/null | awk '/DLL Name:/ {print $3}' | sort -u)
+    while IFS= read -r dll_path; do
+      [[ -f "$dll_path" ]] || continue
+      local base
+      base="$(basename "$dll_path")"
+      if [[ ! -f "$STAGE/$base" ]]; then
+        cp -f "$dll_path" "$STAGE/$base"
+        changed=1
+      fi
+    done < <(ldd "$target" 2>/dev/null | awk 'tolower($3) ~ /mingw64\/bin\// {print $3}' | sort -u)
+  done
+  return "$changed"
+}
+
+# First pass finds direct EXE imports (including SDL2.dll).
+while :; do
+  if collect_deps; then
+    break
+  fi
 done
 
-# MSYS2's SDL2 package may be sdl2-compat: SDL2.dll is a small wrapper
-# that loads SDL3.dll at runtime (not visible in ldd/import tables), so bundle
-# SDL3.dll next to it when present.
-if [[ -f "$STAGE/SDL2.dll" ]] && grep -aq 'SDL3' "$STAGE/SDL2.dll"; then
+# MSYS2's SDL2 package may be sdl2-compat: SDL2.dll loads SDL3.dll dynamically
+# at runtime (not visible in static import tables). Bundle SDL3.dll whenever
+# present next to SDL2.dll, then re-run dependency collection so every
+# transitive DLL required by SDL3.dll is also staged.
+if [[ -f "$STAGE/SDL2.dll" ]]; then
   SDL3_DLL=""
   for cand in \
-    "${MSYSTEM_PREFIX:-/mingw64}/bin/SDL3.dll" \
+    "$MINGW_BIN/SDL3.dll" \
     "${MINGW_PREFIX:-/mingw64}/bin/SDL3.dll" \
     "/mingw64/bin/SDL3.dll"; do
     if [[ -f "$cand" ]]; then
@@ -79,12 +131,23 @@ if [[ -f "$STAGE/SDL2.dll" ]] && grep -aq 'SDL3' "$STAGE/SDL2.dll"; then
       break
     fi
   done
-  if [[ -z "$SDL3_DLL" ]]; then
+  if [[ -n "$SDL3_DLL" ]]; then
+    cp -f "$SDL3_DLL" "$STAGE/SDL3.dll"
+  elif grep -aq 'SDL3' "$STAGE/SDL2.dll"; then
     echo "error: SDL2.dll is the sdl2-compat wrapper but SDL3.dll was not found" >&2
     exit 1
   fi
-  cp -f "$SDL3_DLL" "$STAGE/SDL3.dll"
 fi
+
+# Fixed-point pass over all staged EXEs and DLLs (now including SDL3.dll).
+for _ in 1 2 3 4 5 6; do
+  if collect_deps; then
+    break
+  fi
+done
+
+echo "Staged Windows payload:"
+ls -lh "$STAGE"/*.exe "$STAGE"/*.dll 2>/dev/null || true
 
 WIN_STAGE="$(cygpath -w "$STAGE" 2>/dev/null || printf '%s' "$STAGE")"
 WIN_OUT="$(cygpath -w "$OUT" 2>/dev/null || printf '%s' "$OUT")"
