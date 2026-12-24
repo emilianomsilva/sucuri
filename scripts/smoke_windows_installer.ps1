@@ -4,6 +4,29 @@ param(
 
 $ErrorActionPreference = "Stop"
 
+Add-Type -TypeDefinition @"
+using System;
+using System.Text;
+using System.Runtime.InteropServices;
+public static class SucuriWinText {
+    public delegate bool EnumProc(IntPtr hWnd, IntPtr lParam);
+    [DllImport("user32.dll")]
+    public static extern bool EnumChildWindows(IntPtr hWnd, EnumProc lpEnumFunc, IntPtr lParam);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    public static extern int GetWindowText(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
+    public static string Dump(IntPtr hwnd) {
+        var sb = new StringBuilder();
+        EnumChildWindows(hwnd, delegate(IntPtr h, IntPtr l) {
+            var t = new StringBuilder(4096);
+            GetWindowText(h, t, t.Capacity);
+            if (t.Length > 0) sb.AppendLine(t.ToString());
+            return true;
+        }, IntPtr.Zero);
+        return sb.ToString();
+    }
+}
+"@
+
 function Wait-WithTimeout {
     param(
         [System.Diagnostics.Process]$Process,
@@ -26,6 +49,10 @@ function Wait-WithTimeout {
     try {
         $Process.Refresh()
         Write-Host "Process state: HasExited=$($Process.HasExited) MainWindowTitle='$($Process.MainWindowTitle)' Handle=$($Process.MainWindowHandle) Threads=$($Process.Threads.Count) CPU=$($Process.CPU)"
+        if ($Process.MainWindowHandle -ne 0) {
+            Write-Host "Dialog text:"
+            Write-Host ([SucuriWinText]::Dump($Process.MainWindowHandle))
+        }
     } catch { }
     try {
         Get-ChildItem -Path (Split-Path $Process.MainModule.FileName) -ErrorAction SilentlyContinue |
