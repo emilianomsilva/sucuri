@@ -1,0 +1,1436 @@
+namespace sucuri_ui
+
+fn pane_palette(s: AppState, pane_idx: u64) -> Palette {
+    let base = apply_accent(palette_at(s.theme_idx), s.extra.accent_rgb)
+    if pane_idx >= s.panes.len() { return base }
+    let p = s.panes[pane_idx]
+    let tab = p.tabs[p.active_tab]
+    let th = if tab.theme_override >= 0i64 { tab.theme_override } else { p.theme_override }
+    let pal = if th >= 0i64 { apply_accent(palette_at(th.to_u64()), s.extra.accent_rgb) } else { base }
+    let sw = if tab.swatch_idx >= 0i64 { tab.swatch_idx } else { p.swatch_idx }
+    let pct = if tab.swatch_idx >= 0i64 { tab.tint_pct } else { p.tint_pct }
+    apply_tint(pal, sw, pct)
+}
+
+fn draw_file_icon(s: AppState, kind: FileKind, is_open: bool, key: str, sz: f32, pal: Palette, mut v: ui.View<Msg>) {
+    if !s.extra.typical_icons {
+        let ic = if kind == FileKind.Dir { if is_open { "folder_open" } else { "folder" } }
+            else if kind == FileKind.Code { "file_code" }
+            else if kind == FileKind.Image { "image" }
+            else if kind == FileKind.Video { "file_video" }
+            else if kind == FileKind.Audio { "audio" }
+            else if kind == FileKind.Archive { "file_archive" }
+            else if kind == FileKind.Pdf || kind == FileKind.Doc || kind == FileKind.Text || kind == FileKind.Markdown { "file_text" }
+            else { "file" }
+        icon_text(key, ic, sz * 0.85, kind_color(kind, pal), mut v)
+        return
+    }
+    let id = if kind == FileKind.Dir && is_open && s.icons.folder_open.raw != 0u32 {
+        s.icons.folder_open
+    } else {
+        atlas_icon_for(s.icons, kind)
+    }
+    if id.raw != 0u32 {
+        v.image(key, ui.Size { w: sz, h: sz }, id)
+    } else {
+        icon_text(key, if kind == FileKind.Dir { "folder" } else { "file" }, sz * 0.85, kind_color(kind, pal), mut v)
+    }
+}
+
+fn find_cached_u64(cache: Vec<(str, u64)>, key: str) -> Option<u64> {
+    for i in 0..cache.len() {
+        if cache[i].0 == key { return .Some(cache[i].1) }
+    }
+    .None
+}
+
+fn is_system_entry(name: str) -> bool {
+    name == "lost+found" || name == "$$RECYCLE.BIN" || name == "System Volume Information" || name == "desktop.ini" || name == "Thumbs.db"
+}
+
+fn visible_item_indices(tab: TabState, show_system: bool) -> Vec<u64> {
+    let out: Vec<u64> = []
+    let q = tab.filter.trim()
+    for i in 0..tab.items.len() {
+        if !show_system && is_system_entry(tab.items[i].name.clone()) { continue }
+        if q.is_empty() || contains_ci(tab.items[i].name, q.clone()) {
+            out.push(i)
+        }
+    }
+    out
+}
+
+fn is_path_selected(tab: TabState, path: str, idx: u64) -> bool {
+    if tab.selected == idx.to_i64() { return true }
+    for i in 0..tab.sel_paths.len() {
+        if tab.sel_paths[i] == path { return true }
+    }
+    false
+}
+
+fn is_path_in_list(list: Vec<str>, path: str) -> bool {
+    for i in 0..list.len() {
+        if list[i] == path { return true }
+    }
+    false
+}
+
+fn is_cut_path(s: AppState, path: str) -> bool {
+    if !s.clip_cut { return false }
+    is_path_in_list(s.clip_paths, path)
+}
+
+fn draw_app_bar_and_ribbon(s: AppState, pal: Palette, mut v: ui.View<Msg>, mut tip: str) {
+    let lang = s.extra.lang
+    let classic = s.extra.ribbon_classic
+    let bar_st = v.style(ui.Style { bg: .Some(pal.bg_surface), pad: ui.Insets.xy(10.0, 0.0) })
+    let rib_st = v.style(ui.Style { bg: .Some(pal.bg_base), pad: ui.Insets.xy(10.0, 5.0) })
+    let title_st = v.style(ui.Style { color: .Some(pal.text_primary), font: ui.Font { size_pt: 13.0 } })
+    let tab_st = v.style(ui.Style {
+        bg: .Some(ui.Color.clear())
+        hover_bg: .Some(pal.bg_hover)
+        color: .Some(pal.text_secondary)
+        radius: 6.0
+        font: ui.Font { size_pt: 12.0 }
+        pad: ui.Insets.xy(10.0, 5.0)
+    })
+    let tab_act_st = v.style(ui.Style {
+        bg: .Some(pal.bg_selected)
+        color: .Some(pal.accent)
+        border_w: 1.0
+        border: .Some(pal.accent.with_alpha(0.45))
+        radius: 6.0
+        font: ui.Font { size_pt: 12.0 }
+        pad: ui.Insets.xy(10.0, 5.0)
+    })
+
+    // #app_bar
+    v.row("app_bar", ui.Box { w: .Fill, h: .Fixed { pt: 40.0 }, gap: 4.0, align: .Center, style: bar_st }, |mut v| {
+        let logo_id = if s.extra.app_icon_light { s.icons.app_light } else { s.icons.app_dark }
+        if logo_id.raw != 0u32 {
+            v.image("ab_logo", ui.Size { w: 22.0, h: 22.0 }, logo_id)
+        } else {
+            icon_text("ab_lg", "folder", 18.0, pal.accent, mut v)
+        }
+        v.text("ab_title", "Sucuri", title_st)
+        chrome_divider_v("ab_d0", 20.0, pal, mut v)
+
+        if !s.minimal_ribbon {
+            v.button_styled("rt_0", tr_fallback(lang, "ribbon.home", "Home"), if s.ribbon_tab == 0u64 { tab_act_st } else { tab_st }, Msg.SetRibbonTab { idx: 0u64 })
+            v.button_styled("rt_1", tr_fallback(lang, "ribbon.view", "View"), if s.ribbon_tab == 1u64 { tab_act_st } else { tab_st }, Msg.SetRibbonTab { idx: 1u64 })
+            v.button_styled("rt_2", tr_fallback(lang, "ribbon.panes", "Panes"), if s.ribbon_tab == 2u64 { tab_act_st } else { tab_st }, Msg.SetRibbonTab { idx: 2u64 })
+            v.button_styled("rt_3", tr_fallback(lang, "ribbon.tools", "Tools"), if s.ribbon_tab == 3u64 { tab_act_st } else { tab_st }, Msg.SetRibbonTab { idx: 3u64 })
+            toolbar_icon_btn_tip("rt_col", if s.extra.ribbon_collapsed { "chevron_down" } else { "chevron_up" }, false, tr_fallback(lang, "commands.ribbonCycle", "Toggle Ribbon Collapse"), pal, Msg.ToggleRibbonCollapsed, mut v, mut tip)
+        } else {
+            // Exact 22-icon #minimal_toolbar from explorer.json!
+            toolbar_icon_btn_tip("tb_bk", "chevron_left", false, "${tr_fallback(lang, "commands.navBack", "Back")} (Alt+Left)", pal, Msg.GoBack, mut v, mut tip)
+            toolbar_icon_btn_tip("tb_fw", "chevron_right", false, "${tr_fallback(lang, "commands.navForward", "Forward")} (Alt+Right)", pal, Msg.GoForward, mut v, mut tip)
+            toolbar_icon_btn_tip("tb_up", "arrow_up", false, "${tr_fallback(lang, "commands.navUp", "Up")} (Alt+Up)", pal, Msg.GoUp, mut v, mut tip)
+            toolbar_icon_btn_tip("tb_nt", "plus", false, "${tr_fallback(lang, "commands.tabNew", "New Tab")} (Ctrl+T)", pal, Msg.NewTab { pane: s.active_pane }, mut v, mut tip)
+            chrome_divider_v("md1", 18.0, pal, mut v)
+            toolbar_icon_btn_tip("tb_nf", "folder_plus", false, "${tr_fallback(lang, "commands.newFolder", "New Folder")} (Ctrl+Shift+N)", pal, Msg.OpenNewFolder, mut v, mut tip)
+            toolbar_icon_btn_tip("tb_nfi", "file_plus", false, "${tr_fallback(lang, "commands.newFile", "New File")} (Ctrl+Alt+N)", pal, Msg.OpenNewFile, mut v, mut tip)
+            toolbar_icon_btn_tip("tb_cp", "copy", false, "${tr_fallback(lang, "commands.copy", "Copy")} (Ctrl+C)", pal, Msg.CopySelected, mut v, mut tip)
+            toolbar_icon_btn_tip("tb_ct", "scissors", false, "${tr_fallback(lang, "commands.cut", "Cut")} (Ctrl+X)", pal, Msg.CutSelected, mut v, mut tip)
+            toolbar_icon_btn_tip("tb_ps", "clipboard", false, "${tr_fallback(lang, "commands.paste", "Paste")} (Ctrl+V)", pal, Msg.PasteHere, mut v, mut tip)
+            toolbar_icon_btn_tip("tb_rn", "pencil", false, "${tr_fallback(lang, "commands.rename", "Rename")} (F2)", pal, Msg.OpenRename, mut v, mut tip)
+            toolbar_icon_btn_tip("tb_tr", "trash", false, "${tr_fallback(lang, "commands.trash", "Move to Trash")} (Del)", pal, Msg.TrashOrDelete, mut v, mut tip)
+            toolbar_icon_btn_tip("tb_pr", "info", false, "${tr_fallback(lang, "commands.properties", "Properties")} (Alt+Enter)", pal, Msg.OpenProperties, mut v, mut tip)
+            chrome_divider_v("md2", 18.0, pal, mut v)
+            toolbar_icon_btn_tip("tb_hd", "eye", s.show_hidden, "${tr_fallback(lang, "commands.viewHidden", "Toggle Hidden")} (Ctrl+H)", pal, Msg.ToggleHidden, mut v, mut tip)
+            toolbar_icon_btn_tip("tb_rf", "refresh", false, "${tr_fallback(lang, "commands.refresh", "Refresh")} (F5)", pal, Msg.Refresh, mut v, mut tip)
+            toolbar_icon_btn_tip("tb_sr", "search", s.bottom_panel == BottomPanel.Search, "${tr_fallback(lang, "commands.search", "Search")} (Ctrl+F)", pal, Msg.ToggleSearch, mut v, mut tip)
+            toolbar_icon_btn_tip("tb_ql", "eye_open", false, "${tr_fallback(lang, "commands.quicklook", "Quick Look")} (Space)", pal, Msg.QuickLook, mut v, mut tip)
+            chrome_divider_v("md3", 18.0, pal, mut v)
+            toolbar_icon_btn_tip("tb_sv", "split_v", false, "${tr_fallback(lang, "commands.splitVertical", "Split Vertical")} (Ctrl+Shift+V)", pal, Msg.SplitPane { horizontal: false }, mut v, mut tip)
+            toolbar_icon_btn_tip("tb_sh", "split_h", false, "${tr_fallback(lang, "commands.splitHorizontal", "Split Horizontal")} (Ctrl+Shift+H)", pal, Msg.SplitPane { horizontal: true }, mut v, mut tip)
+            toolbar_icon_btn_tip("tb_sb", "sidebar", s.show_sidebar, "${tr_fallback(lang, "commands.sidebar", "Sidebar")} (Ctrl+B)", pal, Msg.ToggleSidebar, mut v, mut tip)
+            toolbar_icon_btn_tip("tb_tm", "terminal", s.bottom_panel == BottomPanel.Terminal, "${tr_fallback(lang, "commands.toggleTerminal", "Terminal")} (Ctrl+`)", pal, Msg.ToggleTerminal, mut v, mut tip)
+            toolbar_icon_btn_tip("tb_dl", "download", s.bottom_panel == BottomPanel.Transfers, "${tr_fallback(lang, "transfers.title", "Transfers")} (Ctrl+J)", pal, Msg.OpenTransfers, mut v, mut tip)
+        }
+
+        v.spacer("ab_sp", .Fill, .Fixed { pt: 1.0 })
+        toolbar_icon_btn_tip("btn_pal", "command", false, "${tr_fallback(lang, "commands.palette", "Command Palette")} (Ctrl+K)", pal, Msg.OpenPalette, mut v, mut tip)
+        toolbar_icon_btn_tip("btn_set", "sliders", s.overlay == OverlayKind.Settings, "${tr_fallback(lang, "commands.settings", "Settings")} (Ctrl+,)", pal, Msg.OpenSettings, mut v, mut tip)
+        toolbar_icon_btn_tip("btn_tbm", "panel_top", s.minimal_ribbon, "${tr_fallback(lang, "commands.modeMinimal", "Ribbon / Minimal Toolbar")} (Ctrl+Shift+R)", pal, Msg.ToggleMinimalRibbon, mut v, mut tip)
+        toolbar_icon_btn_tip("btn_fs", "square", false, "${tr_fallback(lang, "commands.winFullscreen", "Fullscreen")} (F11)", pal, Msg.WinToggleFullscreen, mut v, mut tip)
+        toolbar_icon_btn_tip("btn_cl", "x", false, tr_fallback(lang, "commands.winClose", "Close Window"), pal, Msg.WinClose, mut v, mut tip)
+    })
+    chrome_divider_h("ab_div", pal, mut v)
+
+    // Full Contextual Ribbon (4 tabs × 13 groups) — hidden in minimal mode or when collapsed
+    if !s.minimal_ribbon && !s.extra.ribbon_collapsed {
+        let rh: f32 = if classic { 74.0 } else { 40.0 }
+        v.row("ribbon", ui.Box { w: .Fill, h: .Fixed { pt: rh }, gap: 8.0, align: .Center, style: rib_st }, |mut v| {
+            if s.ribbon_tab == 0u64 {
+                ribbon_group("rg_clip", tr_fallback(lang, "ribbon.groupClipboard", "CLIPBOARD"), classic, pal, mut v, |mut v| {
+                    ribbon_btn_tip("rcp", "copy", tr_fallback(lang, "commands.copy", "Copy"), "Copy (Ctrl+C)", classic, false, pal, Msg.CopySelected, mut v, mut tip)
+                    ribbon_btn_tip("rct", "scissors", tr_fallback(lang, "commands.cut", "Cut"), "Cut (Ctrl+X)", classic, false, pal, Msg.CutSelected, mut v, mut tip)
+                    ribbon_btn_tip("rps", "clipboard", tr_fallback(lang, "commands.paste", "Paste"), "Paste (Ctrl+V)", classic, false, pal, Msg.PasteHere, mut v, mut tip)
+                    ribbon_btn_tip("rln", "link", tr_fallback(lang, "commands.copyPath", "Copy Path"), "Copy Path (Ctrl+Shift+C)", classic, false, pal, Msg.CopyPath, mut v, mut tip)
+                })
+                chrome_divider_v("rd0", rh - 18.0, pal, mut v)
+                ribbon_group("rg_org", tr_fallback(lang, "ribbon.groupOrganize", "ORGANIZE"), classic, pal, mut v, |mut v| {
+                    ribbon_btn_tip("rrn", "pencil", tr_fallback(lang, "commands.rename", "Rename"), "Rename (F2)", classic, false, pal, Msg.OpenRename, mut v, mut tip)
+                    ribbon_btn_tip("rtr", "trash", "Trash", "Move to Trash (Del)", classic, false, pal, Msg.TrashOrDelete, mut v, mut tip)
+                    ribbon_btn_tip("rdl", "alert", "Delete", "Delete Permanently (Shift+Del)", classic, false, pal, Msg.AskDeletePermanent, mut v, mut tip)
+                    ribbon_btn_tip("rpr", "info", tr_fallback(lang, "commands.properties", "Properties"), "Properties (Alt+Enter)", classic, false, pal, Msg.OpenProperties, mut v, mut tip)
+                    ribbon_btn_tip("rsa", "check", "Select All", "Select All (Ctrl+A)", classic, false, pal, Msg.SelectAll, mut v, mut tip)
+                    ribbon_btn_tip("rin", "layers", "Invert", "Invert Selection (Ctrl+Shift+I)", classic, false, pal, Msg.InvertSelection, mut v, mut tip)
+                    ribbon_btn_tip("rbm", "star", "Bookmark", "Bookmark Folder (Ctrl+D)", classic, false, pal, Msg.AddBookmark, mut v, mut tip)
+                })
+                chrome_divider_v("rd1", rh - 18.0, pal, mut v)
+                ribbon_group("rg_new", tr_fallback(lang, "ribbon.groupNew", "NEW"), classic, pal, mut v, |mut v| {
+                    ribbon_btn_tip("rnf", "folder_plus", "Folder", "New Folder (Ctrl+Shift+N)", classic, false, pal, Msg.OpenNewFolder, mut v, mut tip)
+                    ribbon_btn_tip("rnfi", "file_plus", "File", "New File (Ctrl+Alt+N)", classic, false, pal, Msg.OpenNewFile, mut v, mut tip)
+                    ribbon_btn_tip("rnw", "plus", "Window", "New Window (Ctrl+N)", classic, false, pal, Msg.WinNewWindow, mut v, mut tip)
+                })
+            } else if s.ribbon_tab == 1u64 {
+                ribbon_group("rg_lay", tr_fallback(lang, "ribbon.groupLayout", "LAYOUT"), classic, pal, mut v, |mut v| {
+                    ribbon_btn_tip("rv0", "list", tr_fallback(lang, "view.list", "List"), "List View (Ctrl+1)", classic, s.view_mode == ViewMode.List, pal, Msg.SetViewMode { mode: ViewMode.List }, mut v, mut tip)
+                    ribbon_btn_tip("rv1", "grid", tr_fallback(lang, "view.grid", "Grid"), "Grid View (Ctrl+3)", classic, s.view_mode == ViewMode.Grid, pal, Msg.SetViewMode { mode: ViewMode.Grid }, mut v, mut tip)
+                    ribbon_btn_tip("rv2", "columns", tr_fallback(lang, "view.columns", "Columns"), "Columns View (Ctrl+4)", classic, s.view_mode == ViewMode.Columns, pal, Msg.SetViewMode { mode: ViewMode.Columns }, mut v, mut tip)
+                    ribbon_btn_tip("rv3", "table", tr_fallback(lang, "view.details", "Details"), "Details View (Ctrl+2)", classic, s.view_mode == ViewMode.Details, pal, Msg.SetViewMode { mode: ViewMode.Details }, mut v, mut tip)
+                    ribbon_btn_tip("rv4", "tree", tr_fallback(lang, "view.tree", "Tree"), "Tree View (Ctrl+5)", classic, s.view_mode == ViewMode.Tree, pal, Msg.SetViewMode { mode: ViewMode.Tree }, mut v, mut tip)
+                })
+                chrome_divider_v("rd0", rh - 18.0, pal, mut v)
+                ribbon_group("rg_shw", tr_fallback(lang, "ribbon.groupShow", "SHOW"), classic, pal, mut v, |mut v| {
+                    ribbon_btn_tip("rhd", "eye", "Hidden", "Toggle Hidden Files (Ctrl+H)", classic, s.show_hidden, pal, Msg.ToggleHidden, mut v, mut tip)
+                    ribbon_btn_tip("rrf", "refresh", tr_fallback(lang, "commands.refresh", "Refresh"), "Refresh (F5)", classic, false, pal, Msg.Refresh, mut v, mut tip)
+                    ribbon_btn_tip("rsb", "sidebar", "Sidebar", "Toggle Sidebar (Ctrl+B)", classic, s.show_sidebar, pal, Msg.ToggleSidebar, mut v, mut tip)
+                    ribbon_btn_tip("rpv", "eye_open", "Preview", "Toggle Preview Panel", classic, s.show_preview, pal, Msg.TogglePreview, mut v, mut tip)
+                    ribbon_btn_tip("rfs", "square", "Fullscreen", "Fullscreen (F11)", classic, false, pal, Msg.WinToggleFullscreen, mut v, mut tip)
+                })
+                chrome_divider_v("rd1", rh - 18.0, pal, mut v)
+                ribbon_group("rg_srt", tr_fallback(lang, "ribbon.groupSort", "SORT"), classic, pal, mut v, |mut v| {
+                    ribbon_btn_tip("rsn", "text", tr_fallback(lang, "col.name", "Name"), "Sort by Name", classic, s.sort_key == SortKey.Name, pal, Msg.SortBy { key: SortKey.Name }, mut v, mut tip)
+                    ribbon_btn_tip("rss", "hash", tr_fallback(lang, "col.size", "Size"), "Sort by Size", classic, s.sort_key == SortKey.Size, pal, Msg.SortBy { key: SortKey.Size }, mut v, mut tip)
+                    ribbon_btn_tip("rsm", "clock", tr_fallback(lang, "col.modified", "Modified"), "Sort by Modified Date", classic, s.sort_key == SortKey.Modified, pal, Msg.SortBy { key: SortKey.Modified }, mut v, mut tip)
+                    ribbon_btn_tip("rso", "arrow_up_down", if s.sort_asc { "Asc" } else { "Desc" }, "Toggle Sort Order", classic, false, pal, Msg.SortBy { key: s.sort_key }, mut v, mut tip)
+                    ribbon_btn_tip("rcc", "table", "Columns", "Choose & Reorder Columns", classic, false, pal, Msg.OpenColumnChooser, mut v, mut tip)
+                })
+            } else if s.ribbon_tab == 2u64 {
+                ribbon_group("rg_spl", tr_fallback(lang, "ribbon.groupSplit", "SPLIT"), classic, pal, mut v, |mut v| {
+                    ribbon_btn_tip("rsv", "split_v", "Split V", "Split Vertically (Ctrl+Shift+V)", classic, false, pal, Msg.SplitPane { horizontal: false }, mut v, mut tip)
+                    ribbon_btn_tip("rsh", "split_h", "Split H", "Split Horizontally (Ctrl+Shift+H)", classic, false, pal, Msg.SplitPane { horizontal: true }, mut v, mut tip)
+                    ribbon_btn_tip("rcp", "x", "Close Pane", "Close Active Pane (Ctrl+Shift+W)", classic, false, pal, Msg.CloseSplitPane { pane: s.active_pane }, mut v, mut tip)
+                })
+                chrome_divider_v("rd0", rh - 18.0, pal, mut v)
+                ribbon_group("rg_mng", tr_fallback(lang, "ribbon.groupManage", "MANAGE"), classic, pal, mut v, |mut v| {
+                    ribbon_btn_tip("rnt", "plus", "New Tab", "New Tab (Ctrl+T)", classic, false, pal, Msg.NewTab { pane: s.active_pane }, mut v, mut tip)
+                    ribbon_btn_tip("rct", "x", "Close Tab", "Close Tab (Ctrl+W)", classic, false, pal, Msg.CloseTab { pane: s.active_pane, tab: s.panes[s.active_pane].active_tab }, mut v, mut tip)
+                    ribbon_btn_tip("rnp", "columns", "Next Pane", "Focus Next Pane (F6)", classic, false, pal, Msg.NextPane, mut v, mut tip)
+                    ribbon_btn_tip("rsw", "swap", "Swap", "Swap Panes (Ctrl+Shift+S)", classic, false, pal, Msg.SwapPanes, mut v, mut tip)
+                    ribbon_btn_tip("rth", "palette", "Pane Theme", "Customize Pane / Tab Theme", classic, false, pal, Msg.OpenPaneTheme { pane: s.active_pane }, mut v, mut tip)
+                })
+                chrome_divider_v("rd1", rh - 18.0, pal, mut v)
+                ribbon_group("rg_nav", tr_fallback(lang, "ribbon.groupNavigate", "NAVIGATE"), classic, pal, mut v, |mut v| {
+                    ribbon_btn_tip("rup", "arrow_up", "Up", "Parent Folder (Alt+Up)", classic, false, pal, Msg.GoUp, mut v, mut tip)
+                    ribbon_btn_tip("rbk", "chevron_left", "Back", "Back (Alt+Left)", classic, false, pal, Msg.GoBack, mut v, mut tip)
+                    ribbon_btn_tip("rfw", "chevron_right", "Forward", "Forward (Alt+Right)", classic, false, pal, Msg.GoForward, mut v, mut tip)
+                    ribbon_btn_tip("rhm", "home", tr_fallback(lang, "sidebar.home", "Home"), "Home (Alt+Home)", classic, false, pal, Msg.GoPlace { idx: 0u64 }, mut v, mut tip)
+                })
+            } else {
+                ribbon_group("rg_src", tr_fallback(lang, "ribbon.groupSearch", "SEARCH"), classic, pal, mut v, |mut v| {
+                    ribbon_btn_tip("rsr", "search", "Search", "Recursive Search (Ctrl+F)", classic, s.bottom_panel == BottomPanel.Search, pal, Msg.ToggleSearch, mut v, mut tip)
+                    ribbon_btn_tip("rfn", "command", "Finder", "Go to File (Ctrl+P)", classic, s.bottom_panel == BottomPanel.Finder, pal, Msg.ToggleFinder, mut v, mut tip)
+                })
+                chrome_divider_v("rd0", rh - 18.0, pal, mut v)
+                ribbon_group("rg_bat", tr_fallback(lang, "ribbon.groupBatch", "BATCH"), classic, pal, mut v, |mut v| {
+                    ribbon_btn_tip("rbr", "pencil", "Batch Ren", "Batch Rename (Shift+F2)", classic, false, pal, Msg.OpenBatchRename, mut v, mut tip)
+                    ribbon_btn_tip("run", "undo", tr_fallback(lang, "commands.undo", "Undo"), "Undo (Ctrl+Z)", classic, false, pal, Msg.Undo, mut v, mut tip)
+                    ribbon_btn_tip("rrd", "redo", tr_fallback(lang, "commands.redo", "Redo"), "Redo (Ctrl+Y)", classic, false, pal, Msg.Redo, mut v, mut tip)
+                })
+                chrome_divider_v("rd1", rh - 18.0, pal, mut v)
+                ribbon_group("rg_inf", tr_fallback(lang, "ribbon.groupInfo", "INFO"), classic, pal, mut v, |mut v| {
+                    ribbon_btn_tip("rpr", "info", tr_fallback(lang, "commands.properties", "Properties"), "Properties (Alt+Enter)", classic, false, pal, Msg.OpenProperties, mut v, mut tip)
+                    ribbon_btn_tip("rql", "eye", "Quick Look", "Quick Look (Space)", classic, false, pal, Msg.QuickLook, mut v, mut tip)
+                })
+                chrome_divider_v("rd2", rh - 18.0, pal, mut v)
+                ribbon_group("rg_ext", tr_fallback(lang, "ribbon.groupExternal", "EXTERNAL"), classic, pal, mut v, |mut v| {
+                    ribbon_btn_tip("rtm", "terminal", tr_fallback(lang, "terminal.title", "Terminal"), "Embedded PTY Terminal (Ctrl+`)", classic, s.bottom_panel == BottomPanel.Terminal, pal, Msg.ToggleTerminal, mut v, mut tip)
+                    ribbon_btn_tip("rtr_dl", "download", tr_fallback(lang, "transfers.title", "Transfers"), "Transfers Queue (Ctrl+J)", classic, s.bottom_panel == BottomPanel.Transfers, pal, Msg.OpenTransfers, mut v, mut tip)
+                    ribbon_btn_tip("red", "file_code", "Editor", "Open in External Editor (Ctrl+E)", classic, false, pal, Msg.OpenInEditor, mut v, mut tip)
+                    ribbon_btn_tip("rhs", "hash", "Hash", "SHA-256 Checksum", classic, false, pal, Msg.ComputeHash, mut v, mut tip)
+                    ribbon_btn_tip("rca", "file_archive", "Compress", "Create Archive…", classic, false, pal, Msg.OpenCreateArchive, mut v, mut tip)
+                    ribbon_btn_tip("rcs", "globe", "Server", "Connect to Server…", classic, false, pal, Msg.OpenConnectServer, mut v, mut tip)
+                })
+            }
+        })
+        chrome_divider_h("rib_div", pal, mut v)
+    }
+}
+
+fn draw_sidebar_section_hdr(key: str, label: str, open: bool, idx: u64, pal: Palette, mut v: ui.View<Msg>) {
+    let hdr_st = v.style(ui.Style { bg: .Some(ui.Color.clear()), hover_bg: .Some(pal.bg_hover), radius: 5.0, pad: ui.Insets.xy(6.0, 4.0) })
+    let txt_st = v.style(ui.Style { color: .Some(pal.text_muted), font: ui.Font { size_pt: 10.0 } })
+    v.row(key, ui.Box { w: .Fill, h: .Hug, gap: 4.0, align: .Center, style: hdr_st }, |mut v| {
+        v.on_click(Msg.ToggleSbSection { idx })
+        icon_text("ar", if open { "chevron_down" } else { "chevron_right" }, 11.0, pal.text_muted, mut v)
+        v.text("lb", label, txt_st)
+    })
+}
+
+fn disk_free_for_path(drives: Vec<DriveInfo>, path: str) -> u64 {
+    let best_len = 0u64
+    let best_free = 0u64
+    for i in 0..drives.len() {
+        let mp = drives[i].path.clone()
+        if !mp.is_empty() && (mp == "/" || is_same_or_descendant(mp.clone(), path.clone())) {
+            if mp.len() >= best_len {
+                best_len = mp.len()
+                best_free = drives[i].free
+            }
+        }
+    }
+    best_free
+}
+
+fn selected_total_size(tab: TabState) -> u64 {
+    let total = 0u64
+    if tab.sel_paths.len() > 0u64 {
+        for i in 0..tab.items.len() {
+            if !tab.items[i].is_dir && is_path_in_list(tab.sel_paths, tab.items[i].path.clone()) {
+                total += tab.items[i].size
+            }
+        }
+        return total
+    }
+    if tab.selected >= 0i64 && tab.selected.to_u64() < tab.items.len() {
+        let it = tab.items[tab.selected.to_u64()]
+        if !it.is_dir { return it.size }
+    }
+    0u64
+}
+
+fn attach_item_input(
+    s: AppState,
+    pane_idx: u64,
+    idx: u64,
+    is_dir: bool,
+    item_path: str,
+    mut v: ui.View<Msg>,
+) {
+    let armed = s.drag_armed
+    let dragging = s.drag_active
+    let drag_src = s.drag_src.clone()
+    let mextra = s.extra.mouse_extra
+    let dnd_hov_on = s.extra.dnd_hover
+    let cwz = s.extra.ctrl_wheel_zoom
+    let mask = ui.InputMask.of(.Down).with(.Move).with(.Up).with(.Cancel).with(.Wheel)
+    v.on_input_masked(mask, |move ev| {
+        match ev.kind {
+            ui.InputKind.Wheel { dy, .. } => {
+                if cwz && (ev.mods.cmd || ev.mods.ctrl) && dy != 0.0 {
+                    .Send(Msg.ZoomPane { pane: pane_idx, delta: if dy < 0.0 { 1i64 } else { -1i64 } })
+                } else {
+                    .Pass
+                }
+            },
+            ui.InputKind.Down { button, clicks } => {
+                if button == ui.Button.Right {
+                    .Send(Msg.RightClickItem { pane: pane_idx, idx, x: ev.rect.x + ev.x, y: ev.rect.y + ev.y })
+                } else if button == ui.Button.Middle && mextra && is_dir {
+                    .Send(Msg.OpenInNewTab)
+                } else if button == ui.Button.Left {
+                    .Send(Msg.PointerDownItem {
+                        pane: pane_idx,
+                        idx,
+                        ctrl: ev.mods.ctrl || ev.mods.cmd,
+                        shift: ev.mods.shift,
+                        dbl: clicks >= 2u32,
+                        x: ev.rect.x + ev.x,
+                        y: ev.rect.y + ev.y,
+                    })
+                } else {
+                    .Pass
+                }
+            },
+            ui.InputKind.Move => {
+                if armed {
+                    if dragging && dnd_hov_on && is_dir && item_path != drag_src {
+                        .Send(Msg.DragHoverDir { dir: item_path.clone() })
+                    } else {
+                        .Send(Msg.DragMove { x: ev.rect.x + ev.x, y: ev.rect.y + ev.y })
+                    }
+                } else {
+                    .Pass
+                }
+            },
+            ui.InputKind.Up { button } => {
+                if button == ui.Button.Left && dragging && is_dir && item_path != drag_src {
+                    .Send(Msg.DragDropOnDir { dest_dir: item_path.clone() })
+                } else if button == ui.Button.Left && armed {
+                    .Send(Msg.DragFinish)
+                } else {
+                    .Pass
+                }
+            },
+            ui.InputKind.Cancel => {
+                if armed { .Send(Msg.DragCancel) } else { .Pass }
+            },
+            _ => .Pass,
+        }
+    })
+}
+
+fn attach_bg_input(s: AppState, pane_idx: u64, mut v: ui.View<Msg>) {
+    let dragging = s.drag_active
+    let marq = s.marquee_active
+    let cwz = s.extra.ctrl_wheel_zoom
+    let mask = ui.InputMask.of(.Down).with(.Move).with(.Up).with(.Cancel).with(.Wheel)
+    v.on_input_masked(mask, |move ev| {
+        match ev.kind {
+            ui.InputKind.Wheel { dy, .. } => {
+                if cwz && (ev.mods.cmd || ev.mods.ctrl) && dy != 0.0 {
+                    .Send(Msg.ZoomPane { pane: pane_idx, delta: if dy < 0.0 { 1i64 } else { -1i64 } })
+                } else {
+                    .Pass
+                }
+            },
+            ui.InputKind.Down { button, .. } => {
+                if button == ui.Button.Right {
+                    .Send(Msg.RightClickBg { pane: pane_idx, x: ev.rect.x + ev.x, y: ev.rect.y + ev.y })
+                } else if button == ui.Button.Left && !dragging {
+                    .Send(Msg.MarqueeStart { pane: pane_idx, x: ev.rect.x + ev.x, y: ev.rect.y + ev.y })
+                } else {
+                    .Pass
+                }
+            },
+            ui.InputKind.Move => {
+                if dragging {
+                    .Send(Msg.DragMove { x: ev.rect.x + ev.x, y: ev.rect.y + ev.y })
+                } else if marq {
+                    .Send(Msg.MarqueeMove { x: ev.rect.x + ev.x, y: ev.rect.y + ev.y })
+                } else {
+                    .Pass
+                }
+            },
+            ui.InputKind.Up { button } => {
+                if button == ui.Button.Left && dragging {
+                    .Send(Msg.DragDropOnPane { pane: pane_idx })
+                } else if button == ui.Button.Left && marq {
+                    .Send(Msg.MarqueeEnd)
+                } else {
+                    .Pass
+                }
+            },
+            ui.InputKind.Cancel => {
+                if marq { .Send(Msg.MarqueeEnd) } else if dragging { .Send(Msg.DragCancel) } else { .Pass }
+            },
+            _ => .Pass,
+        }
+    })
+}
+
+fn draw_empty_state(tab: TabState, has_filter: bool, pal: Palette, mut v: ui.View<Msg>) {
+    let hdr_st = v.style(ui.Style { color: .Some(pal.text_secondary), font: ui.Font { size_pt: 13.0 } })
+    let sub_st = v.style(ui.Style { color: .Some(pal.text_muted), font: ui.Font { size_pt: 11.0 } })
+    v.col("empty_st", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center, gap: 8.0, pad: ui.Insets.all(24.0) }, |mut v| {
+        if has_filter {
+            icon_text("ei", "search", 28.0, pal.text_muted, mut v)
+            v.text("et", "No items match \"${tab.filter}\"", hdr_st)
+            action_pill_btn("ecf", "Clear Filter", true, false, pal, Msg.ClearFilter, mut v)
+        } else if tab.path.starts_with("trash://") {
+            icon_text("ei", "trash", 28.0, pal.text_muted, mut v)
+            v.text("et", "Trash is empty", hdr_st)
+        } else {
+            icon_text("ei", "folder_open", 28.0, pal.text_muted, mut v)
+            v.text("et", "This folder is empty", hdr_st)
+            v.text("es", "Right-click or press Ctrl+Shift+N to create a new folder.", sub_st)
+        }
+    })
+}
+
+fn draw_sidebar_tree_node(
+    s: AppState,
+    dir_path: str,
+    label: str,
+    depth: u64,
+    cur: str,
+    sb_fs: f32,
+    sb_py: f32,
+    pal: Palette,
+    mut v: ui.View<Msg>,
+) needs { std.sys.Fs, std.sys.Env } {
+    let exp = is_path_in_list(s.sb_expanded, dir_path.clone())
+    let is_act = cur == dir_path
+    let indent: f32 = (depth * 12u64).to_f32()
+    let drop_hov = s.drag_active && dir_path != s.drag_src && v.hover_within(v.scope_id().child("btn"))
+    let row_pad = ui.Insets { left: indent, top: 0.0, right: 0.0, bottom: 0.0, specified: true }
+    let btn_st = v.style(ui.Style {
+        bg: .Some(if drop_hov { pal.accent.with_alpha(0.22) } else if is_act { pal.bg_selected } else { ui.Color.clear() })
+        hover_bg: .Some(if drop_hov { pal.accent.with_alpha(0.22) } else if is_act { pal.bg_selected } else { pal.bg_hover })
+        border_w: if drop_hov { 1.5 } else { 0.0 }
+        border: .Some(pal.accent)
+        radius: 5.0
+        pad: ui.Insets.xy(5.0, sb_py)
+    })
+    let chev_st = v.style(ui.Style {
+        bg: .Some(ui.Color.clear())
+        hover_bg: .Some(pal.bg_hover)
+        radius: 4.0
+        pad: ui.Insets.all(2.0)
+    })
+    let lbl_st = v.style(ui.Style {
+        color: .Some(if is_act { pal.accent } else { pal.text_primary })
+        font: ui.Font { size_pt: sb_fs }
+    })
+    let target_p = dir_path.clone()
+    let dragging_now = s.drag_active
+
+    v.row("nd", ui.Box { w: .Fill, h: .Hug, gap: 2.0, align: .Center, pad: row_pad }, |mut v| {
+        v.row("tg", ui.Box { w: .Fixed { pt: 18.0 }, h: .Fixed { pt: 20.0 }, align: .Center, justify: .Center, style: chev_st }, |mut v| {
+            v.on_click(Msg.ToggleSbTreeDir { path: dir_path.clone() })
+            icon_text("ar", if exp { "chevron_down" } else { "chevron_right" }, 11.0, pal.text_muted, mut v)
+        })
+        v.row("btn", ui.Box { w: .Fill, h: .Hug, gap: 6.0, align: .Center, style: btn_st }, |mut v| {
+            icon_text("ic", if exp || is_act { "folder_open" } else { "folder" }, 13.5, if is_act || drop_hov { pal.accent } else { pal.text_secondary }, mut v)
+            v.text_box("lb", label.clone(), .Fill, .Hug, lbl_st)
+        })
+        v.on_input_masked(ui.InputMask.of(.Down).with(.Up), |move ev| {
+            match ev.kind {
+                ui.InputKind.Down { button, .. } => {
+                    if button == ui.Button.Left { .Send(Msg.GoPath { path: target_p.clone() }) } else { .Pass }
+                },
+                ui.InputKind.Up { button } => {
+                    if button == ui.Button.Left && dragging_now {
+                        .Send(Msg.DragDropOnDir { dest_dir: target_p.clone() })
+                    } else { .Pass }
+                },
+                _ => .Pass,
+            }
+        })
+    })
+    if exp && depth < 5u64 {
+        let entries = list_dir_sorted_opts(dir_path.clone(), s.show_hidden, SortKey.Name, true, true)
+        let shown = 0u64
+        v.col("ch", ui.Box { w: .Fill, h: .Hug, gap: 1.0 }, |mut v| {
+            for ei in 0..entries.len() {
+                let it = entries[ei]
+                if !it.is_dir { continue }
+                if !s.extra.show_system && is_system_entry(it.name.clone()) { continue }
+                if shown >= 80u64 { break }
+                let idx_k = shown
+                shown += 1u64
+                v.col_ix(idx_k, ui.Box { w: .Fill, h: .Hug, gap: 1.0 }, |mut v| {
+                    draw_sidebar_tree_node(s, it.path.clone(), it.name.clone(), depth + 1u64, cur.clone(), sb_fs, sb_py, pal, mut v)
+                })
+            }
+        })
+    }
+}
+
+fn draw_sidebar_panel(s: AppState, pal: Palette, mut v: ui.View<Msg>) needs { std.sys.Fs, std.sys.Env } {
+    let sb_fs: f32 = std.num.min<f32>(16.0, std.num.max<f32>(10.0, s.extra.font_size.to_f32() - 1.0))
+    let sb_py: f32 = if s.extra.density == 0u64 { 3.0 } else if s.extra.density == 2u64 { 7.0 } else { 5.0 }
+    let sb_st = v.style(ui.Style { bg: .Some(pal.bg_surface), pad: ui.Insets.xy(8.0, 8.0) })
+    let item_st = v.style(ui.Style { bg: .Some(ui.Color.clear()), hover_bg: .Some(pal.bg_hover), radius: 6.0, pad: ui.Insets.xy(8.0, sb_py) })
+    let act_st = v.style(ui.Style { bg: .Some(pal.bg_selected), hover_bg: .Some(pal.bg_selected), radius: 6.0, pad: ui.Insets.xy(8.0, sb_py) })
+    let lbl_st = v.style(ui.Style { color: .Some(pal.text_primary), font: ui.Font { size_pt: sb_fs } })
+    let sub_st = v.style(ui.Style { color: .Some(pal.text_muted), font: ui.Font { size_pt: std.num.max<f32>(9.0, sb_fs - 2.0) } })
+    let handle_st = v.style(ui.Style { bg: .Some(pal.border_subtle), hover_bg: .Some(pal.accent.with_alpha(0.6)) })
+    let mode_bar_st = v.style(ui.Style { bg: .Some(pal.bg_base), border_w: 1.0, border: .Some(pal.border_subtle), radius: 6.0, pad: ui.Insets.all(2.0) })
+    let mode_act_st = v.style(ui.Style { bg: .Some(pal.bg_selected), radius: 4.0, pad: ui.Insets.xy(6.0, 3.0) })
+    let mode_idle_st = v.style(ui.Style { bg: .Some(ui.Color.clear()), hover_bg: .Some(pal.bg_hover), radius: 4.0, pad: ui.Insets.xy(6.0, 3.0) })
+    let mode_txt_act = v.style(ui.Style { color: .Some(pal.accent), font: ui.Font { size_pt: 11.0 } })
+    let mode_txt_idle = v.style(ui.Style { color: .Some(pal.text_secondary), font: ui.Font { size_pt: 11.0 } })
+    let cur = active_dir(s)
+
+    v.row("sb_wrap", ui.Box { w: .Hug, h: .Fill }, |mut v| {
+        if s.extra.sidebar_right {
+            v.col("sb_handle", ui.Box { w: .Fixed { pt: 4.0 }, h: .Fill, style: handle_st }, |mut v| {
+                v.on_drag(|ev| {
+                    if ev.kind == ui.DragKind.Start { .Some(Msg.ResizeSidebarStart) }
+                    else if ev.kind == ui.DragKind.Move { .Some(Msg.ResizeSidebar { dx: -ev.dx.to_i64() }) }
+                    else if ev.kind == ui.DragKind.End || ev.kind == ui.DragKind.Cancel { .Some(Msg.ResizeSidebarEnd) }
+                    else { .None }
+                })
+            })
+        }
+        v.col("sb_col", ui.Box { w: .Fixed { pt: s.sidebar_w.to_f32() }, h: .Fill, gap: 4.0, style: sb_st }, |mut v| {
+            // Places / Tree navigator mode switcher
+            v.row("sb_mode", ui.Box { w: .Fill, h: .Hug, gap: 2.0, style: mode_bar_st }, |mut v| {
+                v.row("m_pl", ui.Box { w: .Fill, h: .Hug, gap: 5.0, align: .Center, justify: .Center, style: if !s.extra.sidebar_tree { mode_act_st } else { mode_idle_st } }, |mut v| {
+                    v.on_click(if s.extra.sidebar_tree { Msg.ToggleSidebarTree } else { Msg.Noop })
+                    icon_text("ic", "list", 12.0, if !s.extra.sidebar_tree { pal.accent } else { pal.text_muted }, mut v)
+                    v.text("lb", tr_fallback(s.extra.lang, "sidebar.places", "Places"), if !s.extra.sidebar_tree { mode_txt_act } else { mode_txt_idle })
+                })
+                v.row("m_tr", ui.Box { w: .Fill, h: .Hug, gap: 5.0, align: .Center, justify: .Center, style: if s.extra.sidebar_tree { mode_act_st } else { mode_idle_st } }, |mut v| {
+                    v.on_click(if !s.extra.sidebar_tree { Msg.ToggleSidebarTree } else { Msg.Noop })
+                    icon_text("ic", "tree", 12.0, if s.extra.sidebar_tree { pal.accent } else { pal.text_muted }, mut v)
+                    v.text("lb", tr_fallback(s.extra.lang, "view.tree", "Tree"), if s.extra.sidebar_tree { mode_txt_act } else { mode_txt_idle })
+                })
+            })
+            scroll_with_bar("sb_sc", ui.Box { w: .Fill, h: .Fill, gap: 4.0 }, s, pal, mut v, |mut v| {
+                if s.extra.sidebar_tree {
+                    // Expandable Tree View Navigator
+                    v.col("sb_tree_root", ui.Box { w: .Fill, h: .Hug, gap: 2.0 }, |mut v| {
+                        v.col("tr_home", ui.Box { w: .Fill, h: .Hug, gap: 1.0 }, |mut v| {
+                            draw_sidebar_tree_node(s, s.home_path.clone(), tr_fallback(s.extra.lang, "places.home", "Home"), 0u64, cur.clone(), sb_fs, sb_py, pal, mut v)
+                        })
+                        for di in 0..s.drives.len() {
+                            let d = s.drives[di]
+                            if d.path == "/" || d.path == s.home_path { continue }
+                            v.col_ix(di, ui.Box { w: .Fill, h: .Hug, gap: 1.0 }, |mut v| {
+                                draw_sidebar_tree_node(s, d.path.clone(), d.name.clone(), 0u64, cur.clone(), sb_fs, sb_py, pal, mut v)
+                            })
+                        }
+                        v.col("tr_fs", ui.Box { w: .Fill, h: .Hug, gap: 1.0 }, |mut v| {
+                            draw_sidebar_tree_node(s, "/", "Root (/)", 0u64, cur.clone(), sb_fs, sb_py, pal, mut v)
+                        })
+                    })
+                } else {
+                draw_sidebar_section_hdr("sh0", tr_fallback(s.extra.lang, "sidebar.places", "PLACES"), s.sb_places_open, 0u64, pal, mut v)
+                if s.sb_places_open {
+                    v.col("sb_pl_grp", ui.Box { w: .Fill, h: .Hug, gap: 1.0 }, |mut v| {
+                        let places: Vec<(str, str, str)> = [
+                            ("home", tr_fallback(s.extra.lang, "places.home", "Home"), s.home_path.clone()),
+                            ("monitor", tr_fallback(s.extra.lang, "places.desktop", "Desktop"), join_path(s.home_path, "Desktop")),
+                            ("file_text", tr_fallback(s.extra.lang, "places.documents", "Documents"), join_path(s.home_path, "Documents")),
+                            ("download", tr_fallback(s.extra.lang, "places.downloads", "Downloads"), join_path(s.home_path, "Downloads")),
+                            ("image", tr_fallback(s.extra.lang, "places.pictures", "Pictures"), join_path(s.home_path, "Pictures")),
+                            ("audio", tr_fallback(s.extra.lang, "places.music", "Music"), join_path(s.home_path, "Music")),
+                            ("video", tr_fallback(s.extra.lang, "places.videos", "Videos"), join_path(s.home_path, "Videos")),
+                            ("clock", tr_fallback(s.extra.lang, "places.recent", "Recent"), "recent://"),
+                            ("star", tr_fallback(s.extra.lang, "places.starred", "Starred"), "starred://"),
+                            ("trash", tr_fallback(s.extra.lang, "places.trash", "Trash"), "trash://"),
+                        ]
+                        for i in 0..places.len() {
+                            let pl = places[i]
+                            let is_act = cur == pl.2
+                            let drop_hov = s.drag_active && !pl.2.starts_with("recent://") && !pl.2.starts_with("starred://") && v.hover_within(v.scope_id().index(i))
+                            let p_st = if drop_hov {
+                                v.style(ui.Style { bg: .Some(pal.accent.with_alpha(0.22)), border_w: 1.5, border: .Some(pal.accent), radius: 6.0, pad: ui.Insets.xy(8.0, 5.0) })
+                            } else if is_act { act_st } else { item_st }
+                            let p_dest = pl.2.clone()
+                            let is_real = !p_dest.starts_with("recent://") && !p_dest.starts_with("starred://")
+                            let dragging_now = s.drag_active
+                            v.row_ix(i, ui.Box { w: .Fill, h: .Hug, gap: 7.0, align: .Center, style: p_st }, |mut v| {
+                                icon_text("pi", pl.0, 14.0, if is_act || drop_hov { pal.accent } else { pal.text_secondary }, mut v)
+                                v.text("pl", pl.1, lbl_st)
+                            })
+                            v.on_input_masked(ui.InputMask.of(.Down).with(.Up), |move ev| {
+                                match ev.kind {
+                                    ui.InputKind.Down { button, .. } => {
+                                        if button == ui.Button.Left { .Send(Msg.GoPlace { idx: i }) } else { .Pass }
+                                    },
+                                    ui.InputKind.Up { button } => {
+                                        if button == ui.Button.Left && dragging_now && is_real {
+                                            .Send(Msg.DragDropOnDir { dest_dir: p_dest.clone() })
+                                        } else { .Pass }
+                                    },
+                                    _ => .Pass,
+                                }
+                            })
+                        }
+                    })
+                }
+                draw_sidebar_section_hdr("sh1", tr_fallback(s.extra.lang, "sidebar.bookmarks", "BOOKMARKS"), s.sb_bookmarks_open, 1u64, pal, mut v)
+                if s.sb_bookmarks_open {
+                    v.col("sb_bm_grp", ui.Box { w: .Fill, h: .Hug, gap: 1.0 }, |mut v| {
+                        for i in 0..s.bookmark_entries.len() {
+                            let bm = s.bookmark_entries[i]
+                            let is_act = cur == bm.path
+                            let drop_hov = s.drag_active && v.hover_within(v.scope_id().index(i))
+                            let b_st = if drop_hov {
+                                v.style(ui.Style { bg: .Some(pal.accent.with_alpha(0.22)), border_w: 1.5, border: .Some(pal.accent), radius: 6.0, pad: ui.Insets.xy(8.0, 5.0) })
+                            } else if is_act { act_st } else { item_st }
+                            let bm_dest = bm.path.clone()
+                            let dragging_now = s.drag_active
+                            let mextra_bm = s.extra.mouse_extra
+                            v.row_ix(i, ui.Box { w: .Fill, h: .Hug, gap: 7.0, align: .Center, style: b_st }, |mut v| {
+                                icon_text("bi", "folder", 14.0, if is_act || drop_hov { pal.accent } else { pal.text_secondary }, mut v)
+                                v.text_box("bl", bm.label.clone(), .Fill, .Hug, lbl_st)
+                            })
+                            v.on_input_masked(ui.InputMask.of(.Down).with(.Up), |move ev| {
+                                match ev.kind {
+                                    ui.InputKind.Down { button, .. } => {
+                                        if button == ui.Button.Right {
+                                            .Send(Msg.OpenBookmarkMenu { idx: i, x: ev.rect.x + ev.x, y: ev.rect.y + ev.y })
+                                        } else if button == ui.Button.Middle && mextra_bm {
+                                            .Send(Msg.OpenBookmarkInNewTab { idx: i })
+                                        } else if button == ui.Button.Left {
+                                            .Send(Msg.GoBookmark { idx: i })
+                                        } else {
+                                            .Pass
+                                        }
+                                    },
+                                    ui.InputKind.Up { button } => {
+                                        if button == ui.Button.Left && dragging_now {
+                                            .Send(Msg.DragDropOnDir { dest_dir: bm_dest.clone() })
+                                        } else { .Pass }
+                                    },
+                                    _ => .Pass,
+                                }
+                            })
+                        }
+                        if s.bookmark_entries.len() == 0u64 {
+                            v.text("bme", "  No bookmarks yet", sub_st)
+                        }
+                    })
+                }
+                draw_sidebar_section_hdr("sh3", tr_fallback(s.extra.lang, "sidebar.drives", "DRIVES"), s.sb_drives_open, 3u64, pal, mut v)
+                if s.sb_drives_open {
+                    v.col("sb_dr_grp", ui.Box { w: .Fill, h: .Hug, gap: 2.0 }, |mut v| {
+                        for i in 0..s.drives.len() {
+                            let d = s.drives[i]
+                            let used = if d.total > 0u64 && d.total >= d.free { (d.total - d.free).to_f32() / d.total.to_f32() } else { 0.0 }
+                            v.col_ix(i, ui.Box { w: .Fill, h: .Hug, gap: 2.0, style: item_st }, |mut v| {
+                                v.on_click(Msg.GoPath { path: d.path.clone() })
+                                v.row("dr", ui.Box { w: .Fill, h: .Hug, gap: 6.0, align: .Center }, |mut v| {
+                                    icon_text("di", if d.removable { "usb" } else { "hard_drive" }, 13.0, pal.accent, mut v)
+                                    v.text_box("dn", d.name, .Fill, .Hug, lbl_st)
+                                    if d.removable {
+                                        toolbar_icon_btn("ej", "eject", false, pal, Msg.EjectDrive { dev: d.device.clone() }, mut v)
+                                    }
+                                })
+                                ui.kit.progress_bar(mut v, "du", used, std.num.max<f32>(80.0, s.sidebar_w.to_f32() - 32.0), ui_tokens_theme(pal))
+                                v.text("df", "${format_size_unit(d.free, s.extra.size_unit_si)} free", sub_st)
+                            })
+                        }
+                    })
+                }
+                }
+            })
+            chrome_divider_h("sbd", pal, mut v)
+            menu_row_btn("sb_conn", "globe", "Connect to Server…", "", false, pal, Msg.OpenConnectServer, mut v)
+        })
+        if !s.extra.sidebar_right {
+            v.col("sb_handle", ui.Box { w: .Fixed { pt: 4.0 }, h: .Fill, style: handle_st }, |mut v| {
+                v.on_drag(|ev| {
+                    if ev.kind == ui.DragKind.Start { .Some(Msg.ResizeSidebarStart) }
+                    else if ev.kind == ui.DragKind.Move { .Some(Msg.ResizeSidebar { dx: ev.dx.to_i64() }) }
+                    else if ev.kind == ui.DragKind.End || ev.kind == ui.DragKind.Cancel { .Some(Msg.ResizeSidebarEnd) }
+                    else { .None }
+                })
+            })
+        }
+    })
+}
+
+fn draw_tree_children(s: AppState, dir_path: str, depth: u64, pane_idx: u64, pal: Palette, mut v: ui.View<Msg>) needs { std.sys.Fs, std.sys.Env } {
+    if depth > 3u64 { return }
+    let children = list_dir_sorted_opts(dir_path, s.show_hidden, s.sort_key, s.sort_asc, s.extra.sort_folders_first)
+    let lbl_st = v.style(ui.Style { color: .Some(pal.text_primary), font: ui.Font { size_pt: 12.0 } })
+    let sub_st = v.style(ui.Style { color: .Some(pal.text_muted), font: ui.Font { size_pt: 10.5 } })
+    let max_n = if children.len() > 60u64 { 60u64 } else { children.len() }
+    for ci in 0..max_n {
+        let ch = children[ci]
+        let exp = ch.is_dir && is_path_in_list(s.expanded_dirs, ch.path.clone())
+        let indent = (depth * 18u64 + 8u64).to_f32()
+        let rst = v.style(ui.Style { bg: .Some(ui.Color.clear()), hover_bg: .Some(pal.bg_hover), radius: 4.0, pad: ui.Insets { left: indent, top: 3.0, right: 8.0, bottom: 3.0, specified: true } })
+        v.row_ix(ci, ui.Box { w: .Fill, h: .Hug, gap: 6.0, align: .Center, style: rst }, |mut v| {
+            if ch.is_dir {
+                v.on_click(Msg.GoPath { path: ch.path.clone() })
+                toolbar_icon_btn("tg", if exp { "chevron_down" } else { "chevron_right" }, false, pal, Msg.ToggleTreeDir { path: ch.path.clone() }, mut v)
+            } else {
+                v.on_click(Msg.OpenPath { path: ch.path.clone() })
+                v.spacer("sp", .Fixed { pt: 28.0 }, .Fixed { pt: 1.0 })
+            }
+            draw_file_icon(s, file_kind_for(ch.name.clone(), ch.is_dir), exp, "ic", 16.0, pal, mut v)
+            v.text_box("nm", ch.name.clone(), .Fill, .Hug, lbl_st)
+            let sz_s = if ch.is_dir {
+                if s.extra.folder_sizes {
+                    match find_cached_u64(s.dir_size_cache, ch.path.clone()) {
+                        .Some(b) => format_size_unit(b, s.extra.size_unit_si),
+                        .None => "…",
+                    }
+                } else { "Folder" }
+            } else { format_size_unit(ch.size, s.extra.size_unit_si) }
+            v.text("sz", sz_s, sub_st)
+        })
+        if exp {
+            v.col("tch_${ci}", ui.Box { w: .Fill, h: .Hug, gap: 1.0 }, |mut v| {
+                draw_tree_children(s, ch.path.clone(), depth + 1u64, pane_idx, pal, mut v)
+            })
+        }
+    }
+}
+
+fn pane_width_fraction(splits: Vec<SplitNode>, node_idx: u64, target_pane: u64) -> f32 {
+    if node_idx >= splits.len() { return 0.0 }
+    let n = splits[node_idx]
+    if n.is_leaf {
+        return if n.pane_idx == target_pane { 1.0 } else { 0.0 }
+    }
+    let ratio = std.num.min<f32>(0.85, std.num.max<f32>(0.15, n.ratio))
+    let lf = if n.left >= 0i64 { pane_width_fraction(splits, n.left.to_u64(), target_pane) } else { 0.0 }
+    if lf > 0.0 {
+        return if n.horizontal { lf } else { lf * ratio }
+    }
+    let rf = if n.right >= 0i64 { pane_width_fraction(splits, n.right.to_u64(), target_pane) } else { 0.0 }
+    if rf > 0.0 {
+        return if n.horizontal { rf } else { rf * (1.0 - ratio) }
+    }
+    0.0
+}
+
+fn live_pane_count(splits: Vec<SplitNode>, node_idx: u64) -> u64 {
+    if node_idx >= splits.len() { return 1u64 }
+    let n = splits[node_idx]
+    if n.is_leaf { return 1u64 }
+    let l = if n.left >= 0i64 { live_pane_count(splits, n.left.to_u64()) } else { 0u64 }
+    let r = if n.right >= 0i64 { live_pane_count(splits, n.right.to_u64()) } else { 0u64 }
+    l + r
+}
+
+fn split_grid_label_lines(name: str, max_chars: u64) -> (str, str) {
+    let limit = if max_chars < 6u64 { 6u64 } else { max_chars }
+    if name.len() <= limit {
+        return (name.clone(), "")
+    }
+    let cut1 = name.floor_char_boundary(limit)
+    if cut1 == 0u64 {
+        return (truncate_text(name, limit), "")
+    }
+    let best_brk = 0u64
+    let min_brk = cut1 / 3u64
+    for i in min_brk..cut1 {
+        let b = name.byte(i)
+        if b == 32u8 || b == 45u8 || b == 95u8 || b == 46u8 {
+            best_brk = i + 1u64
+        }
+    }
+    let split_at = if best_brk > 0u64 && best_brk < name.len() {
+        best_brk
+    } else if name.len() > cut1 && name.len() - cut1 <= 2u64 && cut1 > 4u64 {
+        // Avoid orphan 1-2 character second lines like "Application / s"
+        name.floor_char_boundary(name.len() / 2u64 + 1u64)
+    } else {
+        cut1
+    }
+    let l1 = name[0..split_at].clone().trim()
+    let rest = name[split_at..].clone().trim()
+    if rest.is_empty() {
+        return (l1, "")
+    }
+    (l1, truncate_text(rest, limit))
+}
+
+fn dir_size_display(s: AppState, it: FsItem) -> str {
+    if !it.is_dir { return format_size_unit(it.size, s.extra.size_unit_si) }
+    if s.extra.folder_sizes {
+        match find_cached_u64(s.dir_size_cache, it.path.clone()) {
+            .Some(bytes) => format_size_unit(bytes, s.extra.size_unit_si),
+            .None => "…",
+        }
+    } else if s.extra.folder_counts {
+        match find_cached_u64(s.dir_count_cache, it.path.clone()) {
+            .Some(cnt) => "${cnt} items",
+            .None => "—",
+        }
+    } else { "—" }
+}
+
+fn draw_pane_leaf(s: AppState, pane_idx: u64, mut v: ui.View<Msg>) needs { std.sys.Fs, std.sys.Env } {
+    let pal = pane_palette(s, pane_idx)
+    let is_active = s.active_pane == pane_idx
+    let p = s.panes[pane_idx]
+    let tab = p.tabs[p.active_tab]
+    let vis = visible_item_indices(tab, s.extra.show_system)
+    let in_trash = tab.path.starts_with("trash://")
+
+    let base_fs: f32 = std.num.min<f32>(18.0, std.num.max<f32>(10.0, s.extra.font_size.to_f32() - 1.0))
+    let dens_pad: f32 = if s.extra.density == 0u64 { 2.0 } else if s.extra.density == 2u64 { 7.0 } else { 4.0 }
+    let dens_row: f32 = if s.extra.density == 0u64 { 24.0 } else if s.extra.density == 2u64 { 34.0 } else { 28.0 }
+    let t_vm = tab.view_mode
+    let t_sk = tab.sort_key
+    let t_sa = tab.sort_asc
+    let t_scale = std.num.min<f32>(2.5, std.num.max<f32>(0.65, tab.icon_scale))
+
+    let is_split = s.splits.len() > 0u64 && !s.splits[0u64].is_leaf
+    let leaf_st = v.style(ui.Style {
+        bg: .Some(pal.bg_base)
+        border_w: if is_split { if is_active { 1.5 } else { 1.0 } } else { 0.0 }
+        border: .Some(if is_active { pal.accent.with_alpha(0.6) } else { pal.border_subtle })
+        clip_children: true
+    })
+    let tabbar_st = v.style(ui.Style { bg: .Some(pal.bg_surface), pad: ui.Insets.xy(6.0, 3.0) })
+    let addr_st = v.style(ui.Style { bg: .Some(pal.bg_surface), pad: ui.Insets.xy(6.0, 4.0) })
+    let hdr_st = v.style(ui.Style { bg: .Some(pal.bg_surface), pad: ui.Insets.xy(10.0, dens_pad) })
+    let st_bar = v.style(ui.Style { bg: .Some(pal.bg_surface), pad: ui.Insets.xy(10.0, 4.0) })
+    let fld_st = v.style(ui.Style { bg: .Some(pal.bg_base), border_w: 1.0, border: .Some(pal.border_subtle), radius: 5.0, color: .Some(pal.text_primary), font: ui.Font { size_pt: base_fs - 0.5 }, pad: ui.Insets.xy(8.0, 3.0) })
+    let lbl_st = v.style(ui.Style { color: .Some(pal.text_primary), font: ui.Font { size_pt: base_fs } })
+    let muted_st = v.style(ui.Style { color: .Some(pal.text_muted), font: ui.Font { size_pt: std.num.max<f32>(9.5, base_fs - 1.5) } })
+    let accent_st = v.style(ui.Style { color: .Some(pal.accent), font: ui.Font { size_pt: std.num.max<f32>(10.0, base_fs - 1.0) } })
+
+    v.col("pane_${pane_idx}", ui.Box { w: .Fill, h: .Fill, style: leaf_st }, |mut v| {
+        v.on_click(Msg.FocusPane { pane: pane_idx })
+
+        // 1. Per-pane Tab Bar (#pane_tabs)
+        v.row("ptabs", ui.Box { w: .Fill, h: .Fixed { pt: 30.0 }, gap: 3.0, align: .Center, style: tabbar_st }, |mut v| {
+            for ti in 0..p.tabs.len() {
+                let t = p.tabs[ti]
+                let tact = p.active_tab == ti
+                let tname = if t.path.starts_with("trash://") { "Trash" }
+                    else if t.path.starts_with("starred://") { "Starred" }
+                    else if t.path.starts_with("recent://") { "Recent" }
+                    else { base_name(t.path.clone()) }
+                let tst = v.style(ui.Style {
+                    bg: .Some(if tact { pal.bg_base } else { ui.Color.clear() })
+                    hover_bg: .Some(pal.bg_hover)
+                    border_w: if tact { 1.0 } else { 0.0 }
+                    border: .Some(pal.border_subtle)
+                    radius: 6.0
+                    pad: ui.Insets.xy(8.0, 3.0)
+                })
+                v.row_ix(ti, ui.Box { w: .Hug, h: .Fixed { pt: 24.0 }, max_w: 220.0, gap: 3.0, align: .Center, style: tst }, |mut v| {
+                    v.on_click(Msg.SelectTab { pane: pane_idx, tab: ti })
+                    v.text("tn", if tname.is_empty() { "/" } else { tname }, lbl_st)
+                    if tact && p.tabs.len() > 1u64 && ti > 0u64 {
+                        toolbar_icon_btn("tl", "chevron_left", false, pal, Msg.ReorderTab { pane: pane_idx, idx: ti, delta: -1i64 }, mut v)
+                    }
+                    if tact && p.tabs.len() > 1u64 && ti + 1u64 < p.tabs.len() {
+                        toolbar_icon_btn("tr", "chevron_right", false, pal, Msg.ReorderTab { pane: pane_idx, idx: ti, delta: 1i64 }, mut v)
+                    }
+                    if p.tabs.len() > 1u64 {
+                        toolbar_icon_btn("tc", "x", false, pal, Msg.CloseTab { pane: pane_idx, tab: ti }, mut v)
+                    }
+                })
+            }
+            v.row("tsp", ui.Box { w: .Fill, h: .Fixed { pt: 24.0 } }, |_v| {})
+            v.on_input_masked(ui.InputMask.of(.Down), |move ev| {
+                match ev.kind {
+                    ui.InputKind.Down { button, clicks } => {
+                        if button == ui.Button.Left {
+                            if clicks >= 2u32 {
+                                .Send(Msg.NewTab { pane: pane_idx })
+                            } else {
+                                .Send(Msg.FocusPane { pane: pane_idx })
+                            }
+                        } else {
+                            .Pass
+                        }
+                    },
+                    _ => .Pass,
+                }
+            })
+            toolbar_icon_btn("tdup", "copy", false, pal, Msg.DuplicateTab { pane: pane_idx }, mut v)
+            toolbar_icon_btn("tnew", "plus", false, pal, Msg.NewTab { pane: pane_idx }, mut v)
+            toolbar_icon_btn("tcol", "palette", false, pal, Msg.OpenPaneTheme { pane: pane_idx }, mut v)
+        })
+
+        // 2. Per-pane Address Bar (#address_bar)
+        let can_back = tab.history.len() > 0u64
+        let can_fwd = tab.forward.len() > 0u64
+        v.row("paddr", ui.Box { w: .Fill, h: .Fixed { pt: 34.0 }, gap: 3.0, align: .Center, style: addr_st }, |mut v| {
+            toolbar_icon_btn("ab_bk", "chevron_left", false, pal, if can_back { Msg.GoBack } else { Msg.Noop }, mut v)
+            toolbar_icon_btn("ab_fw", "chevron_right", false, pal, if can_fwd { Msg.GoForward } else { Msg.Noop }, mut v)
+            toolbar_icon_btn("ab_up", "arrow_up", false, pal, Msg.GoUp, mut v)
+            toolbar_icon_btn("ab_fv", "star", is_path_in_list(s.bookmarks, tab.path.clone()), pal, Msg.AddBookmark, mut v)
+            toolbar_icon_btn("ab_cp", "link", false, pal, Msg.CopyPath, mut v)
+            toolbar_icon_btn("ab_tm", "terminal", false, pal, Msg.OpenTerminalHere, mut v)
+
+            if tab.filter_open {
+                icon_text("fi", "search", 13.0, pal.accent, mut v)
+                v.field("fl_in", "Filter…", tab.filter, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 26.0 }, style: fld_st }, |move t| Msg.FilterChanged { text: t })
+                v.text("fl_cnt", "${vis.len()} / ${tab.items.len()}", muted_st)
+                toolbar_icon_btn("fl_cl", "x", false, pal, Msg.ClearFilter, mut v)
+            } else if tab.editing_addr {
+                v.field("ad_in", "Path…", tab.addr_draft, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 26.0 }, style: fld_st }, |move t| Msg.AddressChanged { text: t })
+                action_pill_btn("ad_go", "Go", true, false, pal, Msg.AddressSubmit, mut v)
+                toolbar_icon_btn("ad_cx", "x", false, pal, Msg.CancelEditAddress, mut v)
+            } else {
+                // Clickable Breadcrumbs pill bar
+                let bcs = breadcrumb_segments(tab.path.clone())
+                let w_frac_bc = pane_width_fraction(s.splits, 0u64, pane_idx)
+                let narrow_bc = w_frac_bc > 0.0 && w_frac_bc < 0.65
+                let bc_start: u64 = if narrow_bc && bcs.len() > 3u64 { bcs.len() - 3u64 } else if bcs.len() > 5u64 { bcs.len() - 5u64 } else { 0u64 }
+                let bc_bg = v.style(ui.Style { bg: .Some(pal.bg_base), border_w: 1.0, border: .Some(pal.border_subtle), radius: 6.0, pad: ui.Insets.xy(6.0, 2.0), clip_children: true })
+                v.row("bc_bar", ui.Box { w: .Fill, h: .Fixed { pt: 26.0 }, gap: 2.0, align: .Center, style: bc_bg }, |mut v| {
+                    v.on_click(Msg.BeginEditAddress { pane: pane_idx })
+                    if bc_start > 0u64 {
+                        v.text("bcel", "…", muted_st)
+                    }
+                    for bi in bc_start..bcs.len() {
+                        if bi > bc_start {
+                            icon_text("sep_${bi}", "chevron_right", 11.0, pal.text_muted, mut v)
+                        }
+                        let seg = bcs[bi]
+                        let pill_st = v.style(ui.Style {
+                            bg: .Some(ui.Color.clear())
+                            hover_bg: .Some(pal.bg_hover)
+                            radius: 4.0
+                            color: .Some(if bi + 1u64 == bcs.len() { pal.text_primary } else { pal.text_secondary })
+                            font: ui.Font { size_pt: 11.0 }
+                            pad: ui.Insets.xy(4.0, 2.0)
+                        })
+                        let short_lbl = if narrow_bc { truncate_text(seg.0.clone(), 14u64) } else { truncate_text(seg.0.clone(), 24u64) }
+                        v.button_styled("bs_${bi}", short_lbl, pill_st, Msg.GoPath { path: seg.1.clone() })
+                    }
+                    v.spacer("bsp", .Fill, .Fixed { pt: 1.0 })
+                })
+            }
+            toolbar_icon_btn("ab_ft", "search", tab.filter_open, pal, Msg.ToggleFilter { pane: pane_idx }, mut v)
+            toolbar_icon_btn("ab_vw", if t_vm == ViewMode.Grid { "grid" } else if t_vm == ViewMode.Columns { "columns" } else if t_vm == ViewMode.Tree { "tree" } else { "list" }, false, pal, Msg.SetViewMode { mode: if t_vm == ViewMode.Details { ViewMode.Grid } else if t_vm == ViewMode.Grid { ViewMode.Columns } else if t_vm == ViewMode.Columns { ViewMode.Tree } else if t_vm == ViewMode.Tree { ViewMode.List } else { ViewMode.Details } }, mut v)
+            if is_split {
+                toolbar_icon_btn("ab_cl", "x", false, pal, Msg.CloseSplitPane { pane: pane_idx }, mut v)
+            }
+        })
+        chrome_divider_h("padv", pal, mut v)
+
+        // 3. Contextual Trash / Recent Banner
+        if in_trash {
+            let tr_bg = v.style(ui.Style { bg: .Some(pal.warning.with_alpha(0.14)), pad: ui.Insets.xy(10.0, 5.0) })
+            v.row("tr_ban", ui.Box { w: .Fill, h: .Hug, gap: 8.0, align: .Center, style: tr_bg }, |mut v| {
+                icon_text("ti", "trash", 14.0, pal.warning, mut v)
+                v.text_box("tl", "Trash — items can be restored or permanently deleted.", .Fill, .Hug, lbl_st)
+                action_pill_btn("trs", "Restore Selected", false, false, pal, Msg.RestoreSelected, mut v)
+                action_pill_btn("tra", "Restore All", false, false, pal, Msg.RestoreAllTrash, mut v)
+                action_pill_btn("tre", "Empty Trash", false, true, pal, Msg.EmptyTrash, mut v)
+            })
+        } else if tab.path.starts_with("recent://") {
+            let rc_bg = v.style(ui.Style { bg: .Some(pal.accent.with_alpha(0.12)), pad: ui.Insets.xy(10.0, 5.0) })
+            v.row("rc_ban", ui.Box { w: .Fill, h: .Hug, gap: 8.0, align: .Center, style: rc_bg }, |mut v| {
+                icon_text("ri", "clock", 14.0, pal.accent, mut v)
+                v.text_box("rl", "Recent — recently visited folders.", .Fill, .Hug, lbl_st)
+                action_pill_btn("rcl", "Clear History", false, false, pal, Msg.ClearRecent, mut v)
+            })
+        }
+
+        // 4. Main Content View (All 5 Modes!)
+        let pane_w_frac = pane_width_fraction(s.splits, 0u64, pane_idx)
+        let eff_w_frac: f32 = if pane_w_frac > 0.05 { pane_w_frac } else { 1.0 }
+        let is_narrow = eff_w_frac < 0.65
+        let sz_w: f32 = if is_narrow { 64.0 } else { 86.0 }
+        let mod_w: f32 = if is_narrow { 104.0 } else { 132.0 }
+        let ty_w: f32 = if is_narrow { 58.0 } else { 86.0 }
+        if t_vm == ViewMode.Details {
+            let det_row_h = std.num.max<f32>(20.0, dens_row * t_scale)
+            let det_ic_sz = std.num.min<f32>(40.0, std.num.max<f32>(14.0, 18.0 * t_scale))
+            let col_order = parse_col_order(s.extra.col_order.clone())
+            let lang = s.extra.lang
+            // Details Header (real ordered columns from col_order!)
+            v.row("dhdr", ui.Box { w: .Fill, h: .Fixed { pt: 26.0 }, gap: 6.0, align: .Center, style: hdr_st }, |mut v| {
+                v.spacer("is", .Fixed { pt: det_ic_sz + 4.0 }, .Fixed { pt: 1.0 })
+                let nst = v.style(ui.Style {
+                    bg: .Some(ui.Color.clear())
+                    hover_bg: .Some(pal.bg_hover)
+                    color: .Some(pal.text_muted)
+                    font: ui.Font { size_pt: std.num.max<f32>(9.5, base_fs - 1.0) }
+                    radius: 4.0
+                    pad: ui.Insets.xy(4.0, 2.0)
+                })
+                let nm_lbl = tr_fallback(lang, "col.name", "Name")
+                v.button_box("hn", if t_sk == SortKey.Name { if t_sa { "${nm_lbl} ▲" } else { "${nm_lbl} ▼" } } else { nm_lbl }, .Fill, .Hug, nst, Msg.SortBy { key: SortKey.Name })
+                for oi in 0..col_order.len() {
+                    let cid = col_order[oi]
+                    if cid == 0u64 && s.show_col_size {
+                        let cl = tr_fallback(lang, "col.size", "Size")
+                        v.button_box("hs", if t_sk == SortKey.Size { if t_sa { "${cl} ▲" } else { "${cl} ▼" } } else { cl }, .Fixed { pt: sz_w }, .Hug, nst, Msg.SortBy { key: SortKey.Size })
+                    } else if cid == 1u64 && s.show_col_mod && !is_narrow {
+                        let cl = tr_fallback(lang, "col.modified", "Modified")
+                        v.button_box("hm", if t_sk == SortKey.Modified { if t_sa { "${cl} ▲" } else { "${cl} ▼" } } else { cl }, .Fixed { pt: mod_w }, .Hug, nst, Msg.SortBy { key: SortKey.Modified })
+                    } else if cid == 2u64 && s.extra.col_type {
+                        v.text_box("ht", tr_fallback(lang, "col.type", "Type"), .Fixed { pt: ty_w }, .Hug, muted_st)
+                    } else if cid == 3u64 && s.extra.col_created && !is_narrow {
+                        v.text_box("hc", tr_fallback(lang, "col.created", "Created"), .Fixed { pt: 112.0 }, .Hug, muted_st)
+                    } else if cid == 4u64 && s.extra.col_accessed && !is_narrow {
+                        v.text_box("ha", tr_fallback(lang, "col.accessed", "Accessed"), .Fixed { pt: 112.0 }, .Hug, muted_st)
+                    } else if cid == 5u64 && s.extra.col_owner && !is_narrow {
+                        v.text_box("ho", tr_fallback(lang, "col.owner", "Owner"), .Fixed { pt: 68.0 }, .Hug, muted_st)
+                    } else if cid == 6u64 && s.extra.col_group && !is_narrow {
+                        v.text_box("hg", tr_fallback(lang, "col.group", "Group"), .Fixed { pt: 68.0 }, .Hug, muted_st)
+                    } else if cid == 7u64 && s.extra.col_perms && !is_narrow {
+                        v.text_box("hp", tr_fallback(lang, "col.permissions", "Perms"), .Fixed { pt: 78.0 }, .Hug, muted_st)
+                    }
+                }
+            })
+            chrome_divider_h("dhdv", pal, mut v)
+            scroll_with_bar("fl_sc", ui.Box { w: .Fill, h: .Fill, gap: 1.0, pad: ui.Insets.xy(4.0, 2.0) }, s, pal, mut v, |mut v| {
+                if vis.len() == 0u64 {
+                    draw_empty_state(tab, !tab.filter.trim().is_empty(), pal, mut v)
+                }
+                let max_rows = if vis.len() > 260u64 { 260u64 } else { vis.len() }
+                for vi in 0..max_rows {
+                    let idx = vis[vi]
+                    let it = tab.items[idx]
+                    let sel = is_path_selected(tab, it.path.clone(), idx)
+                    let cut = is_cut_path(s, it.path.clone())
+                    let star = is_starred(s.starred, it.path.clone())
+                    let em = get_file_emoji(s.emojis, it.path.clone())
+                    let kind = file_kind_for(it.name.clone(), it.is_dir)
+                    let dstat = find_detailed_stat(s.stat_cache, it.path.clone())
+                    let drop_hov = s.drag_active && it.is_dir && it.path != s.drag_src && v.hover_within(v.scope_id().index(idx))
+                    let rst = v.style(ui.Style {
+                        bg: .Some(if drop_hov { pal.accent.with_alpha(0.22) } else if sel { pal.bg_selected } else { ui.Color.clear() })
+                        hover_bg: .Some(if drop_hov { pal.accent.with_alpha(0.22) } else if sel { pal.bg_selected } else { pal.bg_hover })
+                        border_w: if drop_hov { 1.5 } else if sel { 1.0 } else { 0.0 }
+                        border: .Some(if drop_hov { pal.accent } else { pal.accent.with_alpha(0.55) })
+                        opacity: if cut { 0.45 } else { 1.0 }
+                        radius: 5.0
+                        pad: ui.Insets.xy(8.0, dens_pad)
+                    })
+                    v.row_ix(idx, ui.Box { w: .Fill, h: .Fixed { pt: det_row_h }, gap: 6.0, align: .Center, style: rst }, |mut v| {
+                        draw_file_icon(s, kind, drop_hov, "ic", det_ic_sz, pal, mut v)
+                        if !em.is_empty() { v.text("em", em, lbl_st) }
+                        v.text_box("nm", it.name.clone(), .Fill, .Hug, lbl_st)
+                        if it.is_symlink { icon_text("sl", "link", 11.0, pal.accent, mut v) }
+                        if star { icon_text("st", "star", 12.0, pal.warning, mut v) }
+                        for oi in 0..col_order.len() {
+                            let cid = col_order[oi]
+                            if cid == 0u64 && s.show_col_size {
+                                let sz_txt = if it.is_dir {
+                                    if s.extra.folder_sizes {
+                                        match find_cached_u64(s.dir_size_cache, it.path.clone()) {
+                                            .Some(bytes) => format_size_unit(bytes, s.extra.size_unit_si),
+                                            .None => "…",
+                                        }
+                                    } else if s.extra.folder_counts {
+                                        match find_cached_u64(s.dir_count_cache, it.path.clone()) {
+                                            .Some(cnt) => "${cnt} items",
+                                            .None => "—",
+                                        }
+                                    } else { "—" }
+                                } else { format_size_unit(it.size, s.extra.size_unit_si) }
+                                v.text_box("sz", sz_txt, .Fixed { pt: sz_w }, .Hug, muted_st)
+                            } else if cid == 1u64 && s.show_col_mod && !is_narrow {
+                                v.text_box("md", format_date_fmt(it.modified_s, s.extra.date_format), .Fixed { pt: mod_w }, .Hug, muted_st)
+                            } else if cid == 2u64 && s.extra.col_type {
+                                v.text_box("ty", kind_label(kind), .Fixed { pt: ty_w }, .Hug, muted_st)
+                            } else if cid == 3u64 && s.extra.col_created && !is_narrow {
+                                let ct = match dstat { .Some(ds) => if ds.created_s > 0i64 { format_date_fmt(ds.created_s, s.extra.date_format) } else { "--" }, .None => "…" }
+                                v.text_box("cr", ct, .Fixed { pt: 112.0 }, .Hug, muted_st)
+                            } else if cid == 4u64 && s.extra.col_accessed && !is_narrow {
+                                let at = match dstat { .Some(ds) => format_date_fmt(ds.accessed_s, s.extra.date_format), .None => "…" }
+                                v.text_box("ac", at, .Fixed { pt: 112.0 }, .Hug, muted_st)
+                            } else if cid == 5u64 && s.extra.col_owner && !is_narrow {
+                                let ow = match dstat { .Some(ds) => ds.owner.clone(), .None => "…" }
+                                v.text_box("ow", ow, .Fixed { pt: 68.0 }, .Hug, muted_st)
+                            } else if cid == 6u64 && s.extra.col_group && !is_narrow {
+                                let gr = match dstat { .Some(ds) => ds.group.clone(), .None => "…" }
+                                v.text_box("gr", gr, .Fixed { pt: 68.0 }, .Hug, muted_st)
+                            } else if cid == 7u64 && s.extra.col_perms && !is_narrow {
+                                let pm = match dstat { .Some(ds) => "${if ds.is_dir { "d" } else if ds.is_symlink { "l" } else { "-" }}${ds.mode_str}", .None => "…" }
+                                v.text_box("pm", pm, .Fixed { pt: 78.0 }, .Hug, muted_st)
+                            }
+                        }
+                    })
+                    attach_item_input(s, pane_idx, idx, it.is_dir, it.path.clone(), mut v)
+                }
+            })
+            attach_bg_input(s, pane_idx, mut v)
+        } else if t_vm == ViewMode.List {
+            let li_row_h = std.num.max<f32>(19.0, (dens_row - 4.0) * t_scale)
+            let li_ic_sz = std.num.min<f32>(34.0, std.num.max<f32>(13.0, 16.0 * t_scale))
+            scroll_with_bar("li_sc", ui.Box { w: .Fill, h: .Fill, gap: 1.0, pad: ui.Insets.all(6.0) }, s, pal, mut v, |mut v| {
+                if vis.len() == 0u64 {
+                    draw_empty_state(tab, !tab.filter.trim().is_empty(), pal, mut v)
+                }
+                for vi in 0..vis.len() {
+                    let idx = vis[vi]
+                    let it = tab.items[idx]
+                    let sel = is_path_selected(tab, it.path.clone(), idx)
+                    let cut = is_cut_path(s, it.path.clone())
+                    let star = is_starred(s.starred, it.path.clone())
+                    let em = get_file_emoji(s.emojis, it.path.clone())
+                    let kind = file_kind_for(it.name.clone(), it.is_dir)
+                    let drop_hov = s.drag_active && it.is_dir && it.path != s.drag_src && v.hover_within(v.scope_id().index(idx))
+                    let rst = v.style(ui.Style {
+                        bg: .Some(if drop_hov { pal.accent.with_alpha(0.22) } else if sel { pal.bg_selected } else { ui.Color.clear() })
+                        hover_bg: .Some(if drop_hov { pal.accent.with_alpha(0.22) } else if sel { pal.bg_selected } else { pal.bg_hover })
+                        border_w: if drop_hov { 1.5 } else if sel { 1.0 } else { 0.0 }
+                        border: .Some(if drop_hov { pal.accent } else { pal.accent.with_alpha(0.55) })
+                        opacity: if cut { 0.45 } else { 1.0 }
+                        radius: 4.0
+                        pad: ui.Insets.xy(8.0, dens_pad)
+                    })
+                    v.row_ix(idx, ui.Box { w: .Fill, h: .Fixed { pt: li_row_h }, gap: 6.0, align: .Center, style: rst }, |mut v| {
+                        draw_file_icon(s, kind, drop_hov, "ic", li_ic_sz, pal, mut v)
+                        if !em.is_empty() { v.text("em", em, lbl_st) }
+                        v.text_box("nm", it.name.clone(), .Fill, .Hug, lbl_st)
+                        if it.is_symlink { icon_text("sl", "link", 10.0, pal.accent, mut v) }
+                        if star { icon_text("st", "star", 11.0, pal.warning, mut v) }
+                        if s.extra.folder_sizes || !it.is_dir {
+                            v.text("lsz", dir_size_display(s, it.clone()), muted_st)
+                        }
+                    })
+                    attach_item_input(s, pane_idx, idx, it.is_dir, it.path.clone(), mut v)
+                }
+            })
+            attach_bg_input(s, pane_idx, mut v)
+        } else if t_vm == ViewMode.Grid {
+            let g_gap: f32 = if s.extra.density == 0u64 { 4.0 } else if s.extra.density == 2u64 { 8.0 } else { 6.0 }
+            let g_pad: f32 = if s.extra.density == 0u64 { 4.0 } else if s.extra.density == 2u64 { 8.0 } else { 6.0 }
+            let pad_w: f32 = if s.extra.density == 0u64 { 38.0 } else if s.extra.density == 2u64 { 56.0 } else { 46.0 }
+            let ic_sz: f32 = std.num.min<f32>(128.0, std.num.max<f32>(28.0, 44.0 * t_scale))
+            let card_w: f32 = std.num.min<f32>(176.0, std.num.max<f32>(88.0, ic_sz + pad_w))
+            let lbl_fs: f32 = std.num.min<f32>(12.5, std.num.max<f32>(9.5, base_fs - 2.0))
+            // Keep each label line height strictly <= lbl_fs * 1.45 (< 2.2x) so pkg/ui's Linux
+            // HarfBuzz shaper uses emit_line (true horizontal centering) rather than emit_wrapped!
+            let lbl_lh: f32 = lbl_fs + 3.5
+            let show_auto_dir_sz = s.extra.folder_sizes && s.extra.grid_cap1 == 0u64 && s.extra.grid_cap2 == 0u64
+            let cap_extra: f32 = (if s.extra.grid_cap1 > 0u64 || show_auto_dir_sz { 14.0 } else { 0.0 }) + (if s.extra.grid_cap2 > 0u64 { 14.0 } else { 0.0 })
+            let card_h: f32 = ic_sz + lbl_lh * 2.0 + 12.0 + cap_extra + g_pad
+            let max_chars: u64 = std.num.max<u64>(10u64, ((card_w - 10.0) / (lbl_fs * 0.56)).to_u64())
+            let vp = v.vp()
+            let sb_used: f32 = if s.show_sidebar { s.sidebar_w.to_f32() + 4.0 } else { 0.0 }
+            let pv_used: f32 = if s.show_preview { s.preview_w.to_f32() + 4.0 } else { 0.0 }
+            let center_w = std.num.max<f32>(240.0, vp.w - sb_used - pv_used)
+            let est_pane_w = std.num.max<f32>(140.0, center_w * eff_w_frac - 4.0)
+            let avail_w = std.num.max<f32>(card_w, est_pane_w - 28.0)
+            let cols_f = (avail_w + g_gap) / (card_w + g_gap)
+            let cols_i = cols_f.to_u64()
+            let cols: u64 = if cols_i < 1u64 { 1u64 } else if cols_i > 20u64 { 20u64 } else { cols_i }
+            let grid_lbl_st = v.style(ui.Style {
+                color: .Some(pal.text_primary)
+                font: ui.Font { size_pt: lbl_fs, align: ui.TextAlign.Center }
+                text_align: .Some(ui.TextAlign.Center)
+                pad: ui.Insets.zero()
+            })
+            let grid_cap_st = v.style(ui.Style {
+                color: .Some(pal.text_muted)
+                font: ui.Font { size_pt: 9.5, align: ui.TextAlign.Center }
+                text_align: .Some(ui.TextAlign.Center)
+                pad: ui.Insets.zero()
+            })
+            scroll_with_bar("gr_sc", ui.Box { w: .Fill, h: .Fill, gap: g_gap, pad: ui.Insets.all(8.0) }, s, pal, mut v, |mut v| {
+                if vis.len() == 0u64 {
+                    draw_empty_state(tab, !tab.filter.trim().is_empty(), pal, mut v)
+                }
+                let rows = (vis.len() + cols - 1u64) / cols
+                for r in 0..rows {
+                    v.row_ix(r, ui.Box { w: .Fill, h: .Fixed { pt: card_h }, gap: g_gap, align: .Start, justify: .Start }, |mut v| {
+                        for c in 0..cols {
+                            let vi = r * cols + c
+                            if vi < vis.len() {
+                                let idx = vis[vi]
+                                let it = tab.items[idx]
+                                let sel = is_path_selected(tab, it.path.clone(), idx)
+                                let cut = is_cut_path(s, it.path.clone())
+                                let star = is_starred(s.starred, it.path.clone())
+                                let em = get_file_emoji(s.emojis, it.path.clone())
+                                let kind = file_kind_for(it.name.clone(), it.is_dir)
+                                let drop_hov = s.drag_active && it.is_dir && it.path != s.drag_src && v.hover_within(v.scope_id().index(c))
+                                let cst = v.style(ui.Style {
+                                    bg: .Some(if drop_hov { pal.accent.with_alpha(0.22) } else if sel { pal.bg_selected } else { ui.Color.clear() })
+                                    hover_bg: .Some(if drop_hov { pal.accent.with_alpha(0.22) } else if sel { pal.bg_selected } else { pal.bg_hover })
+                                    border_w: if drop_hov { 1.5 } else if sel { 1.0 } else { 0.0 }
+                                    border: .Some(if drop_hov { pal.accent } else { pal.accent.with_alpha(0.65) })
+                                    opacity: if cut { 0.45 } else { 1.0 }
+                                    radius: 8.0
+                                    pad: ui.Insets { left: 4.0, top: g_pad, right: 4.0, bottom: 4.0, specified: true }
+                                })
+                                v.col_ix(c, ui.Box { w: .Fixed { pt: card_w }, h: .Fixed { pt: card_h }, gap: 2.0, align: .Center, justify: .Start, style: cst }, |mut v| {
+                                    if s.extra.show_thumbs && kind == FileKind.Image {
+                                        match find_thumb(s.thumb_cache, it.path.clone()) {
+                                            .Some(th) => {
+                                                if th.id.raw != 0u32 {
+                                                    let max_s = if th.w > th.h { th.w.to_f32() } else { th.h.to_f32() }
+                                                    let tw = if max_s > 0.0 { ic_sz * (th.w.to_f32() / max_s) } else { ic_sz }
+                                                    let thh = if max_s > 0.0 { ic_sz * (th.h.to_f32() / max_s) } else { ic_sz }
+                                                    v.image("th", ui.Size { w: std.num.max<f32>(16.0, tw), h: std.num.max<f32>(16.0, thh) }, th.id)
+                                                } else {
+                                                    draw_file_icon(s, kind, false, "ic", ic_sz, pal, mut v)
+                                                }
+                                            },
+                                            .None => draw_file_icon(s, kind, false, "ic", ic_sz, pal, mut v),
+                                        }
+                                    } else {
+                                        draw_file_icon(s, kind, drop_hov, "ic", ic_sz, pal, mut v)
+                                    }
+                                    let full_lbl = if !em.is_empty() { "${em} ${it.name}" } else { it.name.clone() }
+                                    let (l1, l2) = split_grid_label_lines(full_lbl, max_chars)
+                                    v.text_box("nm1", l1, .Fill, .Fixed { pt: lbl_lh }, grid_lbl_st)
+                                    if !l2.is_empty() {
+                                        v.text_box("nm2", l2, .Fill, .Fixed { pt: lbl_lh }, grid_lbl_st)
+                                    }
+                                    if star {
+                                        icon_text("st", "star", 10.0, pal.warning, mut v)
+                                    }
+                                    if s.extra.grid_cap1 > 0u64 {
+                                        let c1 = if s.extra.grid_cap1 == 1u64 { dir_size_display(s, it.clone()) } else if s.extra.grid_cap1 == 2u64 { format_date_fmt(it.modified_s, s.extra.date_format) } else { kind_label(kind) }
+                                        v.text_box("c1", c1, .Fill, .Fixed { pt: 13.0 }, grid_cap_st)
+                                    } else if show_auto_dir_sz {
+                                        let c1 = dir_size_display(s, it.clone())
+                                        v.text_box("c1", c1, .Fill, .Fixed { pt: 13.0 }, grid_cap_st)
+                                    }
+                                    if s.extra.grid_cap2 > 0u64 {
+                                        let c2 = if s.extra.grid_cap2 == 1u64 { dir_size_display(s, it.clone()) } else if s.extra.grid_cap2 == 2u64 { format_date_fmt(it.modified_s, s.extra.date_format) } else { kind_label(kind) }
+                                        v.text_box("c2", c2, .Fill, .Fixed { pt: 13.0 }, grid_cap_st)
+                                    }
+                                })
+                                attach_item_input(s, pane_idx, idx, it.is_dir, it.path.clone(), mut v)
+                            }
+                        }
+                    })
+                }
+            })
+            attach_bg_input(s, pane_idx, mut v)
+        } else if t_vm == ViewMode.Columns {
+            // Multi-column Miller Cascade!
+            v.row("mc_row", ui.Box { w: .Fill, h: .Fill, gap: 0.0 }, |mut v| {
+                // Column 1: Parent directory
+                let par = parent_dir(tab.path.clone())
+                scroll_with_bar("mc_p", ui.Box { w: .Fixed { pt: 190.0 }, h: .Fill, gap: 1.0, pad: ui.Insets.all(4.0) }, s, pal, mut v, |mut v| {
+                    let p_items = list_dir_sorted_opts(par, s.show_hidden, SortKey.Name, true, s.extra.sort_folders_first)
+                    for i in 0..p_items.len() {
+                        let it = p_items[i]
+                        let act = it.path == tab.path
+                        let rst = v.style(ui.Style { bg: .Some(if act { pal.bg_selected } else { ui.Color.clear() }), hover_bg: .Some(pal.bg_hover), radius: 4.0, pad: ui.Insets.xy(6.0, 3.0) })
+                        v.row_ix(i, ui.Box { w: .Fill, h: .Hug, gap: 5.0, align: .Center, style: rst }, |mut v| {
+                            if it.is_dir { v.on_click(Msg.GoPath { path: it.path.clone() }) } else { v.on_click(Msg.OpenPath { path: it.path.clone() }) }
+                            draw_file_icon(s, file_kind_for(it.name.clone(), it.is_dir), act, "ic", 15.0, pal, mut v)
+                            v.text_box("nm", it.name.clone(), .Fill, .Hug, lbl_st)
+                        })
+                    }
+                })
+                let mc_div_st = v.style(ui.Style { bg: .Some(pal.border_subtle) })
+                v.rect("mcd1", ui.Box { w: .Fixed { pt: 1.0 }, h: .Fill, style: mc_div_st })
+                // Column 2: Current directory
+                scroll_with_bar("mc_c", ui.Box { w: .Fixed { pt: 220.0 }, h: .Fill, gap: 1.0, pad: ui.Insets.all(4.0) }, s, pal, mut v, |mut v| {
+                    for vi in 0..vis.len() {
+                        let idx = vis[vi]
+                        let it = tab.items[idx]
+                        let sel = is_path_selected(tab, it.path.clone(), idx)
+                        let rst = v.style(ui.Style { bg: .Some(if sel { pal.bg_selected } else { ui.Color.clear() }), hover_bg: .Some(pal.bg_hover), radius: 4.0, pad: ui.Insets.xy(6.0, 3.0) })
+                        v.row_ix(idx, ui.Box { w: .Fill, h: .Hug, gap: 5.0, align: .Center, style: rst }, |mut v| {
+                            draw_file_icon(s, file_kind_for(it.name.clone(), it.is_dir), false, "ic", 15.0, pal, mut v)
+                            v.text_box("nm", it.name.clone(), .Fill, .Hug, lbl_st)
+                            if it.is_dir { icon_text("ar", "chevron_right", 11.0, pal.text_muted, mut v) }
+                        })
+                        attach_item_input(s, pane_idx, idx, it.is_dir, it.path.clone(), mut v)
+                    }
+                })
+                v.rect("mcd2", ui.Box { w: .Fixed { pt: 1.0 }, h: .Fill, style: mc_div_st })
+                // Column 3: Selected subfolder's real children!
+                scroll_with_bar("mc_r", ui.Box { w: .Fill, h: .Fill, gap: 1.0, pad: ui.Insets.all(6.0) }, s, pal, mut v, |mut v| {
+                    let sel_opt: Option<FsItem> = if tab.selected >= 0i64 && tab.selected.to_u64() < tab.items.len() { .Some(tab.items[tab.selected.to_u64()].clone()) } else { .None }
+                    match sel_opt {
+                        .Some(sel_it) => {
+                            if sel_it.is_dir {
+                                let ch = list_dir_sorted_opts(sel_it.path.clone(), s.show_hidden, s.sort_key, s.sort_asc, s.extra.sort_folders_first)
+                                for ci in 0..ch.len() {
+                                    let c = ch[ci]
+                                    let rst = v.style(ui.Style { bg: .Some(ui.Color.clear()), hover_bg: .Some(pal.bg_hover), radius: 4.0, pad: ui.Insets.xy(6.0, 3.0) })
+                                    v.row_ix(ci, ui.Box { w: .Fill, h: .Hug, gap: 5.0, align: .Center, style: rst }, |mut v| {
+                                        if c.is_dir { v.on_click(Msg.GoPath { path: c.path.clone() }) } else { v.on_click(Msg.OpenPath { path: c.path.clone() }) }
+                                        draw_file_icon(s, file_kind_for(c.name.clone(), c.is_dir), false, "ic", 15.0, pal, mut v)
+                                        v.text_box("nm", c.name.clone(), .Fill, .Hug, lbl_st)
+                                    })
+                                }
+                            } else {
+                                v.text("info", "${sel_it.name}\n${format_size_unit(sel_it.size, s.extra.size_unit_si)}", muted_st)
+                            }
+                        },
+                        .None => v.text("em", "Select a folder to peek inside", muted_st),
+                    }
+                })
+            })
+        } else {
+            // REAL Recursive Tree View!
+            scroll_with_bar("tr_sc", ui.Box { w: .Fill, h: .Fill, gap: 1.0, pad: ui.Insets.all(4.0) }, s, pal, mut v, |mut v| {
+                draw_tree_children(s, tab.path.clone(), 0u64, pane_idx, pal, mut v)
+            })
+        }
+
+        // 5. Per-pane Status Bar (#pane_status_bar)
+        chrome_divider_h("psbd", pal, mut v)
+        let calc_st = v.style(ui.Style {
+            bg: .Some(pal.bg_elevated)
+            hover_bg: .Some(pal.bg_hover)
+            color: .Some(pal.text_secondary)
+            border_w: 1.0
+            border: .Some(pal.border_subtle)
+            radius: 4.0
+            font: ui.Font { size_pt: 10.5 }
+            pad: ui.Insets.xy(7.0, 2.0)
+        })
+        v.row("pstat", ui.Box { w: .Fill, h: .Fixed { pt: 28.0 }, gap: 8.0, align: .Center, style: st_bar }, |mut v| {
+            v.text("stp", "${vis.len()} items", muted_st)
+            let free_b = disk_free_for_path(s.drives, tab.path.clone())
+            if free_b > 0u64 {
+                v.text("stfr", "•  ${format_size_unit(free_b, s.extra.size_unit_si)} free", muted_st)
+            }
+            if !tab.folder_size_text.is_empty() {
+                v.text("stc", tab.folder_size_text, accent_st)
+            } else {
+                v.button_styled("stcb", "Calc Size", calc_st, Msg.CalcSelectedSize)
+            }
+            let sel_n = if tab.sel_paths.len() > 0u64 { tab.sel_paths.len() } else if tab.selected >= 0i64 { 1u64 } else { 0u64 }
+            if sel_n > 0u64 {
+                let sel_sz = selected_total_size(tab)
+                let sel_lbl = if sel_sz > 0u64 { "${sel_n} selected (${format_size_unit(sel_sz, s.extra.size_unit_si)})" } else { "${sel_n} selected" }
+                v.text("stsel", sel_lbl, accent_st)
+            }
+            v.spacer("ssp", .Fill, .Fixed { pt: 1.0 })
+            let zpct = (t_scale * 100.0).to_u64()
+            if zpct != 100u64 {
+                v.button_styled("stzm", "${zpct}%", calc_st, Msg.ZoomReset { pane: pane_idx })
+            }
+            v.text("stmsg", s.status, muted_st)
+        })
+    })
+    // Ctrl + Mouse Wheel zoom over file pane (Linux maps Ctrl -> mods.cmd; check both!)
+    let cwz = s.extra.ctrl_wheel_zoom
+    v.on_input_masked(ui.InputMask.of(.Wheel), |move ev| {
+        match ev.kind {
+            ui.InputKind.Wheel { dy, .. } => {
+                if cwz && (ev.mods.cmd || ev.mods.ctrl) && dy != 0.0 {
+                    .Send(Msg.ZoomPane { pane: pane_idx, delta: if dy < 0.0 { 1i64 } else { -1i64 } })
+                } else {
+                    .Pass
+                }
+            },
+            _ => .Pass,
+        }
+    })
+}
+
+fn draw_split_tree(s: AppState, node_idx: u64, mut v: ui.View<Msg>) needs { std.sys.Fs, std.sys.Env } {
+    if node_idx >= s.splits.len() {
+        draw_pane_leaf(s, 0u64, mut v)
+        return
+    }
+    let n = s.splits[node_idx]
+    if n.is_leaf {
+        draw_pane_leaf(s, n.pane_idx, mut v)
+        return
+    }
+    let pal = palette_at(s.theme_idx)
+    let h_st = v.style(ui.Style { bg: .Some(pal.border_subtle), hover_bg: .Some(pal.accent.with_alpha(0.65)) })
+    let vp = v.vp()
+    let sb_used: f32 = if s.show_sidebar { s.sidebar_w.to_f32() + 4.0 } else { 0.0 }
+    let pv_used: f32 = if s.show_preview { s.preview_w.to_f32() + 4.0 } else { 0.0 }
+    let ratio = std.num.min<f32>(0.85, std.num.max<f32>(0.15, n.ratio))
+    if n.horizontal {
+        let bp_h: f32 = if s.bottom_panel == BottomPanel.None { 0.0 } else { 197.0 }
+        let rib_h: f32 = if !s.minimal_ribbon && !s.extra.ribbon_collapsed { if s.extra.ribbon_classic { 75.0 } else { 41.0 } } else { 0.0 }
+        let span_h = std.num.max<f32>(200.0, vp.h - 41.0 - rib_h - bp_h - 4.0)
+        let first_h = std.num.max<f32>(80.0, span_h * ratio)
+        v.col("sp_${node_idx}", ui.Box { w: .Fill, h: .Fill }, |mut v| {
+            v.col("spl_${node_idx}", ui.Box { w: .Fill, h: .Fixed { pt: first_h } }, |mut v| {
+                draw_split_tree(s, n.left.to_u64(), mut v)
+            })
+            v.col("sh_${node_idx}", ui.Box { w: .Fill, h: .Fixed { pt: 4.0 }, style: h_st }, |_v| {})
+            v.on_drag(|ev| {
+                if ev.kind == ui.DragKind.Start { .Some(Msg.ResizeSplitStart { node_idx }) }
+                else if ev.kind == ui.DragKind.Move { .Some(Msg.ResizeSplit { node_idx, delta_px: ev.dy, span_px: span_h }) }
+                else if ev.kind == ui.DragKind.End || ev.kind == ui.DragKind.Cancel { .Some(Msg.ResizeSplitEnd) }
+                else { .None }
+            })
+            v.col("spr_${node_idx}", ui.Box { w: .Fill, h: .Fill }, |mut v| {
+                draw_split_tree(s, n.right.to_u64(), mut v)
+            })
+        })
+    } else {
+        let span_w = std.num.max<f32>(240.0, vp.w - sb_used - pv_used - 4.0)
+        let first_w = std.num.max<f32>(120.0, span_w * ratio)
+        v.row("sp_${node_idx}", ui.Box { w: .Fill, h: .Fill }, |mut v| {
+            v.col("spl_${node_idx}", ui.Box { w: .Fixed { pt: first_w }, h: .Fill }, |mut v| {
+                draw_split_tree(s, n.left.to_u64(), mut v)
+            })
+            v.col("sv_${node_idx}", ui.Box { w: .Fixed { pt: 4.0 }, h: .Fill, style: h_st }, |_v| {})
+            v.on_drag(|ev| {
+                if ev.kind == ui.DragKind.Start { .Some(Msg.ResizeSplitStart { node_idx }) }
+                else if ev.kind == ui.DragKind.Move { .Some(Msg.ResizeSplit { node_idx, delta_px: ev.dx, span_px: span_w }) }
+                else if ev.kind == ui.DragKind.End || ev.kind == ui.DragKind.Cancel { .Some(Msg.ResizeSplitEnd) }
+                else { .None }
+            })
+            v.col("spr_${node_idx}", ui.Box { w: .Fill, h: .Fill }, |mut v| {
+                draw_split_tree(s, n.right.to_u64(), mut v)
+            })
+        })
+    }
+}

@@ -1,0 +1,415 @@
+namespace sucuri_bridge
+
+pub struct BridgeError {
+    code: str
+    message: str
+    retryable: bool = false
+}
+
+pub fn berr(code: str, message: str) -> BridgeError {
+    BridgeError { code: code.clone(), message: message.clone() }
+}
+
+pub fn jnull() -> std.json.Value { std.json.Value.Null }
+pub fn jbool(v: bool) -> std.json.Value { std.json.Value.Bool { value: v } }
+pub fn jstr(v: str) -> std.json.Value { std.json.Value.Str { value: v.clone() } }
+pub fn ji64(v: i64) -> std.json.Value { std.json.Value.from_i64(v) }
+pub fn ju64(v: u64) -> std.json.Value { std.json.Value.from_u64(v) }
+pub fn jf64(v: f64) -> std.json.Value { std.json.Value.from_f64(v) }
+pub fn jlist(move items: Vec<std.json.Value>) -> std.json.Value {
+    let b: buf<std.json.Value> = std.buf.new()
+    for it in items {
+        b.push(it.clone())
+    }
+    std.json.Value.List { items: b }
+}
+pub fn jarr_str(items: Vec<str>) -> std.json.Value {
+    let vals: Vec<std.json.Value> = []
+    for it in items {
+        vals.push(jstr(it))
+    }
+    jlist(vals)
+}
+pub fn jobj(pairs: Vec<(str, std.json.Value)>) -> std.json.Value {
+    let o = std.json.object()
+    for p in pairs {
+        o.push(p.0.clone(), p.1)
+    }
+    o.finish()
+}
+
+pub fn vget(v: std.json.Value, key: str) -> Option<std.json.Value> {
+    try {
+        .Some(v.get(key)?)
+    } catch {
+        NotFound { .. } => .None,
+    }
+}
+
+pub fn vstr(v: std.json.Value, key: str) -> str {
+    if v.get_view(key) is .Some(x) {
+        x.as_str() ?? ""
+    } else {
+        ""
+    }
+}
+
+pub fn vfirst(v: std.json.Value, keys: [str]) -> str {
+    for k in keys {
+        let s = vstr(v, k)
+        if !s.is_empty() { return s }
+    }
+    ""
+}
+
+pub fn vbool(v: std.json.Value, key: str, def: bool) -> bool {
+    if v.get_view(key) is .Some(x) {
+        x.as_bool() ?? def
+    } else {
+        def
+    }
+}
+
+pub fn vi64(v: std.json.Value, key: str, def: i64) -> i64 {
+    if v.get_view(key) is .Some(x) {
+        x.as_i64() ?? def
+    } else {
+        def
+    }
+}
+
+pub fn vu64(v: std.json.Value, key: str, def: u64) -> u64 {
+    if v.get_view(key) is .Some(x) {
+        x.as_u64() ?? def
+    } else {
+        def
+    }
+}
+
+pub fn vf64(v: std.json.Value, key: str, def: f64) -> f64 {
+    if v.get_view(key) is .Some(x) {
+        x.as_f64() ?? def
+    } else {
+        def
+    }
+}
+
+pub fn vobj(v: std.json.Value, key: str) -> Option<std.json.Value> {
+    if vget(v, key) is .Some(x) {
+        if x.is_object() { return .Some(x) }
+    }
+    .None
+}
+
+pub fn vlist(v: std.json.Value, key: str) -> Vec<std.json.Value> {
+    let out: Vec<std.json.Value> = []
+    if vget(v, key) is .Some(arr) {
+        if arr.is_array() {
+            let n = arr.len()
+            for i in 0..n {
+                let e = arr.at(i) ?? jnull()
+                out.push(e)
+            }
+        }
+    }
+    out
+}
+
+pub fn vstrs(v: std.json.Value, key: str) -> Vec<str> {
+    let out: Vec<str> = []
+    for item in vlist(v, key) {
+        let s = item.as_str() ?? ""
+        if !s.is_empty() { out.push(s) }
+    }
+    out
+}
+
+test "json helpers" {
+    let v = std.json.Value.parse("{\"a\":1,\"b\":\"x\",\"c\":[true,\"y\"]}")?
+    assert vstr(v, "b") == "x"
+    assert vi64(v, "a", 0) == 1
+    let o = jobj([("k", jstr("v")), ("n", ji64(3))])
+    assert o.encode() == "{\"k\":\"v\",\"n\":3}"
+}
+
+pub fn env_var(name: str) -> Option<str> needs { std.sys.Env } {
+    std.sys.Env.var_non_empty(name)
+}
+
+pub fn home_dir() -> str needs { std.sys.Env } {
+    if env_var("HOME") is .Some(v) { return v }
+    if env_var("USERPROFILE") is .Some(v) { return v }
+    if env_var("HOMEDRIVE") is .Some(d) {
+        if env_var("HOMEPATH") is .Some(p) { return "${d}${p}" }
+    }
+    if std.os.target() is .Windows { "C:\\" } else { "/" }
+}
+
+pub fn is_windows() -> bool { std.os.target() is .Windows }
+
+pub fn config_root() -> str needs { std.sys.Env } {
+    if env_var("XDG_CONFIG_HOME") is .Some(v) { return v }
+    if is_windows() {
+        if env_var("APPDATA") is .Some(v) { return v }
+        return "${home_dir()}\\AppData\\Roaming"
+    }
+    "${home_dir()}/.config"
+}
+
+pub fn config_dir() -> str needs { std.sys.Env } {
+    if is_windows() {
+        if env_var("XDG_CONFIG_HOME") is .Some(v) { return join_path(v, "sucuri") }
+        return join_path(config_root(), "Sucuri")
+    }
+    join_path(config_root(), "sucuri")
+}
+
+pub fn data_dir() -> str needs { std.sys.Env } {
+    if is_windows() {
+        if env_var("XDG_DATA_HOME") is .Some(v) { return join_path(v, "sucuri") }
+        let local = env_var("LOCALAPPDATA") ?? "${home_dir()}\\AppData\\Local"
+        return join_path(join_path(local, "Sucuri"), "data")
+    }
+    let base = env_var("XDG_DATA_HOME") ?? "${home_dir()}/.local/share"
+    join_path(base, "sucuri")
+}
+
+pub fn cache_dir() -> str needs { std.sys.Env } {
+    if is_windows() {
+        if env_var("XDG_CACHE_HOME") is .Some(v) { return join_path(v, "sucuri") }
+        let local = env_var("LOCALAPPDATA") ?? "${home_dir()}\\AppData\\Local"
+        return join_path(join_path(local, "Sucuri"), "cache")
+    }
+    let base = env_var("XDG_CACHE_HOME") ?? "${home_dir()}/.cache"
+    join_path(base, "sucuri")
+}
+
+pub fn join_path(a: str, b: str) -> str {
+    if a.is_empty() { return b.clone() }
+    if b.is_empty() { return a.clone() }
+    let sep: str = if is_windows() { "\\" } else { "/" }
+    if a.ends_with(sep) { return "${a}${b}" }
+    if is_windows() && b.starts_with("/") { return "${a}${b}" }
+    if !is_windows() && b.starts_with("/") { return "${a}${b}" }
+    "${a}${sep}${b}"
+}
+
+pub fn base_name(p: str) -> str {
+    if p.is_empty() { return "" }
+    let end = p.len()
+    let e = end
+    if is_windows() {
+        while e > 1u64 && (p.byte(e - 1u64) == 92u8 || p.byte(e - 1u64) == 47u8) {
+            if e == 2u64 && p.byte(1u64) == 58u8 { break }
+            e -= 1u64
+        }
+    } else {
+        while e > 1u64 && p.byte(e - 1u64) == 47u8 { e -= 1u64 }
+    }
+    if e == 0u64 { return if is_windows() { "\\" } else { "/" } }
+    let i = e
+    while i > 0u64 {
+        let c = p.byte(i - 1u64)
+        if c == 47u8 || (is_windows() && c == 92u8) { break }
+        i -= 1u64
+    }
+    if i == e { return p.clone() }
+    p[i..e].clone()
+}
+
+pub fn dir_name(p: str) -> str {
+    if p.is_empty() { return "." }
+    let e = p.len()
+    if is_windows() {
+        while e > 1u64 && (p.byte(e - 1u64) == 92u8 || p.byte(e - 1u64) == 47u8) {
+            if e == 2u64 && p.byte(1u64) == 58u8 { break }
+            e -= 1u64
+        }
+    } else {
+        while e > 1u64 && p.byte(e - 1u64) == 47u8 { e -= 1u64 }
+    }
+    let i = e
+    while i > 0u64 {
+        let c = p.byte(i - 1u64)
+        if c == 47u8 || (is_windows() && c == 92u8) { break }
+        i -= 1u64
+    }
+    if i == 0u64 { return "." }
+    let j = i
+    while j > 1u64 {
+        let c = p.byte(j - 1u64)
+        if !(c == 47u8 || (is_windows() && c == 92u8)) { break }
+        if is_windows() && j == 2u64 && p.byte(1u64) == 58u8 { break }
+        j -= 1u64
+    }
+    if j == 0u64 {
+        if is_windows() && p.len() >= 2u64 && p.byte(1u64) == 58u8 { return p[0..2u64].clone() }
+        return "/"
+    }
+    p[0..j].clone()
+}
+
+pub fn clean_path(p: str) -> str {
+    if p.is_empty() { return "." }
+    if p.contains("://") || p.starts_with("starred:") || p.starts_with("trash:") ||
+       p.starts_with("recent:") || p.starts_with("bookmarks:") { return p.clone() }
+    std.path.normalize(p)
+}
+
+pub fn is_abs_path(p: str) -> bool {
+    if p.is_empty() || p.contains("://") { return false }
+    if is_windows() {
+        if p.starts_with("\\\\") { return true }
+        return p.len() >= 3u64 && p.byte(1u64) == 58u8 && (p.byte(2u64) == 92u8 || p.byte(2u64) == 47u8)
+    }
+    p.starts_with("/")
+}
+
+pub fn file_ext(name: str) -> str {
+    let b = base_name(name)
+    let i = b.len()
+    let found = false
+    while i > 0u64 {
+        if b.byte(i - 1u64) == 46u8 {
+            found = true
+            i -= 1u64
+            break
+        }
+        i -= 1u64
+    }
+    if found && i + 1u64 < b.len() { b[(i + 1u64)..].clone() } else { "" }
+}
+
+pub fn lower(s: str) -> str { std.text.ascii_lower_str(s) }
+
+pub fn eq_ci(a: str, b: str) -> bool { lower(a) == lower(b) }
+
+pub fn same_path(a: str, b: str) -> bool {
+    let ca = clean_path(a)
+    let cb = clean_path(b)
+    if is_windows() { eq_ci(ca, cb) } else { ca == cb }
+}
+
+pub fn path_has_prefix(p: str, prefix: str) -> bool {
+    if is_windows() { lower(p).starts_with(lower(prefix)) } else { p.starts_with(prefix) }
+}
+
+pub fn fs_exists(path: str) -> bool needs { std.sys.Fs } {
+    try { std.sys.Fs.exists(path)? } catch { std.sys.IoError { .. } => false }
+}
+
+pub fn fs_read(path: str) -> Option<Vec<u8>> needs { std.sys.Fs } {
+    if !fs_exists(path) { return .None }
+    try { .Some(std.sys.Fs.read(path)?) } catch { std.sys.IoError { .. } => .None }
+}
+
+pub fn fs_read_text_opt(path: str) -> Option<str> needs { std.sys.Fs } {
+    if fs_read(path) is .Some(b) {
+        try { .Some(std.text.from_utf8(b)?) } catch { std.Malformed { .. } => .None }
+    } else {
+        .None
+    }
+}
+
+pub fn fs_mkdir_all(path: str) needs { std.sys.Fs } {
+    if path.is_empty() { return }
+    let _ = try { std.sys.Fs.make_dir_all(path)? } catch { std.sys.IoError { .. } => () }
+}
+
+pub fn fs_write_atomic(path: str, bytes: [u8]) needs { std.sys.Fs } {
+    let parent = dir_name(path)
+    if !parent.is_empty() && parent != "." { fs_mkdir_all(parent) }
+    let _ = try { std.sys.Fs.write_atomic(path, bytes)? } catch { std.sys.IoError { .. } => () }
+}
+
+pub fn read_json_value(path: str) -> Option<std.json.Value> needs { std.sys.Fs } {
+    if fs_read(path) is .Some(b) {
+        try { .Some(std.json.Value.parse_bytes(b)?) } catch { std.json.Bad { .. } => .None }
+    } else {
+        .None
+    }
+}
+
+pub fn write_json_file(path: str, v: std.json.Value) needs { std.sys.Fs } {
+    let s = v.encode()
+    let with_nl = s.clone()
+    with_nl.push("\n")
+    let bytes = std.bytes.of_str(with_nl)
+    fs_write_atomic(path, bytes.view_of())
+}
+
+pub fn pretty_json(v: std.json.Value) -> str {
+    let raw = v.encode()
+    try { std.json.format_pretty(raw)? } catch { std.json.Bad { .. } => raw }
+}
+
+pub fn percent_encode_path(s: str) -> str {
+    let out = ""
+    for i in 0..s.len() {
+        let c = s.byte(i)
+        if (c >= 65u8 && c <= 90u8) || (c >= 97u8 && c <= 122u8) ||
+           (c >= 48u8 && c <= 57u8) || c == 47u8 || c == 45u8 ||
+           c == 46u8 || c == 95u8 || c == 126u8 {
+            out.push_byte(c)
+        } else {
+            out.push("%")
+            out.push_byte(std.enc.hex_digit_upper((c >> 4u8).to_u64()))
+            out.push_byte(std.enc.hex_digit_upper((c & 15u8).to_u64()))
+        }
+    }
+    out
+}
+
+fn hex_val(b: u8) -> i64 {
+    if b >= 48u8 && b <= 57u8 { return b.to_i64() - 48i64 }
+    if b >= 65u8 && b <= 70u8 { return b.to_i64() - 55i64 }
+    if b >= 97u8 && b <= 102u8 { return b.to_i64() - 87i64 }
+    -1i64
+}
+
+pub fn percent_decode(s: str) -> str {
+    let out = std.bytes.Bytes.new()
+    let i = 0u64
+    while i < s.len() {
+        if s.byte(i) == 37u8 && i + 2u64 < s.len() {
+            let hi = hex_val(s.byte(i + 1u64))
+            let lo = hex_val(s.byte(i + 2u64))
+            if hi >= 0i64 && lo >= 0i64 {
+                out.push_byte(((hi << 4i64) | lo).to_u8())
+                i += 3u64
+                continue
+            }
+        }
+        out.push_byte(s.byte(i))
+        i += 1u64
+    }
+    try { out.to_str()? } catch { std.Malformed { .. } => s.clone() }
+}
+
+pub fn obj_items(v: std.json.Value) -> Vec<(str, std.json.Value)> {
+    let out: Vec<(str, std.json.Value)> = []
+    match v {
+        .Object { keys, values } => {
+            for i in 0..keys.len() {
+                out.push((keys[i].clone(), values[i].clone()))
+            }
+        },
+        _ => {}
+    }
+    out
+}
+
+pub fn list_items(v: std.json.Value) -> Vec<std.json.Value> {
+    let out: Vec<std.json.Value> = []
+    match v {
+        .List { items } => {
+            for i in 0..items.len() {
+                out.push(items[i].clone())
+            }
+        },
+        _ => {}
+    }
+    out
+}
+
+pub fn is_windows_host() -> bool { is_windows() }

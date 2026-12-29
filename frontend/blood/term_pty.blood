@@ -1,0 +1,169 @@
+namespace sucuri_ui
+
+/// Strips ANSI CSI/OSC escape sequences and normalizes CR/LF so live PTY output renders crisply.
+pub fn strip_ansi_text(raw: str) -> str {
+    let out: Vec<u8> = []
+    let i = 0u64
+    let n = raw.len()
+    while i < n {
+        let b = raw.byte(i)
+        if b == 27u8 {
+            if i + 1u64 < n {
+                let nxt = raw.byte(i + 1u64)
+                if nxt == 91u8 {
+                    // CSI: ESC [ ... final byte 0x40..0x7E
+                    i += 2u64
+                    while i < n {
+                        let cb = raw.byte(i)
+                        i += 1u64
+                        if cb >= 64u8 && cb <= 126u8 { break }
+                    }
+                    continue
+                } else if nxt == 93u8 {
+                    // OSC: ESC ] ... BEL (0x07) or ST (ESC \)
+                    i += 2u64
+                    while i < n {
+                        let ob = raw.byte(i)
+                        if ob == 7u8 { i += 1u64; break }
+                        if ob == 27u8 && i + 1u64 < n && raw.byte(i + 1u64) == 92u8 {
+                            i += 2u64; break
+                        }
+                        i += 1u64
+                    }
+                    continue
+                } else {
+                    i += 2u64
+                    continue
+                }
+            }
+            i += 1u64
+            continue
+        }
+        if b == 13u8 {
+            // Skip bare CR
+            i += 1u64
+            continue
+        }
+        if b == 8u8 {
+            // Backspace edits last byte in buffer when safe
+            if out.len() > 0u64 && out[out.len() - 1u64] != 10u8 {
+                let _ = try { out.pop()? } catch { std.NotFound { .. } => 0u8 }
+            }
+            i += 1u64
+            continue
+        }
+        if b >= 32u8 || b == 10u8 || b == 9u8 {
+            out.push(b)
+        }
+        i += 1u64
+    }
+    std.text.from_utf8_lossy(out.view_of())
+}
+
+pub fn pty_spawn_shell(cwd: str) -> Option<pty.Pty> needs { pty.PtySys, std.sys.Env, std.sys.Fs } {
+    if std.os.windows() { return .None }
+    let safe_cwd = if cwd.is_empty() || cwd.starts_with("trash://") || cwd.starts_with("starred://") || cwd.starts_with("recent://") {
+        home_dir()
+    } else { cwd.clone() }
+    let shell = match std.sys.Env.var("SHELL") {
+        .Some(sh) => if !sh.is_empty() { sh } else { "/bin/bash" },
+        .None => "/bin/bash",
+    }
+    let has_sh = try { std.sys.Fs.exists(shell.clone())? } catch { std.sys.IoError { .. } => false }
+    let prog = if has_sh { shell } else { "/bin/sh" }
+    let opts = pty.SpawnOptions {
+        cwd: safe_cwd,
+        env: .Overlay { set: [("TERM", "xterm-256color"), ("NO_COLOR", "1")], unset: [] },
+        size: pty.WinSize.new(24u16, 100u16),
+    }
+    try {
+        .Some(pty.Pty.spawn(prog, ["-i"], opts)?)
+    } catch {
+        std.sys.IoError { .. } => .None,
+    }
+}
+
+pub fn pty_poll_lines_ms(mut p: pty.Pty, mut lines: Vec<str>, wait_ms: i64) -> bool needs { pty.PtySys, std.os.Libc } {
+    let buf = std.bytes.Bytes.new()
+    let got = try {
+        p.read_within(mut buf, std.time.Duration { ns: wait_ms * 1000000i64 })?
+    } catch {
+        std.sys.IoError { .. } => 0u64,
+    }
+    if got == 0u64 { return false }
+    let raw = std.text.from_utf8_lossy(buf.view_of())
+    let clean = strip_ansi_text(raw)
+    if clean.is_empty() { return false }
+    let first = true
+    for part in clean.split("\n") {
+        if first && lines.len() > 0u64 {
+            let last_i = lines.len() - 1u64
+            lines[last_i].push(part.clone())
+        } else {
+            if lines.len() > 240u64 {
+                let _ = try { lines.remove(0u64)? } catch { std.NotFound { .. } => "" }
+            }
+            lines.push(part.clone())
+        }
+        first = false
+    }
+    true
+}
+
+pub fn pty_poll_lines(mut p: pty.Pty, mut lines: Vec<str>) -> bool needs { pty.PtySys, std.os.Libc } {
+    pty_poll_lines_ms(mut p, mut lines, 2i64)
+}
+
+pub fn pty_write_str(mut p: pty.Pty, text: str) -> bool needs { pty.PtySys, std.os.Libc } {
+    let bytes: Vec<u8> = []
+    for i in 0..text.len() { bytes.push(text.byte(i)) }
+    try {
+        p.write_all(bytes.view_of())?
+        true
+    } catch {
+        std.sys.IoError { .. } => false,
+    }
+}
+
+pub fn pty_send_ctrl_c(mut p: pty.Pty) -> bool needs { pty.PtySys, std.os.Libc } {
+    let bytes: Vec<u8> = [3u8]
+    try {
+        p.write_all(bytes.view_of())?
+        true
+    } catch {
+        std.sys.IoError { .. } => false,
+    }
+}
+
+pub fn pty_shutdown(move p: pty.Pty) needs { pty.PtySys, std.os.Libc } {
+    let _ = pty.Pty.kill_and_close(move p)
+}
+
+test "strip_ansi_text removes CSI and OSC codes cleanly" {
+    let s = "\x1b[32muser@host\x1b[0m:\x1b[34m~/src\x1b[0m$$ ls\r\n"
+    let c = strip_ansi_text(s)
+    assert(c.contains("user@host:~/src$$ ls"))
+    assert(!c.contains("[32m"))
+}
+
+test "pty_spawn_shell runs interactive command and exits cleanly" {
+    provide { std.sys.Host, pty.PtySys, std.os.Libc } {
+        let p_opt = pty_spawn_shell("/tmp")
+        assert(p_opt is .Some(_))
+        if move p_opt is .Some(p) {
+            let lines: Vec<str> = []
+            let wrote = pty_write_str(mut p, "echo SUCURI_PTY_OK\n")
+            assert(wrote)
+            let saw = false
+            for _ in 0..40 {
+                let _ = pty_poll_lines_ms(mut p, mut lines, 25i64)
+                for i in 0..lines.len() {
+                    if lines[i].contains("SUCURI_PTY_OK") { saw = true; break }
+                }
+                if saw { break }
+            }
+            pty_shutdown(move p)
+            assert(saw)
+        }
+    }
+}

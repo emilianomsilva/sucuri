@@ -1,0 +1,180 @@
+name: release
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  BLOOD_VERSION: "0.0.26"
+
+jobs:
+  metadata:
+    runs-on: ubuntu-22.04
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      numeric_version: ${{ steps.meta.outputs.numeric_version }}
+      build_date: ${{ steps.meta.outputs.build_date }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compute version and UTC build date
+        id: meta
+        run: |
+          base="0.1.0"
+          version="$base"
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            version="${GITHUB_REF_NAME#v}"
+          else
+            short="$(git rev-parse --short=7 HEAD)"
+            version="${base}-dev+${short}"
+          fi
+          numeric="${version%%-*}"
+          if [[ -n "${SOURCE_DATE_EPOCH:-}" ]]; then
+            build_date="$(date -u -d "@${SOURCE_DATE_EPOCH}" +%Y-%m-%d)"
+          else
+            build_date="$(date -u +%Y-%m-%d)"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "numeric_version=$numeric" >> "$GITHUB_OUTPUT"
+          echo "build_date=$build_date" >> "$GITHUB_OUTPUT"
+          echo "Building Sucuri $version (build $build_date)"
+
+  linux:
+    needs: metadata
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential curl wget gnupg pkg-config \
+            libxkbcommon-dev libwayland-dev wayland-protocols libxcb1-dev libxcb-xkb-dev \
+            libfontconfig1-dev libfreetype6-dev libharfbuzz-dev libvulkan-dev
+          sudo install -d -m 0755 /etc/apt/keyrings
+          curl -fsSL https://apt.llvm.org/llvm-snapshot.gpg.key | sudo gpg --dearmor -o /etc/apt/keyrings/llvm.gpg
+          codename="$(. /etc/os-release && echo "$VERSION_CODENAME")"
+          echo "deb [signed-by=/etc/apt/keyrings/llvm.gpg] https://apt.llvm.org/${codename}/ llvm-toolchain-${codename}-18 main" | sudo tee /etc/apt/sources.list.d/llvm-18.list >/dev/null
+          sudo apt-get update
+          sudo apt-get install -y clang-18 lld-18
+          clang-18 --version
+      - name: Install Blood toolchain
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/anomalyco/blood/HEAD/tools/install/install.sh -o /tmp/install-blood.sh
+          sh /tmp/install-blood.sh --version "$BLOOD_VERSION"
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+          echo "BLOOD_CC=clang-18" >> "$GITHUB_ENV"
+      - name: Check, test, and build pure-Blood Sucuri UI
+        run: |
+          mkdir -p build
+          cd frontend/blood
+          blood pkg fetch
+          blood check
+          blood test
+          blood build -o "$GITHUB_WORKSPACE/build/sucuri"
+          "$GITHUB_WORKSPACE/build/sucuri" --version
+      - name: Package Linux tarball
+        run: scripts/package_linux.sh dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-dist
+          path: dist/sucuri-linux-x86_64.tar.gz
+
+  windows:
+    needs: metadata
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Inno Setup and LLVM
+        shell: powershell
+        run: choco install innosetup llvm --no-progress -y
+      - name: Install Blood toolchain
+        shell: powershell
+        run: |
+          $u = "https://raw.githubusercontent.com/anomalyco/blood/HEAD/tools/install/install.ps1"
+          Invoke-WebRequest -UseBasicParsing $u -OutFile "$env:RUNNER_TEMP\install-blood.ps1"
+          powershell -NoProfile -ExecutionPolicy Bypass -File "$env:RUNNER_TEMP\install-blood.ps1" -Version $env:BLOOD_VERSION
+          "$env:LOCALAPPDATA\Programs\Blood\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          $git = (Get-Command git.exe -CommandType Application | Select-Object -First 1).Source
+          if ($git) { "BLOOD_GIT=$git" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append }
+          $clang = Join-Path $env:ProgramFiles "LLVM\bin\clang.exe"
+          if (Test-Path $clang) { "BLOOD_CC=$clang" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append }
+      - name: Check and build pure-Blood Sucuri UI (Windows)
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Force -Path build | Out-Null
+          Push-Location frontend\blood
+          blood pkg fetch
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          blood check
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          blood build -o "$env:GITHUB_WORKSPACE\build\sucuri.exe"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Pop-Location
+          & "$env:GITHUB_WORKSPACE\build\sucuri.exe" --version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Package Windows installer
+        shell: bash
+        env:
+          SUCURI_APP_VERSION: ${{ needs.metadata.outputs.version }}
+          SUCURI_NUMERIC_VERSION: ${{ needs.metadata.outputs.numeric_version }}
+          SUCURI_BUILD_DATE: ${{ needs.metadata.outputs.build_date }}
+        run: scripts/package_windows.sh dist
+      - name: Smoke test Windows installer
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\smoke_windows_installer.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-dist
+          path: dist/sucuri-windows-x86_64-setup.exe
+
+  publish:
+    needs: [linux, windows]
+    if: github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-dist
+          path: release-assets
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-dist
+          path: release-assets
+      - name: Add Linux installer and checksums
+        run: |
+          cp scripts/install-release.sh release-assets/install.sh
+          cd release-assets
+          sha256sum sucuri-linux-x86_64.tar.gz sucuri-windows-x86_64-setup.exe > SHA256SUMS
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            tag="${GITHUB_REF_NAME}"
+            title="Sucuri ${tag}"
+            notes="Sucuri ${tag} — Pure Blood 0.0.26 Native UI (Linux x86_64 & Windows x86_64)
+
+### Install (Linux bash)
+\`\`\`bash
+curl -fsSL https://github.com/emilianomsilva/sucuri/releases/latest/download/install.sh | bash
+\`\`\`
+
+### Install (Windows PowerShell)
+\`\`\`powershell
+curl.exe -fL https://github.com/emilianomsilva/sucuri/releases/latest/download/sucuri-windows-x86_64-setup.exe -o \"\$env:TEMP\\SucuriSetup.exe\"; & \"\$env:TEMP\\SucuriSetup.exe\"
+\`\`\`
+
+Assets: \`sucuri-linux-x86_64.tar.gz\`, \`install.sh\`, \`sucuri-windows-x86_64-setup.exe\`, \`SHA256SUMS\`"
+            gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "$title" --notes "$notes"
+            gh release upload "$tag" release-assets/* --clobber
+          else
+            tag="nightly"
+            gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --prerelease --title "Sucuri nightly" --notes "Rolling build from main (Pure Blood 0.0.26 Native UI)."
+            gh release upload "$tag" release-assets/* --clobber
+          fi

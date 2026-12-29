@@ -1,0 +1,290 @@
+namespace sucuri_ui
+
+fn draw_preview_panel(s: AppState, pal: Palette, mut v: ui.View<Msg>) {
+    let pv_st = v.style(ui.Style { bg: .Some(pal.bg_surface), pad: ui.Insets.all(10.0) })
+    let hdr_st = v.style(ui.Style { color: .Some(pal.text_primary), font: ui.Font { size_pt: 12.0 } })
+    let sub_st = v.style(ui.Style { color: .Some(pal.text_muted), font: ui.Font { size_pt: 10.5 } })
+    let txt_st = v.style(ui.Style { color: .Some(pal.text_secondary), font: mono_font(11.0) })
+    let md_h_st = v.style(ui.Style { color: .Some(pal.accent), font: ui.Font { size_pt: 13.0 } })
+    let md_b_st = v.style(ui.Style { color: .Some(pal.text_primary), font: ui.Font { size_pt: 11.5 } })
+    let handle_st = v.style(ui.Style { bg: .Some(pal.border_subtle), hover_bg: .Some(pal.accent.with_alpha(0.6)) })
+
+    v.row("pv_wrap", ui.Box { w: .Hug, h: .Fill }, |mut v| {
+        v.col("pv_handle", ui.Box { w: .Fixed { pt: 4.0 }, h: .Fill, style: handle_st }, |mut v| {
+            v.on_drag(|ev| {
+                if ev.kind == ui.DragKind.Start { .Some(Msg.ResizePreviewStart) }
+                else if ev.kind == ui.DragKind.Move { .Some(Msg.ResizePreview { dx: ev.dx.to_i64() }) }
+                else if ev.kind == ui.DragKind.End || ev.kind == ui.DragKind.Cancel { .Some(Msg.ResizePreviewEnd) }
+                else { .None }
+            })
+        })
+        v.col("pv_panel", ui.Box { w: .Fixed { pt: s.preview_w.to_f32() }, h: .Fill, gap: 6.0, style: pv_st }, |mut v| {
+            // Toolbar
+            v.row("pv_tb", ui.Box { w: .Fill, h: .Hug, gap: 4.0, align: .Center }, |mut v| {
+                icon_text("pvi", "eye", 13.0, pal.accent, mut v)
+                v.text_box("pvt", if s.preview_path.is_empty() { "Preview" } else { base_name(s.preview_path.clone()) }, .Fill, .Hug, hdr_st)
+                if s.preview_mode == 1u64 || s.preview_mode == 2u64 {
+                    toolbar_icon_btn("pzo", "minus", false, pal, Msg.PreviewZoom { delta: -25i64 }, mut v)
+                    v.text("pzl", "${s.preview_zoom}%", sub_st)
+                    toolbar_icon_btn("pzi", "plus", false, pal, Msg.PreviewZoom { delta: 25i64 }, mut v)
+                    toolbar_icon_btn("pzf", "square", false, pal, Msg.PreviewZoomFit, mut v)
+                }
+                toolbar_icon_btn("pvc", "x", false, pal, Msg.TogglePreview, mut v)
+            })
+            chrome_divider_h("pvd", pal, mut v)
+
+            if s.preview_mode == 0u64 {
+                v.col("pv_empty", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center, gap: 8.0 }, |mut v| {
+                    icon_text("pei", "file", 28.0, pal.text_muted, mut v)
+                    v.text("pet", "Select a file to preview", sub_st)
+                })
+            } else if s.preview_mode == 1u64 {
+                // Image mode
+                scroll_with_bar("pv_img_sc", ui.Box { w: .Fill, h: .Fill, gap: 6.0, align: .Center }, s, pal, mut v, |mut v| {
+                    if s.preview_img_id.raw != 0u32 && s.preview_img_w > 0u64 && s.preview_img_h > 0u64 {
+                        let base_w = (s.preview_w - 28i64).to_f32()
+                        let scale = s.preview_zoom.to_f32() / 100.0
+                        let aspect = s.preview_img_h.to_f32() / s.preview_img_w.to_f32()
+                        let dw = std.num.max<f32>(48.0, base_w * scale)
+                        let dh = dw * aspect
+                        v.image("pv_img", ui.Size { w: dw, h: dh }, s.preview_img_id)
+                        v.text("pv_dim", "${s.preview_img_w} × ${s.preview_img_h} px", sub_st)
+                    } else {
+                        v.text("pv_il", "Loading image preview…", sub_st)
+                    }
+                    action_pill_btn("pv_op", "Open External", false, false, pal, Msg.OpenExternal, mut v)
+                })
+            } else if s.preview_mode == 2u64 {
+                // PDF mode
+                v.row("pv_pdf_bar", ui.Box { w: .Fill, h: .Hug, gap: 4.0, align: .Center }, |mut v| {
+                    toolbar_icon_btn("pp_prev", "chevron_left", false, pal, Msg.PdfPageStep { delta: -1i64 }, mut v)
+                    v.text_box("pp_pg", "Page ${s.pdf_page} / ${s.pdf_total}", .Fill, .Hug, sub_st)
+                    toolbar_icon_btn("pp_next", "chevron_right", false, pal, Msg.PdfPageStep { delta: 1i64 }, mut v)
+                    action_pill_btn("pp_tx", if s.pdf_show_text { "Image" } else { "Text" }, s.pdf_show_text, false, pal, Msg.PdfToggleText, mut v)
+                })
+                if s.pdf_show_text {
+                    scroll_with_bar("pv_pdf_ts", ui.Box { w: .Fill, h: .Fill }, s, pal, mut v, |mut v| {
+                        v.text_box("pv_pdf_t", s.preview_text, .Fill, .Hug, txt_st)
+                    })
+                } else {
+                    scroll_with_bar("pv_pdf_is", ui.Box { w: .Fill, h: .Fill, align: .Center }, s, pal, mut v, |mut v| {
+                        if s.preview_img_id.raw != 0u32 && s.preview_img_w > 0u64 {
+                            let base_w = (s.preview_w - 28i64).to_f32() * (s.preview_zoom.to_f32() / 100.0)
+                            let aspect = s.preview_img_h.to_f32() / s.preview_img_w.to_f32()
+                            v.image("pv_pimg", ui.Size { w: base_w, h: base_w * aspect }, s.preview_img_id)
+                        } else {
+                            v.text("pv_pl", "Rendering PDF page…", sub_st)
+                        }
+                    })
+                }
+            } else if s.preview_mode == 4u64 {
+                // Markdown mode
+                scroll_with_bar("pv_md_sc", ui.Box { w: .Fill, h: .Fill, gap: 3.0 }, s, pal, mut v, |mut v| {
+                    let li = 0u64
+                    for line in s.preview_text.split("\n") {
+                        if li >= 120u64 { break }
+                        if line.starts_with("#") {
+                            v.text_box("ml_${li}", line, .Fill, .Hug, md_h_st)
+                        } else {
+                            v.text_box("ml_${li}", line, .Fill, .Hug, md_b_st)
+                        }
+                        li += 1u64
+                    }
+                })
+            } else if s.preview_mode == 5u64 {
+                // Metadata mode (video/audio/binary)
+                scroll_with_bar("pv_mt_sc", ui.Box { w: .Fill, h: .Fill, gap: 8.0 }, s, pal, mut v, |mut v| {
+                    icon_text("pmi", "file_video", 28.0, pal.accent, mut v)
+                    v.text_box("pmt", s.preview_text, .Fill, .Hug, txt_st)
+                    action_pill_btn("pmo", "Open with Default App", true, false, pal, Msg.OpenExternal, mut v)
+                })
+            } else {
+                // Text mode
+                scroll_with_bar("pv_tx_sc", ui.Box { w: .Fill, h: .Fill }, s, pal, mut v, |mut v| {
+                    v.text_box("pv_tx", s.preview_text, .Fill, .Hug, txt_st)
+                })
+            }
+        })
+        v.on_input_masked(ui.InputMask.of(.Wheel), |move ev| {
+            match ev.kind {
+                ui.InputKind.Wheel { dy, .. } => {
+                    if (ev.mods.cmd || ev.mods.ctrl) && dy != 0.0 {
+                        .Send(Msg.PreviewZoom { delta: if dy < 0.0 { 25i64 } else { -25i64 } })
+                    } else {
+                        .Pass
+                    }
+                },
+                _ => .Pass,
+            }
+        })
+    })
+}
+
+fn draw_bottom_panel(s: AppState, pal: Palette, mut v: ui.View<Msg>) {
+    if s.bottom_panel == BottomPanel.None { return }
+    let bp_st = v.style(ui.Style { bg: .Some(pal.bg_surface), pad: ui.Insets.xy(10.0, 8.0) })
+    let hdr_st = v.style(ui.Style { color: .Some(pal.text_primary), font: ui.Font { size_pt: 12.0 } })
+    let sub_st = v.style(ui.Style { color: .Some(pal.text_muted), font: ui.Font { size_pt: 10.5 } })
+    let mono_st = v.style(ui.Style { color: .Some(pal.text_secondary), font: mono_font(11.0) })
+    let fld_st = v.style(ui.Style { bg: .Some(pal.bg_base), border_w: 1.0, border: .Some(pal.border_subtle), radius: 5.0, color: .Some(pal.text_primary), font: ui.Font { size_pt: 12.0 }, pad: ui.Insets.xy(8.0, 4.0) })
+
+    chrome_divider_h("bpd", pal, mut v)
+    v.col("bp_root", ui.Box { w: .Fill, h: .Fixed { pt: 196.0 }, gap: 6.0, style: bp_st }, |mut v| {
+        if s.bottom_panel == BottomPanel.Search {
+            v.row("sr_top", ui.Box { w: .Fill, h: .Hug, gap: 6.0, align: .Center }, |mut v| {
+                icon_text("si", "search", 14.0, pal.accent, mut v)
+                v.field("sq", "Search files…", s.search_query, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 28.0 }, style: fld_st }, |move t| Msg.SearchQueryChanged { text: t })
+                setting_checkbox_row("sn", "Names", s.search_names, pal, Msg.ToggleSearchNames, mut v)
+                setting_checkbox_row("sc", "Content", s.search_content, pal, Msg.ToggleSearchContent, mut v)
+                setting_checkbox_row("sr", "Recursive", s.search_recursive, pal, Msg.ToggleSearchRecursive, mut v)
+                let tname = if s.search_type == 1u64 { "Folders" } else if s.search_type == 2u64 { "Files" } else if s.search_type == 3u64 { "Images" } else if s.search_type == 4u64 { "Media" } else if s.search_type == 5u64 { "Docs" } else if s.search_type == 6u64 { "Archives" } else if s.search_type == 7u64 { "Code" } else { "All Types" }
+                action_pill_btn("st", tname, false, false, pal, Msg.CycleSearchType, mut v)
+                action_pill_btn("go", "Search", true, false, pal, Msg.RunSearch, mut v)
+                toolbar_icon_btn("cx", "x", false, pal, Msg.SetBottomPanel { panel: BottomPanel.None }, mut v)
+            })
+            scroll_with_bar("sr_list", ui.Box { w: .Fill, h: .Fill, gap: 2.0 }, s, pal, mut v, |mut v| {
+                for i in 0..s.search_hits.len() {
+                    let h = s.search_hits[i]
+                    let rst = v.style(ui.Style { bg: .Some(ui.Color.clear()), hover_bg: .Some(pal.bg_hover), radius: 4.0, pad: ui.Insets.xy(6.0, 3.0) })
+                    v.row_ix(i, ui.Box { w: .Fill, h: .Hug, gap: 8.0, align: .Center, style: rst }, |mut v| {
+                        v.on_click(Msg.ClickSearchHit { idx: i })
+                        icon_text("hi", if h.is_dir { "folder" } else { "file" }, 13.0, pal.accent, mut v)
+                        v.text("hn", h.name, hdr_st)
+                        v.text_box("hp", h.path, .Fill, .Hug, sub_st)
+                    })
+                }
+                if s.search_hits.len() == 0u64 {
+                    v.text("se", "Enter a query and press Search.", sub_st)
+                }
+            })
+        } else if s.bottom_panel == BottomPanel.Finder {
+            v.row("fn_top", ui.Box { w: .Fill, h: .Hug, gap: 6.0, align: .Center }, |mut v| {
+                icon_text("fi", "command", 14.0, pal.accent, mut v)
+                v.text("ft", "Go to File (Ctrl+P)", hdr_st)
+                v.field("fq", "Fuzzy filename…", s.finder_query, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 28.0 }, style: fld_st }, |move t| Msg.FinderQueryChanged { text: t })
+                toolbar_icon_btn("fx", "x", false, pal, Msg.SetBottomPanel { panel: BottomPanel.None }, mut v)
+            })
+            scroll_with_bar("fn_list", ui.Box { w: .Fill, h: .Fill, gap: 2.0 }, s, pal, mut v, |mut v| {
+                for i in 0..s.finder_hits.len() {
+                    let h = s.finder_hits[i]
+                    let rst = v.style(ui.Style { bg: .Some(ui.Color.clear()), hover_bg: .Some(pal.bg_hover), radius: 4.0, pad: ui.Insets.xy(6.0, 3.0) })
+                    v.row_ix(i, ui.Box { w: .Fill, h: .Hug, gap: 8.0, align: .Center, style: rst }, |mut v| {
+                        v.on_click(Msg.ClickFinderHit { idx: i })
+                        icon_text("hi", if h.is_dir { "folder" } else { "file" }, 13.0, pal.accent, mut v)
+                        v.text("hn", h.name, hdr_st)
+                        v.text_box("hp", h.path, .Fill, .Hug, sub_st)
+                    })
+                }
+            })
+        } else if s.bottom_panel == BottomPanel.Transfers {
+            let lang = s.extra.lang
+            v.row("tr_top", ui.Box { w: .Fill, h: .Hug, gap: 6.0, align: .Center }, |mut v| {
+                icon_text("ti", "download", 14.0, pal.accent, mut v)
+                v.text_box("tt", "${tr_fallback(lang, "transfers.title", "Transfers")} (${s.transfers.len()})", .Fill, .Hug, hdr_st)
+                setting_checkbox_row("ta", "Apply to all", s.transfer_apply_all, pal, Msg.TransferToggleApplyAll, mut v)
+                action_pill_btn("tp", tr_fallback(lang, "transfers.pause", "Pause"), false, false, pal, Msg.TransferPauseAll, mut v)
+                action_pill_btn("tr", tr_fallback(lang, "transfers.resume", "Resume"), false, false, pal, Msg.TransferResumeAll, mut v)
+                action_pill_btn("tc", tr_fallback(lang, "transfers.cancel", "Cancel"), false, false, pal, Msg.TransferCancelAll, mut v)
+                action_pill_btn("tl", "Clear", false, false, pal, Msg.ClearTransfers, mut v)
+                toolbar_icon_btn("tx", "x", false, pal, Msg.SetBottomPanel { panel: BottomPanel.None }, mut v)
+            })
+            scroll_with_bar("tr_list", ui.Box { w: .Fill, h: .Fill, gap: 4.0 }, s, pal, mut v, |mut v| {
+                for i in 0..s.transfers.len() {
+                    let j = s.transfers[i]
+                    let ratio = if j.finished { 1.0 } else if j.total > 0u64 { std.num.min<f32>(1.0, j.done.to_f32() / j.total.to_f32()) } else { 0.0 }
+                    let byte_txt = if j.total > 0u64 {
+                        "${format_size_unit(j.done, s.extra.size_unit_si)} / ${format_size_unit(j.total, s.extra.size_unit_si)}"
+                    } else if j.dispatched && !j.finished && !j.cancelled && !j.failed {
+                        "Scanning…"
+                    } else { "" }
+                    let spd_txt = if j.speed_bps > 0u64 && !j.finished && !j.cancelled && !j.failed && !j.paused {
+                        "  •  ${format_size_unit(j.speed_bps, s.extra.size_unit_si)}/s"
+                    } else { "" }
+                    let title_txt = if !j.cur_file.is_empty() && !j.finished && !j.cancelled && !j.failed {
+                        "${j.label} — ${j.cur_file}"
+                    } else {
+                        j.label.clone()
+                    }
+                    v.col_ix(i, ui.Box { w: .Fill, h: .Hug, gap: 3.0, pad: ui.Insets.xy(6.0, 4.0) }, |mut v| {
+                        v.row("jr", ui.Box { w: .Fill, h: .Hug, gap: 8.0, align: .Center }, |mut v| {
+                            v.text_box("jl", title_txt, .Fill, .Hug, hdr_st)
+                            if !byte_txt.is_empty() { v.text("jb", "${byte_txt}${spd_txt}", sub_st) }
+                            let st_lbl = if j.cancelled { "Cancelled" }
+                                else if j.failed { tr_fallback(lang, "transfers.failed", "Failed") }
+                                else if !j.conflict_path.is_empty() { tr_fallback(lang, "transfers.conflict", "Conflict") }
+                                else if j.paused { tr_fallback(lang, "transfers.paused", "Paused") }
+                                else if j.finished { "Done" }
+                                else if j.dispatched { "Copying…" }
+                                else { "Queued" }
+                            v.text("js", st_lbl, sub_st)
+                        })
+                        ui.kit.progress_bar(mut v, "jp", ratio, 420.0, ui_tokens_theme(pal))
+                        if j.failed && !j.error.is_empty() {
+                            v.text("je", j.error, sub_st)
+                        }
+                        if !j.conflict_path.is_empty() {
+                            v.row("jc", ui.Box { w: .Fill, h: .Hug, gap: 4.0, align: .Center }, |mut v| {
+                                v.text_box("cl", "${tr_fallback(lang, "transfers.conflict", "Conflict")}: ${base_name(j.conflict_path)}", .Fill, .Hug, sub_st)
+                                action_pill_btn("csk", "Skip", false, false, pal, Msg.TransferResolve { job_id: j.id, action: ConflictAction.Skip }, mut v)
+                                action_pill_btn("cov", "Overwrite", false, false, pal, Msg.TransferResolve { job_id: j.id, action: ConflictAction.Overwrite }, mut v)
+                                action_pill_btn("ckb", tr_fallback(lang, "transfers.keepBoth", "Keep Both"), true, false, pal, Msg.TransferResolve { job_id: j.id, action: ConflictAction.KeepBoth }, mut v)
+                                action_pill_btn("ccn", tr_fallback(lang, "transfers.cancel", "Cancel"), false, true, pal, Msg.TransferResolve { job_id: j.id, action: ConflictAction.Cancel }, mut v)
+                            })
+                        }
+                    })
+                }
+                if s.transfers.len() == 0u64 {
+                    v.text("te", tr_fallback(lang, "transfers.empty", "No background transfers."), sub_st)
+                }
+            })
+        } else {
+            // Live Interactive PTY Terminal Panel
+            let lang = s.extra.lang
+            let pty_badge_st = v.style(ui.Style {
+                bg: .Some(if s.term_pty_active { pal.accent.with_alpha(0.18) } else { pal.bg_elevated })
+                radius: 4.0
+                color: .Some(if s.term_pty_active { pal.accent } else { pal.text_muted })
+                font: ui.Font { size_pt: 10.0 }
+                pad: ui.Insets.xy(6.0, 2.0)
+            })
+            v.row("tm_top", ui.Box { w: .Fill, h: .Hug, gap: 6.0, align: .Center }, |mut v| {
+                icon_text("tmi", "terminal", 14.0, pal.accent, mut v)
+                v.text_box("tmt", "${tr_fallback(lang, "terminal.title", "Terminal")} — ${active_dir(s)}", .Fill, .Hug, hdr_st)
+                v.row("tm_st", ui.Box { w: .Hug, h: .Hug, style: pty_badge_st }, |mut v| {
+                    v.text("ts", if s.term_pty_active { "PTY Live" } else { "Shell" }, pty_badge_st)
+                })
+                action_pill_btn("tm_cc", "Ctrl+C", false, false, pal, Msg.TermSendCtrlC, mut v)
+                action_pill_btn("tm_rs", "Restart", false, false, pal, Msg.TermRestart, mut v)
+                action_pill_btn("tmc", "Clear", false, false, pal, Msg.TermClear, mut v)
+                action_pill_btn("tme", "Open External", false, false, pal, Msg.OpenTerminalHere, mut v)
+                toolbar_icon_btn("tmx", "x", false, pal, Msg.SetBottomPanel { panel: BottomPanel.None }, mut v)
+            })
+            let tt = s.extra.terminal_theme
+            let t_bg_c = if tt == 1u64 { ui.Color.srgb(0x16u8, 0x18u8, 0x1du8, 1.0) }
+                else if tt == 2u64 { ui.Color.srgb(0xf8u8, 0xf9u8, 0xfbu8, 1.0) }
+                else if tt == 3u64 { ui.Color.srgb(0x00u8, 0x2bu8, 0x36u8, 1.0) }
+                else if tt == 4u64 { ui.Color.srgb(0x0au8, 0x12u8, 0x0au8, 1.0) }
+                else { pal.bg_base }
+            let t_fg_c = if tt == 1u64 { ui.Color.srgb(0xe2u8, 0xe8u8, 0xf0u8, 1.0) }
+                else if tt == 2u64 { ui.Color.srgb(0x1eu8, 0x29u8, 0x3bu8, 1.0) }
+                else if tt == 3u64 { ui.Color.srgb(0x93u8, 0xa1u8, 0xa1u8, 1.0) }
+                else if tt == 4u64 { ui.Color.srgb(0x4au8, 0xdeu8, 0x80u8, 1.0) }
+                else { pal.text_secondary }
+            let tbg = v.style(ui.Style { bg: .Some(t_bg_c), radius: 6.0, pad: ui.Insets.all(6.0) })
+            let tmono = v.style(ui.Style { color: .Some(t_fg_c), font: mono_font(11.0) })
+            scroll_with_bar("tm_out", ui.Box { w: .Fill, h: .Fill, gap: 1.0, style: tbg }, s, pal, mut v, |mut v| {
+                for i in 0..s.term_output.len() {
+                    v.text_box("tl_${i}", s.term_output[i], .Fill, .Hug, tmono)
+                }
+                if s.term_output.len() == 0u64 {
+                    v.text("te", "Type a shell command below (supports cd, clear, and any sh command).", sub_st)
+                }
+            })
+            v.row("tm_in", ui.Box { w: .Fill, h: .Hug, gap: 6.0, align: .Center }, |mut v| {
+                v.text("pm", "$", mono_st)
+                v.field("tc", "Command…", s.term_cmd, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 28.0 }, style: fld_st }, |move t| Msg.TermCmdChanged { text: t })
+                action_pill_btn("tr", "Run", true, false, pal, Msg.TermRun, mut v)
+            })
+        }
+    })
+}

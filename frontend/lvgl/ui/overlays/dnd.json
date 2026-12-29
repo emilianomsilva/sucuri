@@ -1,0 +1,93 @@
+{
+  "overlays": [
+    {
+      "id": "drag_ghost",
+      "title": "Drag Ghost",
+      "modal": false,
+      "root": {
+        "id": "drag_ghost_panel",
+        "kind": "obj",
+        "classes": [
+          "drag_ghost"
+        ],
+        "size": {
+          "width": "content",
+          "height": "content"
+        },
+        "flags": [
+          "floating",
+          "ignore_layout"
+        ],
+        "layout": {
+          "type": "flex",
+          "flex": {
+            "flow": "row",
+            "cross_place": "center"
+          },
+          "align": "top_left",
+          "offset": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        "children": [
+          {
+            "id": "drag_ghost_badge",
+            "kind": "label",
+            "classes": [
+              "drag_ghost_badge"
+            ],
+            "size": {
+              "width": "content",
+              "height": "content"
+            },
+            "properties": {
+              "text": "Move"
+            }
+          },
+          {
+            "id": "drag_ghost_label",
+            "kind": "label",
+            "classes": [
+              "drag_ghost_label"
+            ],
+            "size": {
+              "width": "content",
+              "height": "content"
+            },
+            "properties": {
+              "text": ""
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "marquee_box",
+      "title": "Marquee Selection",
+      "modal": false,
+      "root": {
+        "id": "marquee_rect",
+        "kind": "obj",
+        "classes": [
+          "marquee_box"
+        ],
+        "size": {
+          "width": 1,
+          "height": 1
+        },
+        "flags": [
+          "floating",
+          "ignore_layout"
+        ],
+        "layout": {
+          "align": "top_left",
+          "offset": {
+            "x": 0,
+            "y": 0
+          }
+        }
+      }
+    }
+  ]
+}

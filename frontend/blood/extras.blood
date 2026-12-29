@@ -1,0 +1,986 @@
+namespace sucuri_ui
+
+pub struct DriveInfo {
+    name: str
+    path: str
+    device: str
+    fstype: str
+    total: u64
+    free: u64
+    removable: bool
+    mounted: bool
+}
+
+pub struct DetailedStat {
+    name: str
+    path: str
+    owner: str
+    group: str
+    mode_octal: u64
+    mode_str: str
+    size: u64
+    is_dir: bool
+    is_symlink: bool
+    target: str
+    created_s: i64
+    accessed_s: i64
+    modified_s: i64
+}
+
+pub struct OpenWithApp {
+    name: str
+    exec_cmd: str
+    desktop_file: str
+}
+
+pub struct FileEmojiTag {
+    path: str
+    emoji: str
+}
+
+@derive(Copy, Eq)
+pub enum ConflictAction {
+    Ask
+    Skip
+    Overwrite
+    Merge
+    KeepBoth
+    Cancel
+}
+
+pub struct TransferJob {
+    id: u64
+    label: str
+    src: str
+    dst: str
+    is_move: bool
+    total: u64
+    done: u64
+    paused: bool
+    cancelled: bool
+    failed: bool
+    finished: bool = false
+    dispatched: bool = false
+    cur_file: str = ""
+    speed_bps: u64 = 0u64
+    error: str
+    conflict_path: str
+    conflict_action: ConflictAction = ConflictAction.Ask
+}
+
+pub struct ShortcutBinding {
+    action: str
+    label: str
+    keys: str
+}
+
+pub struct SettingsExtra {
+    lang: Lang = Lang.EnUS
+    accent_rgb: u32 = 0u32
+    density: u64 = 1u64          // 0=Compact, 1=Default, 2=Comfortable
+    app_icon_light: bool = false
+    typical_icons: bool = true
+    terminal_theme: u64 = 0u64
+    font_family: str = "Sans"
+    mono_font: str = "DejaVu Sans Mono"
+    font_size: u64 = 13u64
+    opacity_pct: u64 = 100u64
+    show_thumbs: bool = true
+    reduce_motion: bool = false
+    restore_session: bool = true
+    sidebar_right: bool = false
+    sidebar_tree: bool = false
+    desktop_shortcut: bool = false
+    single_click: bool = false
+    default_view: u64 = 1u64
+    folder_counts: bool = true
+    folder_sizes: bool = false
+    ribbon_collapsed: bool = false
+    ribbon_classic: bool = true
+    ctrl_wheel_zoom: bool = true
+    inherit_color: bool = true
+    show_system: bool = false
+    use_trash: bool = true
+    sort_folders_first: bool = true
+    dnd_hover: bool = true
+    mouse_extra: bool = true
+    default_manager: bool = false
+    conflict_policy: u64 = 0u64  // 0=Ask,1=Skip,2=Overwrite,3=KeepBoth
+    size_unit_si: bool = false   // false=1024, true=1000
+    date_format: u64 = 0u64      // 0..5
+    default_comp: u64 = 0u64     // 0=zip,1=tar.gz,2=tar.xz,3=tar.zst,4=7z
+    size_mode: u64 = 0u64
+    sizer_depth: u64 = 3u64
+    sizer_workers: u64 = 4u64
+    transfer_limit_mb: u64 = 0u64
+    thumb_cache_mb: u64 = 128u64
+    search_index: bool = true
+    search_roots: str = ""
+    ignore_dirs: str = ".git,node_modules,target,build"
+    shortcut_profile: u64 = 0u64 // 0=Default,1=Finder,2=Vim
+    ext_terminal: str = ""
+    ext_editor: str = ""
+    custom_bindings: str = "{}"
+    col_type: bool = true
+    col_created: bool = false
+    col_accessed: bool = false
+    col_owner: bool = false
+    col_group: bool = false
+    col_perms: bool = false
+    grid_cap1: u64 = 0u64        // 0=None,1=Size,2=Modified,3=Type
+    grid_cap2: u64 = 0u64
+    // Order of the 8 toggleable columns (csv of indices 0..7)
+    col_order: str = "0,1,2,3,4,5,6,7"
+    kind_colors_csv: str = ""
+}
+
+fn run_capture_out(program: str, args: Vec<str>, cwd: str) -> str needs { std.sys.Process } {
+    let cmd = std.sys.command(program)
+    for a in args { std.sys.arg(mut cmd, a.clone()) }
+    if !cwd.is_empty() { std.sys.in_dir(mut cmd, cwd) }
+    let res = try { std.sys.Process.run_status(cmd)? } catch {
+        std.sys.IoError { .. } => return "",
+    }
+    let ok = match res.status {
+        .Code { code: 0 } => true,
+        _ => false,
+    }
+    if !ok { return "" }
+    res.stdout
+}
+
+pub fn run_capture_any(program: str, args: Vec<str>, cwd: str) -> (bool, str) needs { std.sys.Process } {
+    let cmd = std.sys.command(program)
+    for a in args { std.sys.arg(mut cmd, a.clone()) }
+    if !cwd.is_empty() { std.sys.in_dir(mut cmd, cwd) }
+    let res = try { std.sys.Process.run_status(cmd)? } catch {
+        std.sys.IoError { .. } => return (false, "Failed to spawn ${program}"),
+    }
+    let ok = match res.status {
+        .Code { code: 0 } => true,
+        _ => false,
+    }
+    if ok { (true, res.stdout) } else { (false, if res.stderr.is_empty() { res.stdout } else { res.stderr }) }
+}
+
+fn parse_u64_safe(s: str) -> u64 {
+    try { std.num.parse_u64(s.trim())? } catch { _ => 0u64 }
+}
+
+fn parse_i64_safe(s: str) -> i64 {
+    try { std.num.parse_i64(s.trim())? } catch { _ => 0i64 }
+}
+
+pub fn is_image_ext(name: str) -> bool {
+    let e = lower_ascii(file_ext(name))
+    e == "png" || e == "jpg" || e == "jpeg" || e == "gif" || e == "webp" || e == "bmp" || e == "ico" || e == "tif" || e == "tiff"
+}
+
+pub fn is_pdf_ext(name: str) -> bool { lower_ascii(file_ext(name)) == "pdf" }
+
+pub fn is_md_ext(name: str) -> bool {
+    let e = lower_ascii(file_ext(name))
+    e == "md" || e == "markdown" || e == "mdown"
+}
+
+pub fn is_media_ext(name: str) -> bool {
+    let e = lower_ascii(file_ext(name))
+    e == "mp4" || e == "mkv" || e == "webm" || e == "avi" || e == "mov" || e == "m4v"
+        || e == "mp3" || e == "flac" || e == "ogg" || e == "opus" || e == "wav" || e == "m4a"
+}
+
+pub fn is_video_ext(name: str) -> bool {
+    let e = lower_ascii(file_ext(name))
+    e == "mp4" || e == "mkv" || e == "webm" || e == "avi" || e == "mov" || e == "m4v"
+}
+
+pub fn is_exec_name(name: str, mode_octal: u64) -> bool {
+    let e = lower_ascii(file_ext(name))
+    e == "sh" || e == "AppImage" || e == "appimage" || e == "run" || e == "bin" || ((mode_octal & 0o111u64) != 0u64)
+}
+
+pub fn format_size_unit(bytes: u64, si: bool) -> str {
+    let base: u64 = if si { 1000u64 } else { 1024u64 }
+    if bytes < base { return "${bytes} B" }
+    let kb = bytes / base
+    if kb < base { return if si { "${kb} KB" } else { "${kb} KiB" } }
+    let mb = kb / base
+    if mb < base { return if si { "${mb} MB" } else { "${mb} MiB" } }
+    let gb = mb / base
+    let rem = (mb % base) * 10u64 / base
+    if si { "${gb}.${rem} GB" } else { "${gb}.${rem} GiB" }
+}
+
+pub fn format_date_fmt(epoch_s: i64, fmt_idx: u64) -> str {
+    if epoch_s <= 0i64 { return "-" }
+    // Convert epoch seconds to YYYY-MM-DD HH:MM (UTC/approx) matching fs_ops.format_time_short
+    let days = epoch_s / 86400i64
+    let rem_s = epoch_s % 86400i64
+    let hh = rem_s / 3600i64
+    let mm = (rem_s % 3600i64) / 60i64
+    let ss = rem_s % 60i64
+    let z = days + 719468i64
+    let era = if z >= 0i64 { z / 146097i64 } else { (z - 146096i64) / 146097i64 }
+    let doe = z - era * 146097i64
+    let yoe = (doe - doe / 1460i64 + doe / 36524i64 - doe / 146096i64) / 365i64
+    let y = yoe + era * 400i64
+    let doy = doe - (365i64 * yoe + yoe / 4i64 - yoe / 100i64)
+    let mp = (5i64 * doy + 2i64) / 153i64
+    let d = doy - (153i64 * mp + 2i64) / 5i64 + 1i64
+    let m = if mp < 10i64 { mp + 3i64 } else { mp - 9i64 }
+    if m <= 2i64 { y += 1i64 }
+    let ms = if m < 10i64 { "0${m}" } else { "${m}" }
+    let ds = if d < 10i64 { "0${d}" } else { "${d}" }
+    let hs = if hh < 10i64 { "0${hh}" } else { "${hh}" }
+    let mins = if mm < 10i64 { "0${mm}" } else { "${mm}" }
+    let secs = if ss < 10i64 { "0${ss}" } else { "${ss}" }
+    if fmt_idx == 1u64 { return "${ds}/${ms}/${y} ${hs}:${mins}" }
+    if fmt_idx == 2u64 { return "${ms}/${ds}/${y} ${hs}:${mins}" }
+    if fmt_idx == 3u64 { return "${y}-${ms}-${ds}" }
+    if fmt_idx == 4u64 { return "${ds}/${ms}/${y}" }
+    if fmt_idx == 5u64 { return "${y}-${ms}-${ds} ${hs}:${mins}:${secs}" }
+    "${y}-${ms}-${ds} ${hs}:${mins}"
+}
+
+pub fn list_drives() -> Vec<DriveInfo> needs { std.sys.Process, std.sys.Fs } {
+    let out: Vec<DriveInfo> = []
+    let args: Vec<str> = ["-B1", "--output=source,fstype,size,avail,target"]
+    let text = run_capture_out("df", args, "")
+    let first = true
+    for line in text.split("\n") {
+        if first { first = false; continue }
+        let t = line.trim()
+        if t.is_empty() { continue }
+        let cols: Vec<str> = []
+        for part in t.split(" ") {
+            let p = part.trim()
+            if !p.is_empty() { cols.push(p) }
+        }
+        if cols.len() < 5u64 { continue }
+        let dev = cols[0].clone()
+        let fstype = cols[1].clone()
+        if fstype == "tmpfs" || fstype == "devtmpfs" || fstype == "squashfs" || fstype == "overlay" || fstype == "efivarfs" {
+            continue
+        }
+        let target = cols[4].clone()
+        let total_s = cols[2].clone()
+        let free_s = cols[3].clone()
+        if target.starts_with("/boot") || target.starts_with("/snap") || target.starts_with("/var/lib/docker") {
+            continue
+        }
+        if !dev.starts_with("/") { continue }
+        let name = if target == "/" { "Root (/)" } else { base_name(target.clone()) }
+        let removable = target.starts_with("/media/") || target.starts_with("/run/media/")
+        out.push(DriveInfo {
+            name, path: target, device: dev, fstype,
+            total: parse_u64_safe(total_s),
+            free: parse_u64_safe(free_s),
+            removable, mounted: true,
+        })
+    }
+    out
+}
+
+pub fn unmount_drive(path: str) -> Result<(), str> needs { std.sys.Process } {
+    let args: Vec<str> = [path.clone()]
+    let (ok, err) = run_capture_any("umount", args, "")
+    if ok { .Ok(()) } else { .Err(err) }
+}
+
+pub fn eject_drive(dev: str) -> Result<(), str> needs { std.sys.Process } {
+    let args: Vec<str> = ["power-off", "-b", dev.clone()]
+    let (ok, err) = run_capture_any("udisksctl", args, "")
+    if ok { .Ok(()) } else { .Err(err) }
+}
+
+pub fn format_mode_rwx(mode: u64) -> str {
+    let s = ""
+    s.push(if (mode & 0o400u64) != 0u64 { "r" } else { "-" })
+    s.push(if (mode & 0o200u64) != 0u64 { "w" } else { "-" })
+    s.push(if (mode & 0o100u64) != 0u64 { "x" } else { "-" })
+    s.push(if (mode & 0o040u64) != 0u64 { "r" } else { "-" })
+    s.push(if (mode & 0o020u64) != 0u64 { "w" } else { "-" })
+    s.push(if (mode & 0o010u64) != 0u64 { "x" } else { "-" })
+    s.push(if (mode & 0o004u64) != 0u64 { "r" } else { "-" })
+    s.push(if (mode & 0o002u64) != 0u64 { "w" } else { "-" })
+    s.push(if (mode & 0o001u64) != 0u64 { "x" } else { "-" })
+    s
+}
+
+fn parse_octal(s: str) -> u64 {
+    let v = 0u64
+    let st = s.trim()
+    for i in 0..st.len() {
+        let b = st.byte(i)
+        if b >= 48u8 && b <= 55u8 {
+            v = v * 8u64 + (b - 48u8).to_u64()
+        }
+    }
+    v
+}
+
+pub fn read_detailed_stat(path: str) -> DetailedStat needs { std.sys.Process, std.sys.Fs } {
+    let args: Vec<str> = ["-c", "%U|%G|%a|%s|%F|%W|%X|%Y|%N", path.clone()]
+    let text = run_capture_out("stat", args, "").trim()
+    let parts: Vec<str> = []
+    for p in text.split("|") { parts.push(p.clone()) }
+    if parts.len() < 8u64 {
+        return DetailedStat {
+            name: base_name(path.clone()), path: path.clone(), owner: "-", group: "-",
+            mode_octal: 0o644u64, mode_str: "rw-r--r--", size: 0u64,
+            is_dir: false, is_symlink: false, target: "",
+            created_s: 0i64, accessed_s: 0i64, modified_s: 0i64,
+        }
+    }
+    let oct = parse_octal(parts[2])
+    let ftype = parts[4]
+    let is_dir = contains_ci(ftype, "directory")
+    let is_sym = contains_ci(ftype, "symbolic link")
+    let target = ""
+    if is_sym {
+        let la: Vec<str> = [path.clone()]
+        target = run_capture_out("readlink", la, "").trim()
+    }
+    DetailedStat {
+        name: base_name(path.clone()),
+        path: path.clone(),
+        owner: parts[0].clone(),
+        group: parts[1].clone(),
+        mode_octal: oct,
+        mode_str: format_mode_rwx(oct),
+        size: parse_u64_safe(parts[3]),
+        is_dir,
+        is_symlink: is_sym,
+        target,
+        created_s: parse_i64_safe(parts[5]),
+        accessed_s: parse_i64_safe(parts[6]),
+        modified_s: parse_i64_safe(parts[7]),
+    }
+}
+
+pub fn apply_chmod(path: str, mode_octal: u64) -> Result<(), str> needs { std.sys.Process } {
+    let d0 = (mode_octal >> 6) & 7u64
+    let d1 = (mode_octal >> 3) & 7u64
+    let d2 = mode_octal & 7u64
+    let ms = "${d0}${d1}${d2}"
+    let args: Vec<str> = [ms, path.clone()]
+    let (ok, err) = run_capture_any("chmod", args, "")
+    if ok { .Ok(()) } else { .Err(err) }
+}
+
+pub fn apply_chown(path: str, owner: str, group: str) -> Result<(), str> needs { std.sys.Process } {
+    let spec = if group.trim().is_empty() { owner.trim() } else { "${owner.trim()}:${group.trim()}" }
+    if spec.is_empty() { return .Ok(()) }
+    let args: Vec<str> = [spec, path.clone()]
+    let (ok, err) = run_capture_any("chown", args, "")
+    if ok { .Ok(()) } else { .Err(err) }
+}
+
+pub fn create_symlink(target: str, link_path: str) -> Result<(), str> needs { std.sys.Process } {
+    let args: Vec<str> = ["-s", target.clone(), link_path.clone()]
+    let (ok, err) = run_capture_any("ln", args, "")
+    if ok { .Ok(()) } else { .Err(err) }
+}
+
+pub fn create_hardlink(target: str, link_path: str) -> Result<(), str> needs { std.sys.Process } {
+    let args: Vec<str> = [target.clone(), link_path.clone()]
+    let (ok, err) = run_capture_any("ln", args, "")
+    if ok { .Ok(()) } else { .Err(err) }
+}
+
+pub fn set_wallpaper(path: str) -> Result<(), str> needs { std.sys.Process } {
+    let uri = "file://${path}"
+    let a1: Vec<str> = ["set", "org.gnome.desktop.background", "picture-uri", uri.clone()]
+    let (ok1, err1) = run_capture_any("gsettings", a1, "")
+    let a2: Vec<str> = ["set", "org.gnome.desktop.background", "picture-uri-dark", uri]
+    let _ = run_capture_any("gsettings", a2, "")
+    if ok1 { .Ok(()) } else { .Err(err1) }
+}
+
+pub fn scan_open_with_apps() -> Vec<OpenWithApp> needs { std.sys.Fs, std.sys.Env } {
+    let out: Vec<OpenWithApp> = []
+    let dirs: Vec<str> = [join_path(home_dir(), ".local/share/applications"), "/usr/share/applications"]
+    for di in 0..dirs.len() {
+        let dir = dirs[di]
+        let entries = try { std.sys.Fs.list(dir.clone())? } catch { std.sys.IoError { .. } => continue }
+        for de in entries {
+            if !de.name.ends_with(".desktop") { continue }
+            if out.len() >= 40u64 { break }
+            let fp = join_path(dir.clone(), de.name.clone())
+            let data = try { std.sys.Fs.read_text(fp.clone())? } catch { _ => continue }
+            let name = ""
+            let exec_cmd = ""
+            let nodisp = false
+            let in_entry = false
+            for line in data.split("\n") {
+                let t = line.trim()
+                if t == "[Desktop Entry]" { in_entry = true; continue }
+                if t.starts_with("[") { in_entry = false; continue }
+                if !in_entry { continue }
+                if t.starts_with("Name=") && name.is_empty() { name = t[5u64..].clone() }
+                if t.starts_with("Exec=") && exec_cmd.is_empty() { exec_cmd = t[5u64..].clone() }
+                if t == "NoDisplay=true" { nodisp = true }
+            }
+            if !nodisp && !name.is_empty() && !exec_cmd.is_empty() {
+                out.push(OpenWithApp { name, exec_cmd, desktop_file: fp })
+            }
+        }
+    }
+    out
+}
+
+pub fn launch_with_app(exec_cmd: str, file_path: str) -> bool needs { std.sys.Process } {
+    let clean = exec_cmd.replace("%f", "").replace("%F", "").replace("%u", "").replace("%U", "").trim()
+    let parts: Vec<str> = []
+    for p in clean.split(" ") {
+        let t = p.trim()
+        if !t.is_empty() { parts.push(t) }
+    }
+    if parts.len() == 0u64 { return false }
+    let prog = parts[0]
+    let args: Vec<str> = []
+    for i in 1..parts.len() { args.push(parts[i].clone()) }
+    args.push(file_path.clone())
+    spawn_detached(prog, args, "")
+}
+
+pub fn create_archive_full(src_path: str, dest_dir: str, out_name_in: str, fmt: str, password: str) -> Result<str, str> needs { std.sys.Process, std.sys.Fs, std.sys.Env } {
+    let base = if out_name_in.trim().is_empty() { base_name(src_path.clone()) } else { out_name_in.trim() }
+    let ext = if fmt == "zip" { ".zip" }
+        else if fmt == "tar.gz" { ".tar.gz" }
+        else if fmt == "tar.xz" { ".tar.xz" }
+        else if fmt == "tar.zst" { ".tar.zst" }
+        else { ".7z" }
+    let final_name = if base.ends_with(ext) { base } else { "${base}${ext}" }
+    let dst = unique_dest_path(join_path(dest_dir.clone(), final_name))
+    let src_parent = parent_dir(src_path.clone())
+    let src_name = base_name(src_path.clone())
+    if fmt == "zip" {
+        let args: Vec<str> = if password.is_empty() {
+            ["-r", dst.clone(), src_name]
+        } else {
+            ["-r", "-P", password.clone(), dst.clone(), src_name]
+        }
+        let (ok, err) = run_capture_any("zip", args, src_parent)
+        return if ok { .Ok(dst) } else { .Err(err) }
+    }
+    if fmt == "7z" {
+        let args: Vec<str> = if password.is_empty() {
+            ["a", dst.clone(), src_name]
+        } else {
+            ["a", "-p${password}", dst.clone(), src_name]
+        }
+        let (ok, err) = run_capture_any("7z", args, src_parent)
+        return if ok { .Ok(dst) } else { .Err(err) }
+    }
+    let flag = if fmt == "tar.gz" { "-czf" } else if fmt == "tar.xz" { "-cJf" } else { "--zstd" }
+    let args: Vec<str> = if fmt == "tar.zst" {
+        ["--zstd", "-cf", dst.clone(), "-C", src_parent, src_name]
+    } else {
+        [flag, dst.clone(), "-C", src_parent, src_name]
+    }
+    let (ok, err) = run_capture_any("tar", args, "")
+    if ok { .Ok(dst) } else { .Err(err) }
+}
+
+pub fn extract_archive_with_pass(archive_path: str, dest_dir: str, password: str) -> Result<(), str> needs { std.sys.Process, std.sys.Fs } {
+    let _ = try { std.sys.Fs.make_dir_all(dest_dir.clone())? } catch { std.sys.IoError { .. } => () }
+    let low = lower_ascii(archive_path.clone())
+    if low.ends_with(".zip") {
+        let args: Vec<str> = if password.is_empty() {
+            ["-o", archive_path.clone(), "-d", dest_dir.clone()]
+        } else {
+            ["-o", "-P", password.clone(), archive_path.clone(), "-d", dest_dir.clone()]
+        }
+        let (ok, err) = run_capture_any("unzip", args, "")
+        return if ok { .Ok(()) } else { .Err(err) }
+    }
+    if low.ends_with(".7z") || low.ends_with(".rar") {
+        let args: Vec<str> = if password.is_empty() {
+            ["x", "-y", "-o${dest_dir}", archive_path.clone()]
+        } else {
+            ["x", "-y", "-p${password}", "-o${dest_dir}", archive_path.clone()]
+        }
+        let (ok, err) = run_capture_any("7z", args, "")
+        return if ok { .Ok(()) } else { .Err(err) }
+    }
+    let args: Vec<str> = ["-xf", archive_path.clone(), "-C", dest_dir.clone()]
+    let (ok, err) = run_capture_any("tar", args, "")
+    if ok { .Ok(()) } else { .Err(err) }
+}
+
+pub fn pdf_page_count(path: str) -> u64 needs { std.sys.Process } {
+    let args: Vec<str> = [path.clone()]
+    let text = run_capture_out("pdfinfo", args, "")
+    for line in text.split("\n") {
+        let t = line.trim()
+        if t.starts_with("Pages:") {
+            let n = parse_u64_safe(t[6u64..].clone())
+            if n > 0u64 { return n }
+        }
+    }
+    1u64
+}
+
+pub fn pdf_render_page_png(path: str, page: u64) -> str needs { std.sys.Process, std.sys.Fs } {
+    let prefix = "/tmp/sucuri_blood_pdf_preview"
+    let p_str = "${page}"
+    let args: Vec<str> = ["-png", "-r", "96", "-f", p_str.clone(), "-l", p_str, "-singlefile", path.clone(), prefix.clone()]
+    let (ok, _) = run_capture_any("pdftoppm", args, "")
+    if ok && (try { std.sys.Fs.exists("${prefix}.png")? } catch { std.sys.IoError { .. } => false }) { "${prefix}.png" } else { "" }
+}
+
+pub fn pdf_extract_page_text(path: str, page: u64) -> str needs { std.sys.Process } {
+    let p_str = "${page}"
+    let args: Vec<str> = ["-f", p_str.clone(), "-l", p_str, path.clone(), "-"]
+    let text = run_capture_out("pdftotext", args, "")
+    if text.len() > 16000u64 {
+        let end = text.floor_char_boundary(16000u64)
+        text[0u64..end].clone()
+    } else { text }
+}
+
+pub fn media_meta_summary(path: str) -> str needs { std.sys.Process } {
+    let args: Vec<str> = ["-v", "error", "-show_entries", "format=format_name,duration,size,bit_rate:stream=codec_name,width,height,sample_rate", "-of", "default=noprint_wrappers=1", path.clone()]
+    let text = run_capture_out("ffprobe", args, "")
+    if !text.trim().is_empty() { return text }
+    let fa: Vec<str> = ["-b", path.clone()]
+    run_capture_out("file", fa, "")
+}
+
+pub fn glob_match(pattern: str, text: str) -> bool {
+    let p = lower_ascii(pattern)
+    let s = lower_ascii(text)
+    let pi = 0u64
+    let si = 0u64
+    let star_pi: i64 = -1i64
+    let star_si: u64 = 0u64
+    while si < s.len() {
+        if pi < p.len() && (p.byte(pi) == 63u8 || p.byte(pi) == s.byte(si)) {
+            pi += 1u64
+            si += 1u64
+        } else if pi < p.len() && p.byte(pi) == 42u8 {
+            star_pi = pi.to_i64()
+            star_si = si
+            pi += 1u64
+        } else if star_pi >= 0i64 {
+            pi = (star_pi + 1i64).to_u64()
+            star_si += 1u64
+            si = star_si
+        } else {
+            return false
+        }
+    }
+    while pi < p.len() && p.byte(pi) == 42u8 { pi += 1u64 }
+    pi == p.len()
+}
+
+pub fn batch_format_name(pattern: str, find: str, repl: str, orig_name: str, index: u64) -> str {
+    let stem = orig_name.clone()
+    let ext = ""
+    let dot: i64 = -1i64
+    for i in 0..orig_name.len() {
+        if orig_name.byte(i) == 46u8 && i > 0u64 { dot = i.to_i64() }
+    }
+    if dot > 0i64 {
+        let di = dot.to_u64()
+        stem = orig_name[0u64..di].clone()
+        ext = orig_name[di + 1u64..].clone()
+    }
+    let out = orig_name.clone()
+    if !pattern.trim().is_empty() {
+        let n1 = index + 1u64
+        let n3 = if n1 < 10u64 { "00${n1}" } else if n1 < 100u64 { "0${n1}" } else { "${n1}" }
+        out = pattern.replace("{name}", stem).replace("{ext}", ext).replace("{n:3}", n3).replace("{n}", "${n1}")
+        if out.ends_with(".") { out = out[0u64..out.len() - 1u64].clone() }
+    }
+    if !find.is_empty() {
+        out = out.replace(find, repl)
+    }
+    out
+}
+
+pub fn suggested_emojis() -> Vec<str> {
+    let e: Vec<str> = [
+        "★", "♥", "⚑", "◆", "✓", "⚠", "❗", "☀",
+        "☐", "☑", "✎", "✂", "✉", "☎", "✈", "⚙",
+        "⚡", "❄", "☘", "♻", "⚖", "⚓", "⚔", "⚜",
+        "♫", "♪", "☕", "⏳", "⌛", "⌘", "⌨", "⏏",
+    ]
+    e
+}
+
+pub fn emoji_catalog_for(category: u64, query: str) -> Vec<str> {
+    let all: Vec<str> = suggested_emojis()
+    if category == 1u64 {
+        all = ["★", "♥", "⚑", "◆", "✓", "⚠", "❗", "☀", "⚡", "❄", "☘", "♻", "☮", "☯", "✨", "✦"]
+    } else if category == 2u64 {
+        all = ["☐", "☑", "✎", "✂", "✉", "☎", "✈", "⚙", "⚖", "⚓", "⚔", "⚜", "⌘", "⌨", "⏏", "⏳"]
+    } else if category == 3u64 {
+        all = ["♫", "♪", "☕", "⌛", "♠", "♣", "♦", "●", "▲", "▼", "◀", "▶", "◉", "◎", "❖", "✿"]
+    }
+    if query.trim().is_empty() { return all }
+    all
+}
+
+pub fn load_file_emojis() -> Vec<FileEmojiTag> needs { std.sys.Fs, std.sys.Env } {
+    let out: Vec<FileEmojiTag> = []
+    let p = join_path(config_dir(), "blood_emojis.txt")
+    let data = try { std.sys.Fs.read_text(p)? } catch { _ => return out }
+    for line in data.split("\n") {
+        let t = line.trim()
+        if t.is_empty() { continue }
+        let parts: Vec<str> = []
+        for s in t.split("\t") { parts.push(s.clone()) }
+        if parts.len() >= 2u64 {
+            out.push(FileEmojiTag { emoji: parts[0].clone(), path: parts[1].clone() })
+        }
+    }
+    out
+}
+
+pub fn save_file_emojis(tags: Vec<FileEmojiTag>) needs { std.sys.Fs, std.sys.Env } {
+    let dir = config_dir()
+    let _ = try { std.sys.Fs.make_dir_all(dir.clone())? } catch { std.sys.IoError { .. } => return }
+    let body = ""
+    for i in 0..tags.len() {
+        body.push(tags[i].emoji.clone())
+        body.push("\t")
+        body.push(tags[i].path.clone())
+        body.push("\n")
+    }
+    let _ = try { std.sys.write_text(join_path(dir, "blood_emojis.txt"), body)? } catch { std.sys.IoError { .. } => () }
+}
+
+pub fn get_file_emoji(tags: Vec<FileEmojiTag>, path: str) -> str {
+    for i in 0..tags.len() {
+        if tags[i].path == path { return tags[i].emoji.clone() }
+    }
+    ""
+}
+
+pub fn set_file_emoji(mut tags: Vec<FileEmojiTag>, path: str, emoji: str) {
+    for i in 0..tags.len() {
+        if tags[i].path == path {
+            if emoji.trim().is_empty() {
+                let _ = try { tags.remove(i)? } catch { std.NotFound { .. } => FileEmojiTag { path: "", emoji: "" } }
+            } else {
+                tags[i].emoji = emoji.trim()
+            }
+            return
+        }
+    }
+    if !emoji.trim().is_empty() {
+        tags.push(FileEmojiTag { path: path.clone(), emoji: emoji.trim() })
+    }
+}
+
+pub fn load_recent() -> Vec<str> needs { std.sys.Fs, std.sys.Env } {
+    let out: Vec<str> = []
+    let p = join_path(config_dir(), "blood_recent.txt")
+    let data = try { std.sys.Fs.read_text(p)? } catch { _ => return out }
+    for line in data.split("\n") {
+        let t = line.trim()
+        if !t.is_empty() { out.push(t) }
+    }
+    out
+}
+
+pub fn save_recent(items: Vec<str>) needs { std.sys.Fs, std.sys.Env } {
+    let dir = config_dir()
+    let _ = try { std.sys.Fs.make_dir_all(dir.clone())? } catch { std.sys.IoError { .. } => return }
+    let body = ""
+    let max_n = if items.len() > 80u64 { 80u64 } else { items.len() }
+    for i in 0..max_n {
+        body.push(items[i].clone())
+        body.push("\n")
+    }
+    let _ = try { std.sys.write_text(join_path(dir, "blood_recent.txt"), body)? } catch { std.sys.IoError { .. } => () }
+}
+
+pub fn push_recent(mut items: Vec<str>, path: str) {
+    if path.starts_with("trash://") || path.starts_with("starred://") || path.starts_with("recent://") { return }
+    let next: Vec<str> = [path.clone()]
+    for i in 0..items.len() {
+        if items[i] != path && next.len() < 80u64 { next.push(items[i].clone()) }
+    }
+    items = next
+}
+
+pub fn list_recent_items(items: Vec<str>) -> Vec<FsItem> needs { std.sys.Fs } {
+    let out: Vec<FsItem> = []
+    for i in 0..items.len() {
+        let p = items[i].clone()
+        let st = try { std.sys.Fs.lstat(p.clone())? } catch { std.sys.IoError { .. } => continue }
+        out.push(FsItem {
+            name: base_name(p.clone()), path: p,
+            is_dir: st.kind == .Dir, is_symlink: st.kind == .Symlink,
+            size: if st.kind == .Dir { 0u64 } else { st.len },
+            modified_s: st.modified.ns / 1000000000i64,
+            original_path: "",
+        })
+    }
+    out
+}
+
+pub fn search_type_matches(name: str, is_dir: bool, type_idx: u64) -> bool {
+    if type_idx == 0u64 { return true }
+    if type_idx == 1u64 { return is_dir }
+    if type_idx == 2u64 { return !is_dir }
+    if type_idx == 3u64 { return is_image_ext(name) }
+    if type_idx == 4u64 { return is_media_ext(name) }
+    if type_idx == 5u64 { return is_pdf_ext(name) || is_md_ext(name) || lower_ascii(file_ext(name)) == "txt" }
+    if type_idx == 6u64 { return is_archive_name(name) }
+    let e = lower_ascii(file_ext(name))
+    e == "rs" || e == "go" || e == "py" || e == "js" || e == "ts" || e == "c" || e == "h" || e == "blood" || e == "json" || e == "toml" || e == "yaml"
+}
+
+fn search_adv_walk(root: str, query: str, by_name: bool, by_content: bool, type_idx: u64, recursive: bool, depth: u64, limit: u64, ignore_csv: str, mut out: Vec<FsItem>) needs { std.sys.Fs } {
+    if out.len() >= limit || depth > 5u64 { return }
+    let entries = try { std.sys.Fs.list(root.clone())? } catch { std.sys.IoError { .. } => return }
+    for de in entries {
+        if out.len() >= limit { return }
+        if is_ignored_dir_name(de.name.clone(), ignore_csv.clone()) { continue }
+        let full = join_path(root.clone(), de.name.clone())
+        let st = try { std.sys.Fs.lstat(full.clone())? } catch { std.sys.IoError { .. } => continue }
+        let is_dir = st.kind == .Dir
+        let matched = false
+        if search_type_matches(de.name.clone(), is_dir, type_idx) {
+            if query.is_empty() {
+                matched = true
+            } else if by_name && contains_ci(de.name.clone(), query.clone()) {
+                matched = true
+            } else if by_content && !is_dir && st.len <= 262144u64 {
+                let txt = try { std.sys.Fs.read_text(full.clone())? } catch { _ => "" }
+                if !txt.is_empty() && contains_ci(txt, query.clone()) { matched = true }
+            }
+        }
+        if matched {
+            out.push(FsItem {
+                name: de.name.clone(), path: full.clone(), is_dir, is_symlink: st.kind == .Symlink,
+                size: if is_dir { 0u64 } else { st.len },
+                modified_s: st.modified.ns / 1000000000i64, original_path: "",
+            })
+        }
+        if is_dir && recursive {
+            search_adv_walk(full, query.clone(), by_name, by_content, type_idx, true, depth + 1u64, limit, ignore_csv.clone(), mut out)
+        }
+    }
+}
+
+pub fn search_advanced_opts(root: str, query: str, by_name: bool, by_content: bool, type_idx: u64, recursive: bool, limit: u64, ignore_csv: str) -> Vec<FsItem> needs { std.sys.Fs } {
+    let out: Vec<FsItem> = []
+    if root.starts_with("trash://") || root.starts_with("starred://") || root.starts_with("recent://") { return out }
+    search_adv_walk(root, query, by_name, by_content, type_idx, recursive, 0u64, limit, ignore_csv, mut out)
+    out
+}
+
+pub fn search_advanced(root: str, query: str, by_name: bool, by_content: bool, type_idx: u64, recursive: bool, limit: u64) -> Vec<FsItem> needs { std.sys.Fs } {
+    search_advanced_opts(root, query, by_name, by_content, type_idx, recursive, limit, ".git,node_modules,target")
+}
+
+pub fn run_shell_capture(cmd: str, cwd: str) -> str needs { std.sys.Process, std.sys.Env } {
+    let safe_cwd = if cwd.is_empty() || cwd.starts_with("trash://") || cwd.starts_with("starred://") || cwd.starts_with("recent://") {
+        home_dir()
+    } else { cwd.clone() }
+    let scmd = std.sys.command("sh")
+    std.sys.arg(mut scmd, "-c")
+    std.sys.arg(mut scmd, cmd.clone())
+    std.sys.in_dir(mut scmd, safe_cwd)
+    let res = try { std.sys.Process.run_status(scmd)? } catch {
+        std.sys.IoError { .. } => return "(error: failed to spawn sh)",
+    }
+    let out = ""
+    if !res.stdout.is_empty() { out.push(res.stdout) }
+    if !res.stderr.is_empty() {
+        if !out.is_empty() && !out.ends_with("\n") { out.push("\n") }
+        out.push(res.stderr)
+    }
+    let code: i64 = match res.status {
+        .Code { code } => code.to_i64(),
+        _ => -1i64,
+    }
+    if code != 0i64 {
+        if !out.is_empty() && !out.ends_with("\n") { out.push("\n") }
+        out.push("[exit ${code}]")
+    }
+    if out.trim().is_empty() { return "(ok)" }
+    out
+}
+
+pub fn default_shortcuts(profile: u64) -> Vec<ShortcutBinding> {
+    let cmd = if profile == 1u64 { "Cmd" } else { "Ctrl" }
+    let list: Vec<ShortcutBinding> = [
+        ShortcutBinding { action: "nav_up", label: "Go up", keys: if profile == 2u64 { "h" } else { "Alt+Up" } },
+        ShortcutBinding { action: "nav_back", label: "Go back", keys: "Alt+Left" },
+        ShortcutBinding { action: "nav_forward", label: "Go forward", keys: "Alt+Right" },
+        ShortcutBinding { action: "nav_home", label: "Go home", keys: "Alt+Home" },
+        ShortcutBinding { action: "nav_address", label: "Focus address bar", keys: "${cmd}+L" },
+        ShortcutBinding { action: "nav_bookmarkCurrent", label: "Bookmark folder", keys: "${cmd}+D" },
+        ShortcutBinding { action: "nav_filter", label: "Filter folder", keys: "${cmd}+I" },
+        ShortcutBinding { action: "tab_new", label: "New tab", keys: "${cmd}+T" },
+        ShortcutBinding { action: "tab_close", label: "Close tab", keys: "${cmd}+W" },
+        ShortcutBinding { action: "tab_next", label: "Next tab", keys: "Ctrl+Tab" },
+        ShortcutBinding { action: "tab_prev", label: "Previous tab", keys: "Ctrl+Shift+Tab" },
+        ShortcutBinding { action: "view_hidden", label: "Toggle hidden", keys: "${cmd}+H" },
+        ShortcutBinding { action: "view_list", label: "List view", keys: "${cmd}+1" },
+        ShortcutBinding { action: "view_details", label: "Details view", keys: "${cmd}+2" },
+        ShortcutBinding { action: "view_grid", label: "Grid view", keys: "${cmd}+3" },
+        ShortcutBinding { action: "view_columns", label: "Columns view", keys: "${cmd}+4" },
+        ShortcutBinding { action: "view_tree", label: "Tree view", keys: "${cmd}+5" },
+        ShortcutBinding { action: "file_newFolder", label: "New folder", keys: "${cmd}+Shift+N" },
+        ShortcutBinding { action: "file_newFile", label: "New file", keys: "${cmd}+Alt+N" },
+        ShortcutBinding { action: "file_newWindow", label: "New window", keys: "${cmd}+N" },
+        ShortcutBinding { action: "file_selectAll", label: "Select all", keys: "${cmd}+A" },
+        ShortcutBinding { action: "file_rename", label: "Rename", keys: "F2" },
+        ShortcutBinding { action: "file_trash", label: "Move to trash", keys: "Delete" },
+        ShortcutBinding { action: "file_delete", label: "Delete permanently", keys: "Shift+Delete" },
+        ShortcutBinding { action: "file_copy", label: "Copy", keys: "${cmd}+C" },
+        ShortcutBinding { action: "file_cut", label: "Cut", keys: "${cmd}+X" },
+        ShortcutBinding { action: "file_paste", label: "Paste", keys: "${cmd}+V" },
+        ShortcutBinding { action: "file_undo", label: "Undo", keys: "${cmd}+Z" },
+        ShortcutBinding { action: "file_redo", label: "Redo", keys: "${cmd}+Y" },
+        ShortcutBinding { action: "file_properties", label: "Properties", keys: "Alt+Enter" },
+        ShortcutBinding { action: "file_batchRename", label: "Batch rename", keys: "Shift+F2" },
+        ShortcutBinding { action: "split_vertical", label: "Split vertical", keys: "${cmd}+Shift+V" },
+        ShortcutBinding { action: "split_horizontal", label: "Split horizontal", keys: "${cmd}+Shift+H" },
+        ShortcutBinding { action: "pane_close", label: "Close pane", keys: "${cmd}+Shift+W" },
+        ShortcutBinding { action: "pane_next", label: "Next pane", keys: "F6" },
+        ShortcutBinding { action: "pane_swap", label: "Swap panes", keys: "${cmd}+Shift+S" },
+        ShortcutBinding { action: "tools_search", label: "Recursive search", keys: "${cmd}+F" },
+        ShortcutBinding { action: "tools_globalFinder", label: "Go to file", keys: "${cmd}+P" },
+        ShortcutBinding { action: "tools_palette", label: "Command palette", keys: "${cmd}+K" },
+        ShortcutBinding { action: "tools_sidebar", label: "Toggle sidebar", keys: "${cmd}+B" },
+        ShortcutBinding { action: "tools_terminal", label: "Toggle terminal", keys: "Ctrl+`" },
+        ShortcutBinding { action: "tools_settings", label: "Open settings", keys: "${cmd}+," },
+        ShortcutBinding { action: "tools_quicklook", label: "Quick Look", keys: "Space" },
+        ShortcutBinding { action: "tools_ribbon", label: "Toggle toolbar mode", keys: "${cmd}+Shift+R" },
+        ShortcutBinding { action: "tools_theme", label: "Cycle theme", keys: "${cmd}+Shift+T" },
+        ShortcutBinding { action: "app_fullscreen", label: "Toggle fullscreen", keys: "F11" },
+        ShortcutBinding { action: "refresh", label: "Refresh", keys: "F5" },
+        ShortcutBinding { action: "toggle_transfers", label: "Transfers panel", keys: "${cmd}+J" },
+    ]
+    list
+}
+
+pub fn load_settings_extra() -> SettingsExtra needs { std.sys.Fs, std.sys.Env } {
+    let e = SettingsExtra {}
+    let path = join_path(config_dir(), "blood_settings_extra.conf")
+    let data = try { std.sys.Fs.read_text(path)? } catch { _ => return e }
+    for line in data.split("\n") {
+        let t = line.trim()
+        if t.starts_with("lang=") { e.lang = lang_from_code(t[5u64..].clone()) }
+        else if t.starts_with("accent=") { e.accent_rgb = parse_u64_safe(t[7u64..].clone()).to_u32() }
+        else if t.starts_with("density=") { e.density = parse_u64_safe(t[8u64..].clone()) }
+        else if t.starts_with("applight=") { e.app_icon_light = t[9u64..] == "1" }
+        else if t.starts_with("typicons=") { e.typical_icons = t[9u64..] == "1" }
+        else if t.starts_with("termtheme=") { e.terminal_theme = parse_u64_safe(t[10u64..].clone()) }
+        else if t.starts_with("fontfam=") { e.font_family = t[8u64..].clone() }
+        else if t.starts_with("monofam=") { e.mono_font = t[8u64..].clone() }
+        else if t.starts_with("fontsize=") { e.font_size = parse_u64_safe(t[9u64..].clone()) }
+        else if t.starts_with("opacity=") { e.opacity_pct = parse_u64_safe(t[8u64..].clone()) }
+        else if t.starts_with("thumbs=") { e.show_thumbs = t[7u64..] == "1" }
+        else if t.starts_with("redmotion=") { e.reduce_motion = t[10u64..] == "1" }
+        else if t.starts_with("restsess=") { e.restore_session = t[9u64..] == "1" }
+        else if t.starts_with("sbright=") { e.sidebar_right = t[8u64..] == "1" }
+        else if t.starts_with("sbtree=") { e.sidebar_tree = t[7u64..] == "1" }
+        else if t.starts_with("desksc=") { e.desktop_shortcut = t[7u64..] == "1" }
+        else if t.starts_with("sclick=") { e.single_click = t[7u64..] == "1" }
+        else if t.starts_with("defview=") { e.default_view = parse_u64_safe(t[8u64..].clone()) }
+        else if t.starts_with("fcnt=") { e.folder_counts = t[5u64..] == "1" }
+        else if t.starts_with("fsz=") { e.folder_sizes = t[4u64..] == "1" }
+        else if t.starts_with("rcoll=") { e.ribbon_collapsed = t[6u64..] == "1" }
+        else if t.starts_with("rclassic=") { e.ribbon_classic = t[9u64..] == "1" }
+        else if t.starts_with("ctrlw=") { e.ctrl_wheel_zoom = t[6u64..] == "1" }
+        else if t.starts_with("inhcol=") { e.inherit_color = t[7u64..] == "1" }
+        else if t.starts_with("sysf=") { e.show_system = t[5u64..] == "1" }
+        else if t.starts_with("utrash=") { e.use_trash = t[7u64..] == "1" }
+        else if t.starts_with("dfirst=") { e.sort_folders_first = t[7u64..] == "1" }
+        else if t.starts_with("dndhov=") { e.dnd_hover = t[7u64..] == "1" }
+        else if t.starts_with("mextra=") { e.mouse_extra = t[7u64..] == "1" }
+        else if t.starts_with("defmgr=") { e.default_manager = t[7u64..] == "1" }
+        else if t.starts_with("conflict=") { e.conflict_policy = parse_u64_safe(t[9u64..].clone()) }
+        else if t.starts_with("si=") { e.size_unit_si = t[3u64..] == "1" }
+        else if t.starts_with("datefmt=") { e.date_format = parse_u64_safe(t[8u64..].clone()) }
+        else if t.starts_with("comp=") { e.default_comp = parse_u64_safe(t[5u64..].clone()) }
+        else if t.starts_with("szmode=") { e.size_mode = parse_u64_safe(t[7u64..].clone()) }
+        else if t.starts_with("szdepth=") { e.sizer_depth = parse_u64_safe(t[8u64..].clone()) }
+        else if t.starts_with("szwork=") { e.sizer_workers = parse_u64_safe(t[7u64..].clone()) }
+        else if t.starts_with("tlimit=") { e.transfer_limit_mb = parse_u64_safe(t[7u64..].clone()) }
+        else if t.starts_with("tcache=") { e.thumb_cache_mb = parse_u64_safe(t[7u64..].clone()) }
+        else if t.starts_with("sindex=") { e.search_index = t[7u64..] == "1" }
+        else if t.starts_with("sroots=") { e.search_roots = t[7u64..].clone() }
+        else if t.starts_with("ignore=") { e.ignore_dirs = t[7u64..].clone() }
+        else if t.starts_with("scprof=") { e.shortcut_profile = parse_u64_safe(t[7u64..].clone()) }
+        else if t.starts_with("extterm=") { e.ext_terminal = t[8u64..].clone() }
+        else if t.starts_with("extedit=") { e.ext_editor = t[8u64..].clone() }
+        else if t.starts_with("custombind=") { e.custom_bindings = t[11u64..].clone() }
+        else if t.starts_with("ctype=") { e.col_type = t[6u64..] == "1" }
+        else if t.starts_with("ccre=") { e.col_created = t[5u64..] == "1" }
+        else if t.starts_with("cacc=") { e.col_accessed = t[5u64..] == "1" }
+        else if t.starts_with("cown=") { e.col_owner = t[5u64..] == "1" }
+        else if t.starts_with("cgrp=") { e.col_group = t[5u64..] == "1" }
+        else if t.starts_with("cprm=") { e.col_perms = t[5u64..] == "1" }
+        else if t.starts_with("gcap1=") { e.grid_cap1 = parse_u64_safe(t[6u64..].clone()) }
+        else if t.starts_with("gcap2=") { e.grid_cap2 = parse_u64_safe(t[6u64..].clone()) }
+        else if t.starts_with("corder=") { e.col_order = t[7u64..].clone() }
+    }
+    e
+}
+
+fn b01(v: bool) -> str { if v { "1" } else { "0" } }
+
+pub fn save_settings_extra(e: SettingsExtra) needs { std.sys.Fs, std.sys.Env } {
+    let dir = config_dir()
+    let _ = try { std.sys.Fs.make_dir_all(dir.clone())? } catch { std.sys.IoError { .. } => return }
+    let body = "lang=${lang_code(e.lang)}\naccent=${e.accent_rgb}\ndensity=${e.density}\napplight=${b01(e.app_icon_light)}\ntypicons=${b01(e.typical_icons)}\ntermtheme=${e.terminal_theme}\nfontfam=${e.font_family}\nmonofam=${e.mono_font}\nfontsize=${e.font_size}\nopacity=${e.opacity_pct}\nthumbs=${b01(e.show_thumbs)}\nredmotion=${b01(e.reduce_motion)}\nrestsess=${b01(e.restore_session)}\nsbright=${b01(e.sidebar_right)}\nsbtree=${b01(e.sidebar_tree)}\ndesksc=${b01(e.desktop_shortcut)}\nsclick=${b01(e.single_click)}\ndefview=${e.default_view}\nfcnt=${b01(e.folder_counts)}\nfsz=${b01(e.folder_sizes)}\nrcoll=${b01(e.ribbon_collapsed)}\nrclassic=${b01(e.ribbon_classic)}\nctrlw=${b01(e.ctrl_wheel_zoom)}\ninhcol=${b01(e.inherit_color)}\nsysf=${b01(e.show_system)}\nutrash=${b01(e.use_trash)}\ndfirst=${b01(e.sort_folders_first)}\ndndhov=${b01(e.dnd_hover)}\nmextra=${b01(e.mouse_extra)}\ndefmgr=${b01(e.default_manager)}\nconflict=${e.conflict_policy}\nsi=${b01(e.size_unit_si)}\ndatefmt=${e.date_format}\ncomp=${e.default_comp}\nszmode=${e.size_mode}\nszdepth=${e.sizer_depth}\nszwork=${e.sizer_workers}\ntlimit=${e.transfer_limit_mb}\ntcache=${e.thumb_cache_mb}\nsindex=${b01(e.search_index)}\nsroots=${e.search_roots}\nignore=${e.ignore_dirs}\nscprof=${e.shortcut_profile}\nextterm=${e.ext_terminal}\nextedit=${e.ext_editor}\ncustombind=${e.custom_bindings}\nctype=${b01(e.col_type)}\nccre=${b01(e.col_created)}\ncacc=${b01(e.col_accessed)}\ncown=${b01(e.col_owner)}\ncgrp=${b01(e.col_group)}\ncprm=${b01(e.col_perms)}\ngcap1=${e.grid_cap1}\ngcap2=${e.grid_cap2}\ncorder=${e.col_order}\n"
+    let _ = try { std.sys.write_text(join_path(dir, "blood_settings_extra.conf"), body)? } catch { std.sys.IoError { .. } => () }
+}
+
+pub fn parse_col_order(csv: str) -> Vec<u64> {
+    let out: Vec<u64> = []
+    for part in csv.split(",") {
+        let t = part.trim()
+        if t.is_empty() { continue }
+        let n = parse_u64_safe(t)
+        if n < 8u64 {
+            let dup = false
+            for i in 0..out.len() { if out[i] == n { dup = true; break } }
+            if !dup { out.push(n) }
+        }
+    }
+    for k in 0..8u64 {
+        let found = false
+        for i in 0..out.len() { if out[i] == k { found = true; break } }
+        if !found { out.push(k) }
+    }
+    out
+}
+
+pub fn format_col_order(order: Vec<u64>) -> str {
+    let s = ""
+    for i in 0..order.len() {
+        if i > 0u64 { s.push(",") }
+        s.push("${order[i]}")
+    }
+    s
+}
+
+pub fn find_detailed_stat(cache: Vec<DetailedStat>, path: str) -> Option<DetailedStat> {
+    for i in 0..cache.len() {
+        if cache[i].path == path { return .Some(cache[i].clone()) }
+    }
+    .None
+}
+
+test "glob_match and batch_format_name work" {
+    assert(glob_match("*.jpg", "Photo.JPG"))
+    assert(!glob_match("*.jpg", "doc.pdf"))
+    assert(glob_match("img_??.png", "img_01.png"))
+    assert(batch_format_name("{name}_{n:3}.{ext}", "", "", "doc.txt", 4u64) == "doc_005.txt")
+    assert(format_mode_rwx(0o755u64) == "rwxr-xr-x")
+    let ord = parse_col_order("2,0,2,9,5")
+    assert(ord.len() == 8u64)
+    assert(ord[0u64] == 2u64 && ord[1u64] == 0u64 && ord[2u64] == 5u64)
+    assert(format_col_order(ord).starts_with("2,0,5,"))
+}

@@ -1,0 +1,1092 @@
+namespace sucuri_bridge
+
+// ---------- process helpers ----------
+
+pub struct CmdResult { ok: bool, stdout: str, stderr: str }
+
+fn status_ok(st: std.sys.Exit) -> bool {
+    match st {
+        .Code { code: 0 } => true,
+        _ => false,
+    }
+}
+
+pub fn run_capture(program: str, args: Vec<str>, cwd: str) -> CmdResult needs { std.sys.Process } {
+    let cmd = std.sys.command(program)
+    for a in args { std.sys.arg(mut cmd, a.clone()) }
+    if !cwd.is_empty() { std.sys.in_dir(mut cmd, cwd) }
+    let out = try { std.sys.Process.run_status(cmd)? } catch { std.sys.IoError { .. } => return CmdResult { ok: false, stdout: "", stderr: "" } }
+    CmdResult { ok: status_ok(out.status), stdout: out.stdout, stderr: out.stderr }
+}
+
+pub fn tool_exists(name: str) -> bool needs { std.sys.Env, std.sys.Fs } {
+    std.sys.which(name, .BinaryOnly) is .Some(_)
+}
+
+pub fn spawn_detached(program: str, args: Vec<str>, cwd: str) -> bool needs { std.sys.Process } {
+    if program.is_empty() { return false }
+    let cmd = std.sys.command(program)
+    for a in args { std.sys.arg(mut cmd, a.clone()) }
+    if !cwd.is_empty() { std.sys.in_dir(mut cmd, cwd) }
+    let child = try { std.sys.spawn_io(cmd, std.sys.SpawnOptions { stdin: .Null, stdout: .Null, stderr: .Null, own_group: false, reset_sigpipe: false, detached: true })? } catch { std.sys.IoError { .. } => return false }
+    let dres = child.detach()
+    match dres {
+        .Ok(_) => true,
+        .Err(std.sys.IoDetachError { child, error: _ }) => {
+            child.abort()
+            false
+        }
+    }
+}
+
+fn shell_quote(s: str) -> str {
+    let out = "'"
+    for i in 0..s.len() {
+        if s.byte(i) == 39u8 { out.push("'\\''") } else { out.push_byte(s.byte(i)) }
+    }
+    out.push("'")
+    out
+}
+
+fn spawn_shell(script: str) -> bool needs { std.sys.Process } {
+    spawn_detached("/bin/sh", ["-c", script.clone()], "")
+}
+
+// ---------- XDG user dirs / places ----------
+
+pub fn xdg_user_dirs() -> Map<str, str> needs { std.sys.Env, std.sys.Fs, std.sys.Process } {
+    let out: Map<str, str> = Map.new()
+    let cfg = join_path(config_root(), "user-dirs.dirs")
+    let has_cfg = fs_exists(cfg.clone())
+    if fs_read_text_opt(cfg) is .Some(data) {
+        let home = home_dir()
+        for raw in data.split("\n") {
+            let line = raw.trim()
+            if line.is_empty() || line.starts_with("#") { continue }
+            let eq = -1i64
+            for i in 0..line.len() {
+                if line.byte(i) == 61u8 { eq = i.to_i64(); break }
+            }
+            if eq <= 0i64 { continue }
+            let ei = eq.to_u64()
+            let key = line[0..ei].trim()
+            let val = line[(ei + 1u64)..].trim().clone()
+            if key.starts_with("XDG_") && key.ends_with("_DIR") {
+                if val.len() >= 2u64 && ((val.starts_with("\"") && val.ends_with("\"")) || (val.starts_with("'") && val.ends_with("'"))) {
+                    val = val[1..(val.len() - 1u64)].clone()
+                }
+                val = val.replace("$$HOME", home.clone()).replace("$${HOME}", home.clone())
+                if val.starts_with("~/") {
+                    let tail = val[2..].clone()
+                    val = join_path(home.clone(), tail)
+                }
+                if !val.is_empty() { out.insert(key.clone(), val) }
+            }
+        }
+    }
+    let home = home_dir()
+    let defaults: Vec<(str, str)> = [
+        ("XDG_DESKTOP_DIR", "Desktop"),
+        ("XDG_DOCUMENTS_DIR", "Documents"),
+        ("XDG_DOWNLOAD_DIR", "Downloads"),
+        ("XDG_PICTURES_DIR", "Pictures"),
+        ("XDG_VIDEOS_DIR", "Videos"),
+        ("XDG_MUSIC_DIR", "Music"),
+        ("XDG_TEMPLATES_DIR", "Templates"),
+        ("XDG_PUBLICSHARE_DIR", "Public"),
+    ]
+    for d in defaults {
+        if !out.contains(d.0.clone()) {
+            out.insert(d.0.clone(), join_path(home.clone(), d.1.clone()))
+        }
+    }
+    // Honour xdg-user-dir when user-dirs.dirs is absent, matching the legacy
+    // Go backend and desktop launchers that customize XDG folders via the tool.
+    if !has_cfg && tool_exists("xdg-user-dir") {
+        let probes: Vec<(str, str)> = [
+            ("XDG_DESKTOP_DIR", "DESKTOP"),
+            ("XDG_DOCUMENTS_DIR", "DOCUMENTS"),
+            ("XDG_DOWNLOAD_DIR", "DOWNLOAD"),
+            ("XDG_PICTURES_DIR", "PICTURES"),
+            ("XDG_VIDEOS_DIR", "VIDEOS"),
+            ("XDG_MUSIC_DIR", "MUSIC"),
+            ("XDG_TEMPLATES_DIR", "TEMPLATES"),
+        ]
+        for pr in probes {
+            let r = run_capture("xdg-user-dir", [pr.1.clone()], "")
+            if r.ok {
+                let p = r.stdout.trim()
+                if !p.is_empty() && p != home {
+                    out.insert(pr.0.clone(), p.clone())
+                }
+            }
+        }
+    }
+    out
+}
+
+pub fn Store.ensure_user_dirs(mut s: Store) needs { std.sys.Env, std.sys.Fs, std.sys.Process } {
+    if s.user_dirs_loaded { return }
+    s.user_dirs = xdg_user_dirs()
+    s.user_dirs_loaded = true
+}
+
+pub fn Store.user_dir(mut s: Store, key: str) -> str needs { std.sys.Env, std.sys.Fs, std.sys.Process } {
+    s.ensure_user_dirs()
+    s.user_dirs.lookup(key) ?? ""
+}
+
+pub fn system_places(mut store: Store) -> Vec<std.json.Value> needs { std.sys.Env, std.sys.Fs, std.sys.Process } {
+    let home = home_dir()
+    let list: Vec<(str, str)> = [
+        ("home", home),
+        ("desktop", store.user_dir("XDG_DESKTOP_DIR")),
+        ("documents", store.user_dir("XDG_DOCUMENTS_DIR")),
+        ("downloads", store.user_dir("XDG_DOWNLOAD_DIR")),
+        ("starred", "starred://"),
+        ("recent", "recent://"),
+        ("bookmarks", "bookmarks://"),
+        ("trash", "trash://"),
+    ]
+    let out: Vec<std.json.Value> = []
+    for p in list {
+        out.push(jobj([
+            ("key", jstr(p.0)),
+            ("path", jstr(p.1)),
+        ]))
+    }
+    out
+}
+
+pub fn system_places_json(mut store: Store) -> std.json.Value needs { std.sys.Env, std.sys.Fs, std.sys.Process } {
+    jlist(system_places(mut store))
+}
+
+// ---------- drives (Linux / generic) ----------
+
+fn drive_is_virtual(fstype: str) -> bool {
+    in_list(lower(fstype), ["autofs", "binfmt_misc", "bpf", "cgroup", "cgroup2", "configfs", "cpuset",
+        "debugfs", "devpts", "devtmpfs", "fusectl", "hugetlbfs", "mqueue", "nsfs", "overlay",
+        "pipefs", "proc", "pstore", "ramfs", "rootfs", "securityfs", "sockfs", "squashfs", "sysfs",
+        "tmpfs", "tracefs", "swap", "fuse.portal", "fuse.gvfsd-fuse"])
+}
+
+fn drive_is_system_mount(mp: str) -> bool {
+    if mp == "/" { return false }
+    if mp.starts_with("/run/media/") || mp.starts_with("/media/") || mp.starts_with("/mnt/") { return false }
+    for p in ["/boot", "/snap", "/sys", "/proc", "/dev", "/run", "/var/lib/docker", "/var/lib/containers", "/var/snap", "/etc", "/nix"] {
+        if mp == p || mp.starts_with("${p}/") { return true }
+    }
+    false
+}
+
+fn drive_name_fixed(mp: str, device: str, label: str) -> str {
+    if mp == "/" { return "System (${device})" }
+    if !label.trim().is_empty() { return label.trim().clone() }
+    let base = base_name(mp)
+    if base.is_empty() || base == "/" || base == "." { return device.clone() }
+    if base.byte(0u64) >= 97u8 && base.byte(0u64) <= 122u8 {
+        let first = std.text.from_scalar(97u32 - 97u32 + (base.byte(0u64) - 32u8).to_u32())
+        return "${first}${base[1..]}"
+    }
+    base
+}
+
+fn parse_u64_str(s: str) -> u64 {
+    try { std.num.parse_u64(s.trim())? } catch { _ => 0u64 }
+}
+
+fn statfs_totals(mp: str) -> (u64, u64, bool) needs { std.sys.Process, std.sys.Env, std.sys.Fs, NativeSys } {
+    if native_statfs(mp.clone()) is .Some(v) {
+        return (v.0, v.1, true)
+    }
+    let tool = if tool_exists("df") { "df" } else { "/bin/df" }
+    let r = run_capture(tool, ["-Pk", mp.clone()], "")
+    if !r.ok { return (0u64, 0u64, false) }
+    let lines = r.stdout.split("\n")
+    if lines.len() < 2u64 { return (0u64, 0u64, false) }
+    let line = lines[1].clone()
+    let fields: Vec<str> = []
+    for f in line.split(" ") {
+        let t = f.trim()
+        if !t.is_empty() { fields.push(t.clone()) }
+    }
+    if fields.len() < 4u64 { return (0u64, 0u64, false) }
+    let total = parse_u64_str(fields[1].clone()) * 1024u64
+    let free = parse_u64_str(fields[3].clone()) * 1024u64
+    if free > total { free = total }
+    (free, total, total > 0u64)
+}
+
+fn drive_json(name: str, path: str, free: u64, total: u64, device: str, fstype: str, removable: bool) -> std.json.Value {
+    jobj([
+        ("name", jstr(name)),
+        ("path", jstr(path)),
+        ("free", ju64(free)),
+        ("total", ju64(total)),
+        ("device", jstr(device)),
+        ("fsType", jstr(fstype)),
+        ("removable", jbool(removable)),
+    ])
+}
+
+fn mountable_json(name: str, path: str, device: str, label: str, fstype: str, size: u64, removable: bool) -> std.json.Value {
+    jobj([
+        ("name", jstr(name)),
+        ("path", jstr(path)),
+        ("device", jstr(device)),
+        ("label", jstr(label)),
+        ("fsType", jstr(fstype)),
+        ("size", ju64(size)),
+        ("removable", jbool(removable)),
+    ])
+}
+
+fn lsblk_walk(node: std.json.Value, inherited_rm: bool, mut drives: Vec<(str, std.json.Value)>, mut mnts: Vec<(str, std.json.Value)>, mut seen_mounts: Map<str, bool>, mut seen_devices: Map<str, bool>, mut seen_mnt: Map<str, bool>) needs { std.sys.Process, std.sys.Env, std.sys.Fs, NativeSys } {
+    let name = vstr(node, "name")
+    let dev = vstr(node, "path")
+    if dev.is_empty() && !name.is_empty() { dev = "/dev/${name}" }
+    let fstype = vstr(node, "fstype")
+    let label = vstr(node, "label")
+    let size = vu64(node, "size", 0u64)
+    let rm = vbool(node, "rm", false) || inherited_rm
+    let ntype = vstr(node, "type")
+    let mps: Vec<str> = []
+    let mp0 = vstr(node, "mountpoint")
+    if !mp0.is_empty() && mp0 != "[SWAP]" { mps.push(mp0) }
+    for m in vstrs(node, "mountpoints") {
+        if !m.is_empty() && m != "[SWAP]" { mps.push(m.clone()) }
+    }
+    for mp in mps {
+        if drive_is_virtual(fstype.clone()) || drive_is_system_mount(mp.clone()) { continue }
+        if seen_mounts.contains(mp.clone()) { continue }
+        if dev.starts_with("/dev/") && seen_devices.contains(dev.clone()) { continue }
+        let (free, total, ok) = statfs_totals(mp.clone())
+        if !ok { continue }
+        seen_mounts.insert(mp.clone(), true)
+        if dev.starts_with("/dev/") { seen_devices.insert(dev.clone(), true) }
+        drives.push((mp.clone(), drive_json(drive_name_fixed(mp.clone(), dev.clone(), label.clone()), mp.clone(), free, total, dev.clone(), fstype.clone(), rm)))
+    }
+    if mps.len() == 0u64 && !dev.is_empty() && dev.starts_with("/dev/") &&
+       (ntype == "part" || ntype == "disk") && !fstype.is_empty() && !drive_is_virtual(fstype.clone()) &&
+       !name.starts_with("loop") && !name.starts_with("ram") && !name.starts_with("zram") && !name.starts_with("sr") {
+        if !seen_mnt.contains(dev.clone()) {
+            seen_mnt.insert(dev.clone(), true)
+            mnts.push((dev.clone(), mountable_json(drive_name_fixed("/${name}", dev.clone(), label.clone()), dev.clone(), dev.clone(), label.clone(), fstype.clone(), size, rm)))
+        }
+    }
+    for ch in vlist(node, "children") {
+        lsblk_walk(ch, rm, mut drives, mut mnts, mut seen_mounts, mut seen_devices, mut seen_mnt)
+    }
+}
+
+fn unescape_mountinfo(s: str) -> str {
+    if !s.contains("\\") { return s.clone() }
+    let out = std.bytes.Bytes.new()
+    let i = 0u64
+    while i < s.len() {
+        if s.byte(i) == 92u8 && i + 3u64 < s.len() {
+            let a = s.byte(i + 1u64)
+            let b = s.byte(i + 2u64)
+            let c = s.byte(i + 3u64)
+            if a >= 48u8 && a <= 55u8 && b >= 48u8 && b <= 55u8 && c >= 48u8 && c <= 55u8 {
+                let v = (a.to_u16() - 48u16) * 64u16 + (b.to_u16() - 48u16) * 8u16 + (c.to_u16() - 48u16)
+                out.push_byte(v.to_u8())
+                i += 4u64
+                continue
+            }
+        }
+        out.push_byte(s.byte(i))
+        i += 1u64
+    }
+    try { out.to_str()? } catch { std.Malformed { .. } => s.clone() }
+}
+
+fn parse_proc_mountinfo() -> Vec<std.json.Value> needs { std.sys.Fs, std.sys.Process, std.sys.Env, NativeSys } {
+    let out: Vec<(str, std.json.Value)> = []
+    let data = fs_read_text_opt("/proc/self/mountinfo") ?? ""
+    let seen: Map<str, bool> = Map.new()
+    for line in data.split("\n") {
+        let fields: Vec<str> = []
+        for f in line.split(" ") {
+            let t = f.trim()
+            if !t.is_empty() { fields.push(t.clone()) }
+        }
+        if fields.len() < 10u64 { continue }
+        let sep = -1i64
+        for i in 6..fields.len() {
+            if fields[i] == "-" { sep = i.to_i64(); break }
+        }
+        if sep < 0i64 { continue }
+        let si = sep.to_u64()
+        if si + 2u64 >= fields.len() { continue }
+        let mp = unescape_mountinfo(fields[4].clone())
+        let fstype = fields[si + 1u64].clone()
+        let source = fields[si + 2u64].clone()
+        if drive_is_virtual(fstype.clone()) || drive_is_system_mount(mp.clone()) || seen.contains(mp.clone()) { continue }
+        let (free, total, ok) = statfs_totals(mp.clone())
+        if !ok { continue }
+        seen.insert(mp.clone(), true)
+        out.push((mp.clone(), drive_json(drive_name_fixed(mp.clone(), source.clone(), ""), mp.clone(), free, total, source.clone(), fstype.clone(), false)))
+    }
+    out.sort_by { a, b => std.text.cmp(a.0.clone(), b.0.clone()) }
+    let vals: Vec<std.json.Value> = []
+    for it in out { vals.push(it.1.clone()) }
+    vals
+}
+
+fn collect_drives() -> (Vec<(str, std.json.Value)>, Vec<(str, std.json.Value)>) needs { std.sys.Fs, std.sys.Process, std.sys.Env, NativeSys } {
+    let dr: Vec<(str, std.json.Value)> = []
+    let mn: Vec<(str, std.json.Value)> = []
+    if tool_exists("lsblk") {
+        let r = run_capture("lsblk", ["--json", "-b", "-o", "NAME,PATH,FSTYPE,LABEL,SIZE,RM,MOUNTPOINT,TYPE"], "")
+        if r.ok && !r.stdout.is_empty() {
+            let doc: Option<std.json.Value> = try { Option.Some(std.json.Value.parse(r.stdout)?) } catch { _ => Option.None }
+            if doc is .Some(d) {
+                let seen_m: Map<str, bool> = Map.new()
+                let seen_d: Map<str, bool> = Map.new()
+                let seen_mnt: Map<str, bool> = Map.new()
+                for node in vlist(d, "blockdevices") {
+                    lsblk_walk(node, false, mut dr, mut mn, mut seen_m, mut seen_d, mut seen_mnt)
+                }
+                if dr.len() > 0u64 || mn.len() > 0u64 {
+                    dr.sort_by { a, b => std.text.cmp(a.0.clone(), b.0.clone()) }
+                    mn.sort_by { a, b => std.text.cmp(a.0.clone(), b.0.clone()) }
+                    return (dr, mn)
+                }
+            }
+        }
+    }
+    for v in parse_proc_mountinfo() {
+        dr.push((vstr(v, "path"), v.clone()))
+    }
+    (dr, mn)
+}
+
+pub fn collect_drives_json_pair() -> (std.json.Value, std.json.Value) needs { WinSys, std.sys.Fs, std.sys.Process, std.sys.Env, NativeSys } {
+    if std.os.target() is .Windows {
+        return (win_drives_json(), jlist(Vec.new()))
+    }
+    let (dr, mn) = collect_drives()
+    let dvals: Vec<std.json.Value> = []
+    for it in dr { dvals.push(it.1.clone()) }
+    let mvals: Vec<std.json.Value> = []
+    for it in mn { mvals.push(it.1.clone()) }
+    (jlist(dvals), jlist(mvals))
+}
+
+pub fn system_drives_json() -> std.json.Value needs { WinSys, std.sys.Fs, std.sys.Process, std.sys.Env, NativeSys } {
+    let pair = collect_drives_json_pair()
+    pair.0
+}
+
+pub fn system_mountables_json() -> std.json.Value needs { WinSys, std.sys.Fs, std.sys.Process, std.sys.Env, NativeSys } {
+    let pair = collect_drives_json_pair()
+    pair.1
+}
+
+pub fn drive_signature() -> str needs { std.sys.Fs, std.sys.Env, WinSys } {
+    if std.os.target() is .Windows {
+        let mask = WinSys.get_logical_drives()
+        return std.text.show(mask.to_i64())
+    }
+    let out = fs_read_text_opt("/proc/self/mountinfo") ?? ""
+    let list = try { std.sys.Fs.list("/sys/class/block")? } catch { std.sys.IoError { .. } => Vec.new() }
+    for de in list { out.push("\n${de.name}") }
+    for d in ["/run/media", "/media", "/mnt"] {
+        let ls = try { std.sys.Fs.list(d.clone())? } catch { std.sys.IoError { .. } => Vec.new() }
+        for de in ls { out.push("\n${d}/${de.name}") }
+    }
+    out
+}
+
+fn resolve_device(path: str) -> str needs { std.sys.Process } {
+    if path.starts_with("/dev/") { return path.clone() }
+    let r = run_capture("findmnt", ["-rn", "-o", "SOURCE", path.clone()], "")
+    if r.ok {
+        for line in r.stdout.split("\n") {
+            let t = line.trim()
+            if !t.is_empty() { return t.clone() }
+        }
+    }
+    ""
+}
+
+pub fn system_mount(raw_device: str) -> Result<str, BridgeError> needs { std.sys.Process } {
+    if raw_device.is_empty() { return .Err(invalidf("device is required")) }
+    let device = if raw_device.starts_with("/dev/") { raw_device.clone() } else { "/dev/${raw_device}" }
+    let r = run_capture("udisksctl", ["mount", "-b", device.clone()], "")
+    if !r.ok {
+        let msg = if r.stderr.trim().is_empty() { "mount failed" } else { r.stderr.trim() }
+        return .Err(berr(ERR_IO_ERROR, "mount failed: ${msg}"))
+    }
+    let mp = ""
+    let f = run_capture("findmnt", ["-rn", "-o", "TARGET", "--source", device.clone()], "")
+    if f.ok {
+        for line in f.stdout.split("\n") {
+            let t = line.trim()
+            if !t.is_empty() { mp = t.clone(); break }
+        }
+    }
+    if mp.is_empty() {
+        let l = run_capture("lsblk", ["-rn", "-o", "MOUNTPOINT", device.clone()], "")
+        if l.ok {
+            for line in l.stdout.split("\n") {
+                let t = line.trim()
+                if !t.is_empty() { mp = t.clone(); break }
+            }
+        }
+    }
+    .Ok(mp)
+}
+
+pub fn system_unmount(path: str) -> Result<(), BridgeError> needs { std.sys.Process } {
+    if path.is_empty() { return .Err(invalidf("path is required")) }
+    let dev0 = resolve_device(path.clone())
+    let dev = if dev0.is_empty() { path.clone() } else { dev0 }
+    let r = run_capture("udisksctl", ["unmount", "-b", dev], "")
+    if !r.ok {
+        let g = run_capture("gio", ["mount", "-u", path.clone()], "")
+        if !g.ok {
+            let msg = if r.stderr.trim().is_empty() { "unmount failed" } else { r.stderr.trim() }
+            return .Err(berr(ERR_IO_ERROR, "unmount failed: ${msg}"))
+        }
+    }
+    .Ok(())
+}
+
+pub fn system_eject(path: str) -> Result<(), BridgeError> needs { std.sys.Process } {
+    if path.is_empty() { return .Err(invalidf("path is required")) }
+    let dev0 = resolve_device(path.clone())
+    let dev = if dev0.is_empty() { path.clone() } else { dev0 }
+    let _ = system_unmount(path)
+    let r = run_capture("udisksctl", ["power-off", "-b", dev.clone()], "")
+    if !r.ok {
+        let g = run_capture("gio", ["mount", "-e", dev], "")
+        if !g.ok {
+            let msg = if r.stderr.trim().is_empty() { "eject failed" } else { r.stderr.trim() }
+            return .Err(berr(ERR_IO_ERROR, "eject failed: ${msg}"))
+        }
+    }
+    .Ok(())
+}
+
+// ---------- user actions ----------
+
+@derive(std.Default)
+pub struct UserAction {
+    pub id: str = ""
+    pub name: str = ""
+    pub command: str = ""
+    pub args: Vec<str> = []
+    pub scope: str = ""
+}
+
+fn parse_action(v: std.json.Value, fallback_id: str) -> Option<UserAction> {
+    let id0 = vstr(v, "id")
+    let id = if id0.is_empty() { fallback_id } else { id0 }
+    if id.is_empty() { return .None }
+    let name0 = vstr(v, "name")
+    let name = if name0.is_empty() { id.clone() } else { name0 }
+    let args = vstrs(v, "args")
+    .Some(UserAction {
+        id: id,
+        name: name,
+        command: vstr(v, "command"),
+        args: args,
+        scope: vstr(v, "scope"),
+    })
+}
+
+pub fn user_actions(config_dir_in: str) -> Vec<UserAction> needs { std.sys.Fs, std.sys.Env } {
+    let dir = if config_dir_in.is_empty() { config_dir() } else { config_dir_in.clone() }
+    let out: Vec<UserAction> = []
+    let raw = try { std.sys.Fs.read_text(join_path(dir, "actions.json"))? } catch { std.sys.IoError { .. } => "" , std.Malformed { .. } => "" }
+    if raw.trim().is_empty() { return out }
+    let doc = try { std.json.Value.parse(raw)? } catch { std.json.Bad { .. } => return out }
+    if doc.is_array() {
+        for it in list_items(doc) {
+            if parse_action(it, "") is .Some(a) { out.push(a) }
+        }
+    } else if doc.is_object() {
+        if vget(doc, "actions") is .Some(arr) {
+            for it in list_items(arr) {
+                if parse_action(it, "") is .Some(a) { out.push(a) }
+            }
+        }
+        if out.len() == 0u64 {
+            if vget(doc, "user_actions") is .Some(arr) {
+                for it in list_items(arr) {
+                    if parse_action(it, "") is .Some(a) { out.push(a) }
+                }
+            }
+        }
+        if out.len() == 0u64 {
+            for kv in obj_items(doc) {
+                if kv.1.is_object() {
+                    if parse_action(kv.1, kv.0) is .Some(a) { out.push(a) }
+                }
+            }
+        }
+    }
+    for i in 0..out.len() {
+        if out[i].name.is_empty() { out[i].name = out[i].id.clone() }
+    }
+    out
+}
+
+pub fn user_actions_json(config_dir_in: str) -> std.json.Value needs { std.sys.Env, std.sys.Fs } {
+    let vals: Vec<std.json.Value> = []
+    for a in user_actions(config_dir_in) {
+        let o = std.json.object()
+        o.push("id", jstr(a.id.clone()))
+        o.push("name", jstr(a.name.clone()))
+        o.push("command", jstr(a.command.clone()))
+        if a.args.len() > 0u64 { o.push("args", jarr_str(a.args.clone())) }
+        if !a.scope.is_empty() { o.push("scope", jstr(a.scope.clone())) }
+        vals.push(o.finish())
+    }
+    jlist(vals)
+}
+
+fn expand_action(command_in: str, args_in: Vec<str>, paths: Vec<str>) -> (str, Vec<str>) {
+    let first = if paths.len() > 0u64 { paths[0].clone() } else { "" }
+    let joined = std.text.join(paths, " ")
+    let command = command_in.replace("{path}", first.clone()).replace("{paths}", joined.clone())
+    let out: Vec<str> = []
+    for a in args_in {
+        if a == "{paths}" || a == "{path}" {
+            for p in paths { out.push(p.clone()) }
+            continue
+        }
+        out.push(a.replace("{path}", first.clone()).replace("{paths}", joined.clone()))
+    }
+    (command, out)
+}
+
+pub fn run_user_action(config_dir_in: str, action_id: str, paths_in: Vec<str>, dir: str) -> Result<std.json.Value, BridgeError> needs { std.sys.Fs, std.sys.Env, std.sys.Process } {
+    let paths = paths_in.clone()
+    let actions = user_actions(config_dir_in)
+    let found: Option<UserAction> = .None
+    for a in actions {
+        if a.id == action_id {
+            found = .Some(UserAction { id: a.id.clone(), name: a.name.clone(), command: a.command.clone(), args: a.args.clone(), scope: a.scope.clone() })
+            break
+        }
+    }
+    if found is .None { return .Err(notfoundf("unknown user action \"${action_id}\"")) }
+    let act = found ?? UserAction {}
+    if act.scope == "directory" && paths.len() == 0u64 {
+        paths.push(home_dir())
+    }
+    if act.scope == "file" && paths.len() > 0u64 {
+        let filtered: Vec<str> = []
+        for p in paths {
+            let st: Option<std.sys.Stat> = try { Option.Some(std.sys.Fs.stat(p.clone())?) } catch { std.sys.IoError { .. } => Option.None }
+            if st is .Some(stat) {
+                if stat.kind != .Dir { filtered.push(p.clone()) }
+            }
+        }
+        if filtered.len() == 0u64 {
+            return .Err(invalidf("action \"${action_id}\" requires a file selection"))
+        }
+        paths = filtered
+    }
+    let (command, args) = expand_action(act.command.clone(), act.args.clone(), paths)
+    let ok = spawn_detached(command, args, dir)
+    .Ok(jobj([("ok", jbool(ok))]))
+}
+
+// ---------- logging ----------
+
+pub fn log_error(category: str, message: str) needs { std.sys.Fs, std.sys.Env } {
+    let dir = data_dir()
+    fs_mkdir_all(dir.clone())
+    let path = join_path(dir, "error.log")
+    let existing = fs_read_text_opt(path.clone()) ?? ""
+    let line = "${category}: ${message}\n"
+    let body = if existing.is_empty() { line } else { "${existing}${line}" }
+    fs_write_atomic(path, std.bytes.of_str(body).view_of())
+}
+
+pub fn read_error_log() -> str needs { std.sys.Fs, std.sys.Env } {
+    fs_read_text_opt(join_path(data_dir(), "error.log")) ?? ""
+}
+
+// ---------- clipboard ----------
+
+fn clip_run(args: Vec<str>) -> str needs { std.sys.Process } {
+    let r = run_capture("wl-paste", args, "")
+    if r.ok && !r.stdout.is_empty() { return r.stdout }
+    ""
+}
+
+fn read_clipboard_mime(mime: str) -> str needs { std.sys.Process, std.sys.Env, std.sys.Fs } {
+    if tool_exists("wl-paste") {
+        let out = clip_run(["--type", mime.clone(), "--no-newline"])
+        if !out.is_empty() { return out }
+    }
+    if tool_exists("xclip") {
+        let m = mime.clone()
+        let r = run_capture("xclip", ["-selection", "clipboard", "-t", m, "-o"], "")
+        if r.ok { return r.stdout }
+    }
+    ""
+}
+
+pub fn clipboard_gnome_cut(text: str) -> Option<bool> {
+    for raw in text.split("\n") {
+        let line = raw.trim()
+        if line.is_empty() { continue }
+        if eq_ci(line, "cut") { return .Some(true) }
+        if eq_ci(line, "copy") { return .Some(false) }
+        return .None
+    }
+    .None
+}
+
+fn is_clipboard_path(line: str) -> bool {
+    if is_windows_host() {
+        if line.len() >= 3u64 && line.byte(1u64) == 58u8 &&
+           (line.byte(2u64) == 92u8 || line.byte(2u64) == 47u8) { return true }
+        return line.starts_with("\\\\") || line.starts_with("//")
+    }
+    line.starts_with("/")
+}
+
+pub fn parse_clipboard_uris(text: str) -> Vec<str> {
+    let out: Vec<str> = []
+    let seen: Map<str, bool> = Map.new()
+    let normalized = text.replace("\r\n", "\n").replace("\r", "\n")
+    for raw in normalized.split("\n") {
+        let line0 = raw.trim()
+        if line0.is_empty() || line0.starts_with("#") { continue }
+        let low = lower(line0)
+        if low == "copy" || low == "cut" { continue }
+        if line0.len() >= 5u64 && eq_ci(line0[0..5u64].clone(), "file:") {
+            if clipboard_file_uri_to_path(line0) is .Some(p) {
+                if !seen.contains(p.clone()) {
+                    seen.insert(p.clone(), true)
+                    out.push(p)
+                }
+            }
+            continue
+        }
+        let line = line0.clone()
+        if line.starts_with("\"") || line.starts_with("'") { line = line[1..].clone() }
+        if line.ends_with("\"") || line.ends_with("'") {
+            if line.len() > 0u64 { line = line[0..(line.len() - 1u64)].clone() }
+        }
+        if is_clipboard_path(line.clone()) && !seen.contains(line.clone()) {
+            seen.insert(line.clone(), true)
+            out.push(line)
+        }
+    }
+    out
+}
+
+pub fn read_file_clipboard() -> (Vec<str>, bool) needs { std.sys.Process, std.sys.Env, std.sys.Fs, WinSys, std.Unsafe } {
+    if std.os.target() is .Windows { return win_read_file_clipboard() }
+    let out = read_clipboard_mime("x-special/gnome-copied-files")
+    if !out.trim().is_empty() {
+        if clipboard_gnome_cut(out.clone()) is .Some(cut) {
+            let paths = parse_clipboard_uris(out)
+            if paths.len() > 0u64 { return (paths, cut) }
+        }
+    }
+    let out2 = read_clipboard_mime("text/uri-list")
+    if !out2.trim().is_empty() {
+        let paths = parse_clipboard_uris(out2)
+        if paths.len() > 0u64 { return (paths, false) }
+    }
+    (Vec.new(), false)
+}
+
+pub fn read_clipboard_text() -> str needs { std.sys.Process, std.sys.Env, std.sys.Fs, WinSys, std.Unsafe } {
+    if std.os.target() is .Windows { return win_read_clipboard_text() }
+    if env_var("WAYLAND_DISPLAY") is .Some(_) && tool_exists("wl-paste") {
+        let r = run_capture("wl-paste", ["--no-newline"], "")
+        if r.ok && !r.stdout.is_empty() { return r.stdout }
+    }
+    if tool_exists("xclip") {
+        let r = run_capture("xclip", ["-selection", "clipboard", "-o"], "")
+        if r.ok && !r.stdout.is_empty() { return r.stdout }
+    }
+    if tool_exists("xsel") {
+        let r = run_capture("xsel", ["--clipboard", "--output"], "")
+        if r.ok && !r.stdout.is_empty() { return r.stdout }
+    }
+    ""
+}
+
+pub fn path_to_file_uri(p_in: str) -> str {
+    let p = p_in.trim()
+    if p.is_empty() { return "" }
+    if is_windows_host() {
+        let norm = p.replace("\\", "/")
+        if norm.starts_with("//") { return "file:${percent_encode_path(norm)}" }
+        if norm.len() >= 2u64 && norm.byte(1u64) == 58u8 { return "file:///${percent_encode_path(norm)}" }
+        return "file://${percent_encode_path(norm)}"
+    }
+    if p.starts_with("/") { return "file://${percent_encode_path(p)}" }
+    "file:///${percent_encode_path(p)}"
+}
+
+fn file_paths_to_list(paths: Vec<str>) -> str {
+    let out = ""
+    for p in paths {
+        let uri = path_to_file_uri(p)
+        if uri.is_empty() { continue }
+        out.push(uri)
+        out.push("\n")
+    }
+    out
+}
+
+pub fn write_clipboard_text(text: str) -> bool needs { std.sys.Process, std.sys.Env, std.sys.Fs, WinSys, std.Unsafe } {
+    if std.os.target() is .Windows { return win_write_clipboard_text(text) }
+    let payload = shell_quote(text)
+    if env_var("WAYLAND_DISPLAY") is .Some(_) && tool_exists("wl-copy") {
+        return spawn_shell("printf %s ${payload} | wl-copy")
+    }
+    if tool_exists("xclip") {
+        return spawn_shell("printf %s ${payload} | xclip -selection clipboard")
+    }
+    false
+}
+
+pub fn write_file_clipboard(paths: Vec<str>, cut: bool) -> bool needs { std.sys.Process, std.sys.Env, std.sys.Fs, WinSys, std.Unsafe } {
+    if std.os.target() is .Windows { return win_write_file_clipboard(paths, cut) }
+    let uris = file_paths_to_list(paths.clone())
+    if uris.trim().is_empty() { return false }
+    let mode = "copy"
+    if cut { mode = "cut" }
+    let gnome = "${mode}\n${uris}"
+    let gnome_payload = shell_quote(gnome)
+    if env_var("WAYLAND_DISPLAY") is .Some(_) && tool_exists("wl-copy") {
+        return spawn_shell("printf %s ${gnome_payload} | wl-copy --type x-special/gnome-copied-files")
+    }
+    if tool_exists("xclip") {
+        return spawn_shell("printf %s ${gnome_payload} | xclip -selection clipboard -t x-special/gnome-copied-files")
+    }
+    false
+}
+
+// ---------- emojis ----------
+
+struct EmojiEntry {
+    glyph: str
+    name: str
+    keywords: str
+    category: str
+}
+
+pub struct EmojiData {
+    loaded: bool,
+    entries: Vec<EmojiEntry>,
+    cats: Vec<str>,
+}
+
+pub fn emoji_data_new() -> EmojiData {
+    EmojiData { loaded: false, entries: Vec.new(), cats: Vec.new() }
+}
+
+fn emoji_asset_candidates() -> Vec<str> needs { std.sys.Env, std.sys.Process } {
+    let out: Vec<str> = []
+    if env_var("SUCURI_ASSETS_DIR") is .Some(dir) {
+        out.push(join_path(dir, "emojis.json"))
+    }
+    let self_path = try { std.sys.Process.self_path()? } catch { std.sys.IoError { .. } => "" }
+    if !self_path.is_empty() {
+        let dir = dir_name(self_path)
+        out.push(join_path(join_path(dir, "assets"), "emojis.json"))
+        out.push(join_path(join_path(dir_name(dir), "assets"), "emojis.json"))
+        out.push(join_path(join_path(dir_name(dir_name(dir)), "assets"), "emojis.json"))
+    }
+    out.push("assets/emojis.json")
+    out.push("../assets/emojis.json")
+    out.push("../../assets/emojis.json")
+    out
+}
+
+fn load_emojis() -> (Vec<EmojiEntry>, Vec<str>) needs { std.sys.Env, std.sys.Process, std.sys.Fs } {
+    let entries: Vec<EmojiEntry> = []
+    let cats: Vec<str> = []
+    for p in emoji_asset_candidates() {
+        let data = try { std.sys.Fs.read_text(p)? } catch { std.sys.IoError { .. } => "" , std.Malformed { .. } => "" }
+        if data.is_empty() { continue }
+        let doc = try { std.json.Value.parse(data)? } catch { std.json.Bad { .. } => continue }
+        for cat in vlist(doc, "categories") {
+            let id = vstr(cat, "id")
+            if id.is_empty() { continue }
+            cats.push(id.clone())
+            for em in vlist(cat, "emojis") {
+                let glyph = vstr(em, "e")
+                if glyph.is_empty() { continue }
+                entries.push(EmojiEntry {
+                    glyph: glyph,
+                    name: vstr(em, "n"),
+                    keywords: vstr(em, "k"),
+                    category: id.clone(),
+                })
+            }
+        }
+        if entries.len() > 0u64 { return (entries, cats) }
+    }
+    entries.push(EmojiEntry { glyph: "😀", name: "grinning face", keywords: "", category: "smileys" })
+    entries.push(EmojiEntry { glyph: "😃", name: "grinning face with big eyes", keywords: "", category: "smileys" })
+    entries.push(EmojiEntry { glyph: "🔥", name: "fire", keywords: "", category: "nature" })
+    entries.push(EmojiEntry { glyph: "⭐", name: "star", keywords: "", category: "symbols" })
+    entries.push(EmojiEntry { glyph: "📁", name: "file folder", keywords: "", category: "objects" })
+    cats.push("smileys")
+    cats.push("nature")
+    cats.push("symbols")
+    cats.push("objects")
+    (entries, cats)
+}
+
+fn emoji_score(e: EmojiEntry, raw: str, q: str) -> i64 {
+    let name = lower(e.name.clone())
+    let kw = lower(e.keywords.clone())
+    if e.glyph == raw { return 100i64 }
+    if name == q { return 90i64 }
+    if name.starts_with(q) { return 85i64 }
+    if name.contains(q) { return 75i64 }
+    if kw.contains(q) { return 60i64 }
+    let qi = 0u64
+    for i in 0..name.len() {
+        if qi < q.len() && name.byte(i) == q.byte(qi) { qi += 1u64 }
+    }
+    if qi == q.len() { return 30i64 }
+    0i64
+}
+
+pub fn search_emojis(mut cache: EmojiData, query: str, category: str, limit_in: i64) -> std.json.Value needs { std.sys.Env, std.sys.Process, std.sys.Fs } {
+    if !cache.loaded {
+        let (loaded_entries, loaded_cats) = load_emojis()
+        cache.entries = loaded_entries
+        cache.cats = loaded_cats
+        cache.loaded = true
+    }
+    let entries = cache.entries.clone()
+    let cats = cache.cats.clone()
+    let limit = limit_in
+    if limit <= 0i64 { limit = 240i64 }
+    if limit > 2000i64 { limit = 2000i64 }
+    let q = lower(query.trim())
+    let results: Vec<std.json.Value> = []
+    let total = 0i64
+    if q.is_empty() {
+        let target = category.clone()
+        if target.is_empty() && cats.len() > 0u64 { target = cats[0].clone() }
+        for e in entries {
+            if !target.is_empty() && e.category != target { continue }
+            total += 1i64
+            if results.len().to_i64() < limit {
+                results.push(jobj([
+                    ("glyph", jstr(e.glyph)),
+                    ("name", jstr(e.name)),
+                    ("category", jstr(e.category)),
+                ]))
+            }
+        }
+    } else {
+        let matched: Vec<(i64, EmojiEntry)> = []
+        for e in entries {
+            if !category.is_empty() && e.category != category { continue }
+            let sc = emoji_score(e, query.trim(), q.clone())
+            if sc > 0i64 { matched.push((sc, e.clone())) }
+        }
+        total = matched.len().to_i64()
+        matched.sort_by { a, b =>
+            if a.0 != b.0 {
+                if a.0 > b.0 { return std.Ordering.Less } else { return std.Ordering.Greater }
+            }
+            let c = std.text.cmp(a.1.category, b.1.category)
+            if c != std.Ordering.Equal { return c }
+            std.text.cmp(a.1.name, b.1.name)
+        }
+        for m in matched {
+            if results.len().to_i64() >= limit { break }
+            results.push(jobj([
+                ("glyph", jstr(m.1.glyph)),
+                ("name", jstr(m.1.name)),
+                ("category", jstr(m.1.category)),
+            ]))
+        }
+    }
+    jobj([
+        ("emojis", jlist(results)),
+        ("total", ji64(total)),
+    ])
+}
+
+// ---------- desktop open / open with ----------
+
+pub fn open_path(path: str) -> std.json.Value needs { std.sys.Process, std.sys.Env, std.sys.Fs } {
+    if path.is_empty() { return jobj([]) }
+    let _ = launch_open(path)
+    jobj([])
+}
+
+fn launch_open(path: str) -> bool needs { std.sys.Process, std.sys.Env, std.sys.Fs } {
+    if path.is_empty() { return false }
+    if is_windows_host() {
+        if tool_exists("explorer.exe") { return spawn_detached("explorer.exe", [path.clone()], "") }
+        return false
+    }
+    if tool_exists("xdg-open") { return spawn_detached("xdg-open", [path.clone()], "") }
+    if tool_exists("gio") { return spawn_detached("gio", ["open", path.clone()], "") }
+    false
+}
+
+fn desktop_dirs() -> Vec<str> needs { std.sys.Env } {
+    let data_home = env_var("XDG_DATA_HOME") ?? join_path(home_dir(), ".local/share")
+    [join_path(data_home, "applications"), "/usr/local/share/applications", "/usr/share/applications"]
+}
+
+struct DesktopApp {
+    id: str
+    name: str
+    exec: str
+    mimes: Vec<str>
+    desktop_file: str
+}
+
+fn parse_desktop_file(path: str) -> DesktopApp needs { std.sys.Fs } {
+    let app = DesktopApp {
+        id: base_name(path.clone()),
+        name: "",
+        exec: "",
+        mimes: Vec.new(),
+        desktop_file: path.clone(),
+    }
+    let data = try { std.sys.Fs.read_text(path)? } catch { std.sys.IoError { .. } => "" , std.Malformed { .. } => "" }
+    if data.is_empty() { return app }
+    let in_entry = false
+    for raw in data.split("\n") {
+        let line = raw.trim()
+        if line.starts_with("[") {
+            in_entry = line == "[Desktop Entry]"
+            continue
+        }
+        if !in_entry { continue }
+        if line.starts_with("Name=") && app.name.is_empty() {
+            app.name = line[5..].clone()
+        } else if line.starts_with("Exec=") && app.exec.is_empty() {
+            app.exec = line[5..].clone()
+        } else if line.starts_with("MimeType=") {
+            let tail = line[9..].clone()
+            for m in tail.split(";") {
+                let t = m.trim()
+                if !t.is_empty() { app.mimes.push(t.clone()) }
+            }
+        }
+    }
+    app
+}
+
+fn find_desktop_file(app_id: str) -> str needs { std.sys.Env, std.sys.Fs } {
+    if app_id.is_empty() { return "" }
+    if is_abs_path(app_id) { return app_id.clone() }
+    for dir in desktop_dirs() {
+        let names = [app_id.clone(), "${app_id}.desktop"]
+        for name in names {
+            let p = join_path(dir.clone(), name)
+            if fs_exists(p.clone()) {
+                let st = try { std.sys.Fs.lstat(p.clone())? } catch { std.sys.IoError { .. } => continue }
+                if st.kind != .Dir { return p }
+            }
+        }
+    }
+    ""
+}
+
+fn query_mime(path: str) -> str needs { std.sys.Process, std.sys.Fs } {
+    let r = run_capture("xdg-mime", ["query", "filetype", path.clone()], "")
+    if r.ok && !r.stdout.trim().is_empty() { return r.stdout.trim().clone() }
+    let st = try { std.sys.Fs.lstat(path.clone())? } catch { std.sys.IoError { .. } => return "application/octet-stream" }
+    if st.kind == .Dir { return "inode/directory" }
+    let ext = lower(file_ext(path))
+    if in_list(ext.clone(), ["txt", "md", "log"]) { return "text/plain" }
+    if ext == "png" { return "image/png" }
+    if ext == "jpg" || ext == "jpeg" { return "image/jpeg" }
+    if ext == "pdf" { return "application/pdf" }
+    if ext == "zip" { return "application/zip" }
+    "application/octet-stream"
+}
+
+pub fn open_with_info(path: str) -> std.json.Value needs { std.sys.Process, std.sys.Env, std.sys.Fs } {
+    if path.is_empty() { return jobj([("mime", jstr("")), ("apps", jlist(Vec.new()))]) }
+    let mime = query_mime(path)
+    let def_id = ""
+    let r = run_capture("xdg-mime", ["query", "default", mime.clone()], "")
+    if r.ok { def_id = r.stdout.trim().clone() }
+    let apps: Vec<DesktopApp> = []
+    for dir in desktop_dirs() {
+        let entries = try { std.sys.Fs.list(dir.clone())? } catch { std.sys.IoError { .. } => continue }
+        for de in entries {
+            if de.kind == .Dir || !de.name.ends_with(".desktop") { continue }
+            let app = parse_desktop_file(join_path(dir.clone(), de.name.clone()))
+            if app.name.is_empty() { continue }
+            let matched = false
+            for mt in app.mimes {
+                if mt == mime { matched = true }
+                if mt.ends_with("/*") {
+                    let prefix = mt[0..(mt.len() - 1u64)].clone()
+                    if mime.starts_with(prefix) { matched = true }
+                }
+            }
+            if matched { apps.push(app) }
+        }
+    }
+    apps.sort_by { a, b =>
+        let ea = a.mimes.contains(mime.clone())
+        let eb = b.mimes.contains(mime.clone())
+        if ea != eb { if ea { return std.Ordering.Less } else { return std.Ordering.Greater } }
+        std.text.cmp(lower(a.name.clone()), lower(b.name.clone()))
+    }
+    let out: Vec<std.json.Value> = []
+    let seen: Map<str, bool> = Map.new()
+    for a in apps {
+        if seen.contains(a.id.clone()) { continue }
+        seen.insert(a.id.clone(), true)
+        out.push(jobj([
+            ("id", jstr(a.id.clone())),
+            ("name", jstr(a.name)),
+            ("default", jbool(a.id == def_id)),
+            ("recommended", jbool(true)),
+        ]))
+    }
+    jobj([("mime", jstr(mime)), ("apps", jlist(out))])
+}
+
+pub fn set_default_manager(enable: bool, data_dir_in: str) -> bool needs { std.sys.Process, std.sys.Env, std.sys.Fs } {
+    if enable {
+        let base_data = if data_dir_in.is_empty() { data_dir() } else { data_dir_in.clone() }
+        let dir = join_path(dir_name(base_data), "applications")
+        fs_mkdir_all(dir.clone())
+        let content = "[Desktop Entry]\nType=Application\nName=Sucuri\nExec=sucuri %F\nIcon=sucuri\nTerminal=false\nStartupNotify=false\nStartupWMClass=sucuri\nMimeType=inode/directory;\n"
+        fs_write_atomic(join_path(dir, "sucuri.desktop"), std.bytes.of_str(content).view_of())
+        let r = run_capture("xdg-mime", ["default", "sucuri.desktop", "inode/directory"], "")
+        return r.ok
+    }
+    let r = run_capture("xdg-mime", ["default", "org.gnome.Nautilus.desktop", "inode/directory"], "")
+    r.ok
+}
+
+pub fn launch_with_app(path: str, app_id: str) -> bool needs { std.sys.Process, std.sys.Env, std.sys.Fs } {
+    let df = find_desktop_file(app_id)
+    if !df.is_empty() {
+        if tool_exists("gio") {
+            let r = run_capture("gio", ["launch", df.clone(), path.clone()], "")
+            if r.ok { return true }
+        }
+        if tool_exists("gtk-launch") {
+            let name = base_name(df).replace(".desktop", "")
+            let r = run_capture("gtk-launch", [name, path.clone()], "")
+            if r.ok { return true }
+        }
+    }
+    launch_open(path)
+}

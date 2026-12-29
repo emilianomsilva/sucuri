@@ -1,0 +1,325 @@
+namespace sucuri_bridge
+
+@derive(Copy)
+@repr(transparent)
+struct WinPtr {
+    priv addr: u64,
+}
+
+fn opt_win_ptr(addr: u64) -> Option<WinPtr> {
+    if addr == 0u64 { Option.None } else { Option.Some(WinPtr { addr: addr }) }
+}
+
+fn win_ptr_addr(p: Option<WinPtr>) -> u64 {
+    match p {
+        .Some(x) => x.addr,
+        .None => 0u64,
+    }
+}
+
+extern service WinSys {
+    @target(os: "windows")
+    fn get_file_attributes_w(@ptr path: [u16]) -> u32 = "GetFileAttributesW";
+    @target(os: "windows")
+    fn set_file_attributes_w(@ptr path: [u16], attrs: u32) -> i32 = "SetFileAttributesW";
+    @target(os: "windows")
+    fn get_volume_information_w(@ptr root: [u16], mut vol_name: [u16], vol_size: u32, mut serial: u32, mut max_comp: u32, mut flags: u32, mut fs_name: [u16], fs_size: u32) -> i32 = "GetVolumeInformationW";
+    @target(os: "windows")
+    fn get_logical_drives() -> u32 = "GetLogicalDrives";
+    @target(os: "windows")
+    fn get_drive_type_w(@ptr root: [u16]) -> u32 = "GetDriveTypeW";
+    @target(os: "windows")
+    fn get_disk_free_space_ex_w(@ptr path: [u16], mut free_avail: u64, mut total: u64, mut total_free: u64) -> i32 = "GetDiskFreeSpaceExW";
+    @target(os: "windows")
+    fn set_error_mode(mode: u32) -> u32 = "SetErrorMode";
+    @target(os: "windows")
+    fn get_active_window() -> u64 = "GetActiveWindow";
+    @target(os: "windows")
+    fn get_foreground_window() -> u64 = "GetForegroundWindow";
+    @target(os: "windows")
+    fn open_clipboard(owner: Option<WinPtr>) -> i32 = "OpenClipboard";
+    @target(os: "windows")
+    fn close_clipboard() -> i32 = "CloseClipboard";
+    @target(os: "windows")
+    fn empty_clipboard() -> i32 = "EmptyClipboard";
+    @target(os: "windows")
+    fn get_clipboard_data(format: u32) -> u64 = "GetClipboardData";
+    @target(os: "windows")
+    fn set_clipboard_data(format: u32, mem: u64) -> u64 = "SetClipboardData";
+    @target(os: "windows")
+    fn register_clipboard_format_w(@ptr name: [u16]) -> u32 = "RegisterClipboardFormatW";
+    @target(os: "windows")
+    fn global_alloc(flags: u32, bytes: u64) -> u64 = "GlobalAlloc";
+    @target(os: "windows")
+    fn global_lock(mem: u64) -> u64 = "GlobalLock";
+    @target(os: "windows")
+    fn global_unlock(mem: u64) -> i32 = "GlobalUnlock";
+    @target(os: "windows")
+    fn global_free(mem: u64) -> u64 = "GlobalFree";
+    @target(os: "windows")
+    fn global_size(mem: u64) -> u64 = "GlobalSize";
+    @target(os: "windows")
+    fn drag_query_file_w(hdrop: u64, index: u32, @ptr mut buf: [u16], cch: u32) -> u32 = "DragQueryFileW";
+    @target(os: "windows")
+    fn sleep(ms: u32) = "Sleep";
+}
+
+const WIN_INVALID_FILE_ATTRIBUTES: u32 = 0xFFFFFFFFu32
+const WIN_FILE_ATTRIBUTE_READONLY: u32 = 0x1u32
+const WIN_FILE_ATTRIBUTE_HIDDEN: u32 = 0x2u32
+const WIN_FILE_ATTRIBUTE_DIRECTORY: u32 = 0x10u32
+const WIN_CF_UNICODETEXT: u32 = 13u32
+const WIN_CF_HDROP: u32 = 15u32
+const WIN_GMEM_MOVEABLE: u32 = 0x0002u32
+const WIN_GMEM_ZEROINIT: u32 = 0x0040u32
+const WIN_DROPEFFECT_COPY: u32 = 1u32
+const WIN_DROPEFFECT_MOVE: u32 = 2u32
+const WIN_SEM_FAILCRITICALERRORS: u32 = 0x0001u32
+
+pub fn win_attrs(path: str) -> u32 needs { WinSys } {
+    if !(std.os.target() is .Windows) { return 0u32 }
+    let wide = std.sys.utf8_to_utf16_nul(path.clone())
+    WinSys.get_file_attributes_w(wide.view_of())
+}
+
+pub fn win_set_attrs(path: str, attrs: u32) -> bool needs { WinSys } {
+    if !(std.os.target() is .Windows) { return false }
+    let wide = std.sys.utf8_to_utf16_nul(path.clone())
+    WinSys.set_file_attributes_w(wide.view_of(), attrs) != 0i32
+}
+
+pub fn win_is_hidden(path: str) -> bool needs { WinSys } {
+    if !(std.os.target() is .Windows) { return false }
+    let attrs = win_attrs(path)
+    attrs != WIN_INVALID_FILE_ATTRIBUTES && (attrs & WIN_FILE_ATTRIBUTE_HIDDEN) != 0u32
+}
+
+pub fn win_is_dir(path: str) -> bool needs { WinSys } {
+    if !(std.os.target() is .Windows) { return false }
+    let attrs = win_attrs(path)
+    attrs != WIN_INVALID_FILE_ATTRIBUTES && (attrs & WIN_FILE_ATTRIBUTE_DIRECTORY) != 0u32
+}
+
+fn win_utf16_buf_str(buf: Vec<u16>) -> str {
+    let n = 0u64
+    let view = buf.view_of()
+    while n < view.len() && view[n] != 0u16 { n += 1u64 }
+    try { std.sys.utf16_slice_to_utf8(view[0..n])? } catch { std.sys.Utf16Invalid { .. } => "" }
+}
+
+fn win_volume_info(root: str) -> (str, str) needs { WinSys } {
+    if !(std.os.target() is .Windows) { return ("", "") }
+    let wide = std.sys.utf8_to_utf16_nul(root)
+    let vol_buf: Vec<u16> = Vec.filled(261u64, 0u16)
+    let vol_slice: [u16] = vol_buf.slice_mut(0u64, 261u64)
+    let fs_buf: Vec<u16> = Vec.filled(261u64, 0u16)
+    let fs_slice: [u16] = fs_buf.slice_mut(0u64, 261u64)
+    let serial = 0u32
+    let max_comp = 0u32
+    let flags = 0u32
+    let ok = WinSys.get_volume_information_w(
+        wide.view_of(), mut vol_slice, 261u32,
+        mut serial, mut max_comp, mut flags, mut fs_slice, 261u32)
+    if ok == 0i32 { return ("", "") }
+    (win_utf16_buf_str(vol_buf), win_utf16_buf_str(fs_buf))
+}
+
+pub fn win_drives_json() -> std.json.Value needs { WinSys, std.sys.Fs } {
+    let out: Vec<std.json.Value> = []
+    if !(std.os.target() is .Windows) { return jlist(out) }
+    let prev = WinSys.set_error_mode(WIN_SEM_FAILCRITICALERRORS)
+    let mask = WinSys.get_logical_drives()
+    let _ = WinSys.set_error_mode(prev)
+    if mask == 0u32 { return jlist(out) }
+    for i in 0..26u32 {
+        if (mask & (1u32 << i)) == 0u32 { continue }
+        let letter = std.text.from_scalar(65u32 + i)
+        let root = "${letter}:\\"
+        let wide = std.sys.utf8_to_utf16_nul(root.clone())
+        let dtype = WinSys.get_drive_type_w(wide.view_of())
+        if !fs_exists(root.clone()) { continue }
+        let avail = 0u64
+        let total = 0u64
+        let total_free = 0u64
+        let ok = WinSys.get_disk_free_space_ex_w(wide.view_of(), mut avail, mut total, mut total_free)
+        if ok == 0i32 || total == 0u64 { continue }
+        if avail > total { avail = total }
+        let removable = dtype == 2u32 || dtype == 4u32 || dtype == 5u32
+        let mut_name = "Local Disk (${letter}:)"
+        if dtype == 2u32 { mut_name = "Removable Disk (${letter}:)" }
+        else if dtype == 4u32 { mut_name = "Network Drive (${letter}:)" }
+        else if dtype == 5u32 { mut_name = "CD Drive (${letter}:)" }
+        let (vol_label, fs_type0) = win_volume_info(root.clone())
+        if !vol_label.is_empty() { mut_name = "${vol_label} (${letter}:)" }
+        let fs_type = if fs_type0.is_empty() { "windows" } else { fs_type0.clone() }
+        out.push(jobj([
+            ("name", jstr(mut_name)),
+            ("path", jstr(root.clone())),
+            ("free", ju64(avail)),
+            ("total", ju64(total)),
+            ("device", jstr(root)),
+            ("fsType", jstr(fs_type)),
+            ("removable", jbool(removable)),
+        ]))
+    }
+    jlist(out)
+}
+
+// ---------- Windows clipboard ----------
+
+fn win_open_clipboard() -> bool needs { WinSys } {
+    let owner = WinSys.get_active_window()
+    if owner == 0u64 { owner = WinSys.get_foreground_window() }
+    for _ in 0..5u32 {
+        if WinSys.open_clipboard(opt_win_ptr(owner)) != 0i32 { return true }
+        WinSys.sleep(10u32)
+    }
+    false
+}
+
+fn win_write_bytes_to_global(data: [u8]) -> u64 needs { WinSys, std.Unsafe } {
+    let h = WinSys.global_alloc(WIN_GMEM_MOVEABLE | WIN_GMEM_ZEROINIT, data.len())
+    if h == 0u64 { return 0u64 }
+    let addr = WinSys.global_lock(h)
+    if addr == 0u64 {
+        let _ = WinSys.global_free(h)
+        return 0u64
+    }
+    let p = std.ffi.MutPtr.from_raw<u8>(addr)
+    for i in 0..data.len() {
+        p.write_at(i, data[i])
+    }
+    let _ = WinSys.global_unlock(h)
+    h
+}
+
+pub fn win_write_clipboard_text(text: str) -> bool needs { WinSys, std.Unsafe } {
+    if !(std.os.target() is .Windows) { return false }
+    let units = std.sys.utf8_to_utf16_nul(text.clone())
+    let bytes = std.bytes.Bytes.new()
+    for u in units {
+        bytes.push_u16_le(u)
+    }
+    if !win_open_clipboard() { return false }
+    defer { let _ = WinSys.close_clipboard() }
+    let _ = WinSys.empty_clipboard()
+    let h = win_write_bytes_to_global(bytes.view_of())
+    if h == 0u64 { return false }
+    let r = WinSys.set_clipboard_data(WIN_CF_UNICODETEXT, h)
+    if r == 0u64 {
+        let _ = WinSys.global_free(h)
+        return false
+    }
+    true
+}
+
+pub fn win_read_clipboard_text() -> str needs { WinSys, std.Unsafe } {
+    if !(std.os.target() is .Windows) { return "" }
+    if !win_open_clipboard() { return "" }
+    defer { let _ = WinSys.close_clipboard() }
+    let h = WinSys.get_clipboard_data(WIN_CF_UNICODETEXT)
+    if h == 0u64 { return "" }
+    let addr = WinSys.global_lock(h)
+    if addr == 0u64 { return "" }
+    defer { let _ = WinSys.global_unlock(h) }
+    let size = WinSys.global_size(h)
+    let n = size / 2u64
+    if n == 0u64 { return "" }
+    let p = std.ffi.Ptr.from_raw<u16>(addr)
+    let units: Vec<u16> = []
+    for i in 0..n {
+        let u = p.read_at(i)
+        if u == 0u16 { break }
+        units.push(u)
+    }
+    try { std.sys.utf16_to_utf8(units)? } catch { std.sys.Utf16Invalid { .. } => "" }
+}
+
+fn build_hdrop_bytes(paths: Vec<str>) -> Vec<u8> {
+    let out = std.bytes.Bytes.new()
+    out.push_u32_le(20u32)
+    out.push_u32_le(0u32)
+    out.push_u32_le(0u32)
+    out.push_u32_le(0u32)
+    out.push_u32_le(1u32)
+    let count = 0u64
+    for p in paths {
+        if p.trim().is_empty() { continue }
+        let units = std.sys.utf8_to_utf16_nul(p)
+        for u in units { out.push_u16_le(u) }
+        count += 1u64
+    }
+    if count == 0u64 { return Vec.new() }
+    out.push_u16_le(0u16)
+    out.into_vec()
+}
+
+pub fn win_write_file_clipboard(paths: Vec<str>, cut: bool) -> bool needs { WinSys, std.Unsafe } {
+    if !(std.os.target() is .Windows) { return false }
+    let drop = build_hdrop_bytes(paths.clone())
+    if drop.len() == 0u64 { return false }
+    if !win_open_clipboard() { return false }
+    defer { let _ = WinSys.close_clipboard() }
+    let _ = WinSys.empty_clipboard()
+    let hdrop = win_write_bytes_to_global(drop.view_of())
+    if hdrop == 0u64 { return false }
+    if WinSys.set_clipboard_data(WIN_CF_HDROP, hdrop) == 0u64 {
+        let _ = WinSys.global_free(hdrop)
+        return false
+    }
+    let fmt_name = std.sys.utf8_to_utf16_nul("Preferred DropEffect")
+    let fmt = WinSys.register_clipboard_format_w(fmt_name.view_of())
+    if fmt != 0u32 {
+        let eff = if cut { WIN_DROPEFFECT_MOVE } else { WIN_DROPEFFECT_COPY }
+        let eb = std.bytes.Bytes.new()
+        eb.push_u32_le(eff)
+        let heff = win_write_bytes_to_global(eb.view_of())
+        if heff != 0u64 {
+            if WinSys.set_clipboard_data(fmt, heff) == 0u64 {
+                let _ = WinSys.global_free(heff)
+            }
+        }
+    }
+    true
+}
+
+pub fn win_read_file_clipboard() -> (Vec<str>, bool) needs { WinSys, std.Unsafe } {
+    let out: Vec<str> = []
+    if !(std.os.target() is .Windows) { return (out, false) }
+    if !win_open_clipboard() { return (out, false) }
+    defer { let _ = WinSys.close_clipboard() }
+    let hdrop = WinSys.get_clipboard_data(WIN_CF_HDROP)
+    if hdrop == 0u64 { return (out, false) }
+    let dummy: Vec<u16> = Vec.filled(1u64, 0u16)
+    let dummy_s: [u16] = dummy.slice_mut(0u64, 1u64)
+    let count = WinSys.drag_query_file_w(hdrop, 0xFFFFFFFFu32, mut dummy_s, 0u32)
+    if count == 0u32 { return (out, false) }
+    for i in 0..count {
+        let n = WinSys.drag_query_file_w(hdrop, i, mut dummy_s, 0u32)
+        if n == 0u32 { continue }
+        let buf: Vec<u16> = Vec.filled(n.to_u64() + 1u64, 0u16)
+        let slice: [u16] = buf.slice_mut(0u64, n.to_u64() + 1u64)
+        let got = WinSys.drag_query_file_w(hdrop, i, mut slice, n + 1u32)
+        if got == 0u32 { continue }
+        try {
+            let s = std.sys.utf16_slice_to_utf8(buf.view_of()[0..got.to_u64()])?
+            out.push(s)
+        } catch { std.sys.Utf16Invalid { .. } => () }
+    }
+    let cut = false
+    let fmt_name = std.sys.utf8_to_utf16_nul("Preferred DropEffect")
+    let fmt = WinSys.register_clipboard_format_w(fmt_name.view_of())
+    if fmt != 0u32 {
+        let h = WinSys.get_clipboard_data(fmt)
+        if h != 0u64 && WinSys.global_size(h) >= 4u64 {
+            let addr = WinSys.global_lock(h)
+            if addr != 0u64 {
+                let p = std.ffi.Ptr.from_raw<u32>(addr)
+                let eff = p.read()
+                cut = (eff & WIN_DROPEFFECT_MOVE) != 0u32
+                let _ = WinSys.global_unlock(h)
+            }
+        }
+    }
+    (out, cut)
+}

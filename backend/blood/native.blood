@@ -1,0 +1,163 @@
+namespace sucuri_bridge
+
+pub extern service NativeSys {
+    @target(os: "linux", os: "macos")
+    fn chmod(@ptr path: [u8], mode: u32) -> i32 fails { std.os.Errno } = "chmod";
+    @target(os: "linux", os: "macos")
+    fn chown(@ptr path: [u8], uid: u32, gid: u32) -> i32 fails { std.os.Errno } = "chown";
+    @target(os: "linux")
+    fn statvfs(@ptr path: [u8], mut buf: [u8]) -> i32 fails { std.os.Errno } = "statvfs";
+}
+
+fn read_u64_le(b: [u8], off: u64) -> u64 {
+    b[off].to_u64() |
+        (b[off + 1u64].to_u64() << 8u64) |
+        (b[off + 2u64].to_u64() << 16u64) |
+        (b[off + 3u64].to_u64() << 24u64) |
+        (b[off + 4u64].to_u64() << 32u64) |
+        (b[off + 5u64].to_u64() << 40u64) |
+        (b[off + 6u64].to_u64() << 48u64) |
+        (b[off + 7u64].to_u64() << 56u64)
+}
+
+pub fn native_statfs(path: str) -> Option<(u64, u64)> needs { NativeSys } {
+    if !(std.os.target() is .Linux) { return .None }
+    let pb = std.bytes.of_str(path)
+    pb.push_byte(0u8)
+    let buf: Vec<u8> = Vec.filled(256u64, 0u8)
+    let view: [u8] = buf.slice_mut(0u64, 256u64)
+    let ok = try { NativeSys.statvfs(pb.view_of(), mut view)?; true } catch { std.os.Errno { .. } => false }
+    if !ok { return .None }
+    let raw = buf.view_of()
+    let bsize = read_u64_le(raw, 0u64)
+    let frsize = read_u64_le(raw, 8u64)
+    let blocks = read_u64_le(raw, 16u64)
+    let bavail = read_u64_le(raw, 32u64)
+    let bs = if frsize > 0u64 { frsize } else { bsize }
+    if bs == 0u64 { return .None }
+    let total = blocks * bs
+    let free = bavail * bs
+    if free > total { free = total }
+    if total == 0u64 { return .None }
+    .Some((free, total))
+}
+
+pub fn native_chmod(path: str, mode: u32) -> bool needs { NativeSys, WinSys } {
+    if std.os.target() is .Windows {
+        let attrs = win_attrs(path.clone())
+        if attrs == 0xFFFFFFFFu32 { return false }
+        let mut_attrs = attrs
+        if (mode & 128u32) == 0u32 {
+            mut_attrs = mut_attrs | 0x1u32
+        } else {
+            mut_attrs = mut_attrs & 0xFFFFFFFEu32
+        }
+        return win_set_attrs(path, mut_attrs)
+    }
+    if !(std.os.target() is .Linux || std.os.target() is .MacOs) { return false }
+    let b = std.bytes.of_str(path)
+    b.push_byte(0u8)
+    try { NativeSys.chmod(b.view_of(), mode)?; true } catch { std.os.Errno { .. } => false }
+}
+
+pub fn native_chown(path: str, uid: i64, gid: i64) -> bool needs { NativeSys } {
+    if !(std.os.target() is .Linux || std.os.target() is .MacOs) { return false }
+    let u = if uid < 0i64 { 0xFFFFFFFFu32 } else { uid.to_u32() }
+    let g = if gid < 0i64 { 0xFFFFFFFFu32 } else { gid.to_u32() }
+    let b = std.bytes.of_str(path)
+    b.push_byte(0u8)
+    try { NativeSys.chown(b.view_of(), u, g)?; true } catch { std.os.Errno { .. } => false }
+}
+
+fn lookup_passwd_uid(owner: str) -> i64 needs { std.sys.Fs } {
+    let data = fs_read_text_opt("/etc/passwd") ?? ""
+    for line in data.split("\n") {
+        let f = line.split(":")
+        if f.len() >= 3u64 && f[0] == owner {
+            let n = try { std.num.parse_i64(f[2].clone())? } catch { _ => -1i64 }
+            if n >= 0i64 { return n }
+        }
+    }
+    -1i64
+}
+
+fn lookup_passwd_gid_for_user(owner: str) -> i64 needs { std.sys.Fs } {
+    let data = fs_read_text_opt("/etc/passwd") ?? ""
+    for line in data.split("\n") {
+        let f = line.split(":")
+        if f.len() >= 4u64 && f[0] == owner {
+            let n = try { std.num.parse_i64(f[3].clone())? } catch { _ => -1i64 }
+            if n >= 0i64 { return n }
+        }
+    }
+    -1i64
+}
+
+fn lookup_group_gid(group: str) -> i64 needs { std.sys.Fs } {
+    let data = fs_read_text_opt("/etc/group") ?? ""
+    for line in data.split("\n") {
+        let f = line.split(":")
+        if f.len() >= 3u64 && f[0] == group {
+            let n = try { std.num.parse_i64(f[2].clone())? } catch { _ => -1i64 }
+            if n >= 0i64 { return n }
+        }
+    }
+    -1i64
+}
+
+pub fn resolve_uid_gid(owner_in: str, group_in: str) -> (i64, i64) needs { std.sys.Fs } {
+    let owner = owner_in.trim()
+    let group = group_in.trim()
+    let uid = -1i64
+    let gid = -1i64
+    if !owner.is_empty() {
+        let n = try { std.num.parse_i64(owner.clone())? } catch { _ => -999i64 }
+        if n != -999i64 {
+            uid = n
+        } else {
+            uid = lookup_passwd_uid(owner.clone())
+            if uid >= 0i64 && group.is_empty() {
+                gid = lookup_passwd_gid_for_user(owner.clone())
+            }
+        }
+    }
+    if !group.is_empty() {
+        let n = try { std.num.parse_i64(group.clone())? } catch { _ => -999i64 }
+        if n != -999i64 {
+            gid = n
+        } else {
+            gid = lookup_group_gid(group.clone())
+        }
+    }
+    (uid, gid)
+}
+
+fn each_tree(path: str, visits: (str) -> (), follow_links: bool) needs { std.sys.Fs } {
+    let st = try { std.sys.Fs.lstat(path.clone())? } catch { std.sys.IoError { .. } => return }
+    if !follow_links && st.kind == .Symlink { return }
+    visits(path.clone())
+    if st.kind == .Dir {
+        let des = try { std.sys.Fs.list(path.clone())? } catch { std.sys.IoError { .. } => return }
+        for de in des {
+            each_tree(join_path(path.clone(), de.name.clone()), visits, follow_links)
+        }
+    }
+}
+
+pub fn chmod_tree(path: str, mode: u32, recursive: bool) -> bool needs { std.sys.Fs, NativeSys, WinSys } {
+    if !recursive { return native_chmod(path, mode) }
+    let ok = true
+    each_tree(path, |p: str| {
+        if !native_chmod(p, mode) { ok = false }
+    }, false)
+    ok
+}
+
+pub fn chown_tree(path: str, uid: i64, gid: i64, recursive: bool) -> bool needs { std.sys.Fs, NativeSys } {
+    if !recursive { return native_chown(path, uid, gid) }
+    let ok = true
+    each_tree(path, |p: str| {
+        if !native_chown(p, uid, gid) { ok = false }
+    }, false)
+    ok
+}

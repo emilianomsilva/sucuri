@@ -1,0 +1,632 @@
+namespace sucuri_ui
+
+fn active_tab_ref(s: AppState) -> TabState {
+    s.panes[s.active_pane].tabs[s.panes[s.active_pane].active_tab].clone()
+}
+
+fn active_dir(s: AppState) -> str {
+    active_tab_ref(s).path
+}
+
+fn selected_fs_item(s: AppState) -> Option<FsItem> {
+    let tab = active_tab_ref(s)
+    if tab.selected >= 0i64 && tab.selected.to_u64() < tab.items.len() {
+        .Some(tab.items[tab.selected.to_u64()].clone())
+    } else {
+        .None
+    }
+}
+
+fn draw_context_menu(s: AppState, pal: Palette, mut v: ui.View<Msg>) {
+    let lang = s.extra.lang
+    let in_trash = active_dir(s).starts_with("trash://")
+    let has_item = !s.ctx_item_path.is_empty()
+    let scrim_st = v.style(ui.Style { overlay: true, blocks_input: true, bg: .Some(ui.Color.clear()) })
+    let menu_st = v.style(ui.Style {
+        bg: .Some(pal.bg_elevated)
+        border_w: 1.0
+        border: .Some(pal.border_strong.with_alpha(0.65))
+        radius: 8.0
+        shadow_blur: 18.0
+        shadow_dy: 6.0
+        shadow_alpha: 0.32
+        pad: ui.Insets.all(6.0)
+    })
+    // Clamp anchored position inside viewport
+    let vp = v.vp()
+    let mx = if s.ctx_x + 240.0 > vp.w { std.num.max<f32>(8.0, vp.w - 244.0) } else { std.num.max<f32>(8.0, s.ctx_x) }
+    let my = if s.ctx_y + 390.0 > vp.h { std.num.max<f32>(8.0, vp.h - 396.0) } else { std.num.max<f32>(8.0, s.ctx_y) }
+
+    v.col("ctx_scrim", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets { left: mx, top: my, right: 0.0, bottom: 0.0, specified: true }, style: scrim_st }, |mut v| {
+        v.on_click(Msg.CloseOverlay)
+        v.col("ctx_card", ui.Box { w: .Fixed { pt: 232.0 }, h: .Hug, gap: 1.0, style: menu_st }, |mut v| {
+            v.on_click(Msg.Noop)
+            if in_trash {
+                if has_item {
+                    menu_row_btn("cx_res", "restore", tr_fallback(lang, "commands.restore", "Restore from Trash"), "", false, pal, Msg.RestoreSelected, mut v)
+                    menu_row_btn("cx_del", "trash", tr_fallback(lang, "commands.deletePermanent", "Delete Permanently"), "Shift+Del", true, pal, Msg.AskDeletePermanent, mut v)
+                    chrome_divider_h("cx_d1", pal, mut v)
+                }
+                menu_row_btn("cx_ra", "restore", tr_fallback(lang, "trash.restoreAll", "Restore All"), "", false, pal, Msg.RestoreAllTrash, mut v)
+                menu_row_btn("cx_et", "trash", tr_fallback(lang, "trash.emptyTrash", "Empty Trash"), "", true, pal, Msg.EmptyTrash, mut v)
+            } else {
+                if has_item {
+                    menu_row_btn("cx_open", "folder_open", tr_fallback(lang, "commands.open", "Open"), "Enter", false, pal, Msg.OpenSelected, mut v)
+                    menu_row_btn("cx_ext", "globe", tr_fallback(lang, "commands.openExternal", "Open Default App"), "", false, pal, Msg.OpenExternal, mut v)
+                    menu_row_btn("cx_ow", "layers", tr_fallback(lang, "commands.openWith", "Open With…"), "", false, pal, Msg.OpenOpenWith, mut v)
+                    menu_row_btn("cx_nt", "plus", tr_fallback(lang, "commands.openNewTab", "Open in New Tab"), "", false, pal, Msg.OpenInNewTab, mut v)
+                    menu_row_btn("cx_nw", "square", tr_fallback(lang, "commands.openInNewWindow", "Open in New Window"), "", false, pal, Msg.OpenInNewWindow, mut v)
+                    chrome_divider_h("cx_d1", pal, mut v)
+                    menu_row_btn("cx_cp", "copy", tr_fallback(lang, "commands.copy", "Copy"), "Ctrl+C", false, pal, Msg.CopySelected, mut v)
+                    menu_row_btn("cx_ct", "scissors", tr_fallback(lang, "commands.cut", "Cut"), "Ctrl+X", false, pal, Msg.CutSelected, mut v)
+                    menu_row_btn("cx_ps", "clipboard", tr_fallback(lang, "commands.paste", "Paste"), "Ctrl+V", false, pal, Msg.PasteHere, mut v)
+                    let ctx_is_dir = false
+                    let cur_t = active_tab_ref(s)
+                    for ci in 0..cur_t.items.len() {
+                        if cur_t.items[ci].path == s.ctx_item_path && cur_t.items[ci].is_dir {
+                            ctx_is_dir = true
+                            break
+                        }
+                    }
+                    if ctx_is_dir {
+                        menu_row_btn("cx_pin", "folder_open", tr_fallback(lang, "commands.pasteInto", "Paste into Folder"), "", false, pal, Msg.PasteIntoSelected, mut v)
+                    }
+                    menu_row_btn("cx_du", "layers", tr_fallback(lang, "commands.duplicate", "Duplicate"), "", false, pal, Msg.DuplicateSelected, mut v)
+                    menu_row_btn("cx_cpath", "link", tr_fallback(lang, "commands.copyPath", "Copy Path"), "", false, pal, Msg.CopyPath, mut v)
+                    chrome_divider_h("cx_d2", pal, mut v)
+                    menu_row_btn("cx_mto", "arrow_right", tr_fallback(lang, "commands.moveTo", "Move to…"), "", false, pal, Msg.OpenMoveCopy { is_move: true }, mut v)
+                    menu_row_btn("cx_cto", "copy", tr_fallback(lang, "commands.copyTo", "Copy to…"), "", false, pal, Msg.OpenMoveCopy { is_move: false }, mut v)
+                    menu_row_btn("cx_sym", "link", tr_fallback(lang, "commands.createLink", "Create Symlink"), "", false, pal, Msg.CreateSymlink, mut v)
+                    menu_row_btn("cx_hl", "link", tr_fallback(lang, "commands.createHardLink", "Create Hard Link"), "", false, pal, Msg.CreateHardlink, mut v)
+                    chrome_divider_h("cx_d3", pal, mut v)
+                    menu_row_btn("cx_ren", "pencil", tr_fallback(lang, "commands.rename", "Rename"), "F2", false, pal, Msg.OpenRename, mut v)
+                    menu_row_btn("cx_star", "star", tr_fallback(lang, "commands.toggleStar", "Toggle Star"), "", false, pal, Msg.ToggleStarSelected, mut v)
+                    menu_row_btn("cx_arc", "file_archive", tr_fallback(lang, "commands.compress", "Create Archive…"), "", false, pal, Msg.OpenCreateArchive, mut v)
+                    if is_archive_name(base_name(s.ctx_item_path.clone())) {
+                        menu_row_btn("cx_ex", "download", tr_fallback(lang, "commands.extractTo", "Extract to…"), "", false, pal, Msg.OpenExtractArchive, mut v)
+                    }
+                    if is_image_ext(base_name(s.ctx_item_path.clone())) {
+                        menu_row_btn("cx_wp", "image", tr_fallback(lang, "commands.setWallpaper", "Set as Wallpaper"), "", false, pal, Msg.SetWallpaper, mut v)
+                    }
+                    chrome_divider_h("cx_d4", pal, mut v)
+                    menu_row_btn("cx_tr", "trash", tr_fallback(lang, "commands.trash", "Move to Trash"), "Del", true, pal, Msg.TrashOrDelete, mut v)
+                    menu_row_btn("cx_del", "alert", tr_fallback(lang, "commands.deletePermanent", "Delete Permanently"), "Shift+Del", true, pal, Msg.AskDeletePermanent, mut v)
+                    chrome_divider_h("cx_d5", pal, mut v)
+                    menu_row_btn("cx_pr", "info", tr_fallback(lang, "commands.properties", "Properties"), "Alt+Enter", false, pal, Msg.OpenProperties, mut v)
+                } else {
+                    menu_row_btn("cx_nf", "folder_plus", tr_fallback(lang, "commands.newFolder", "New Folder"), "Ctrl+Shift+N", false, pal, Msg.OpenNewFolder, mut v)
+                    menu_row_btn("cx_nfi", "file_plus", tr_fallback(lang, "commands.newFile", "New File"), "Ctrl+Alt+N", false, pal, Msg.OpenNewFile, mut v)
+                    menu_row_btn("cx_ps", "clipboard", tr_fallback(lang, "commands.paste", "Paste"), "Ctrl+V", false, pal, Msg.PasteHere, mut v)
+                    chrome_divider_h("cx_d1", pal, mut v)
+                    menu_row_btn("cx_sa", "check", tr_fallback(lang, "commands.selectAll", "Select All"), "Ctrl+A", false, pal, Msg.SelectAll, mut v)
+                    menu_row_btn("cx_sm", "search", tr_fallback(lang, "commands.selectMatching", "Select Matching…"), "", false, pal, Msg.OpenSelectMatching, mut v)
+                    menu_row_btn("cx_tm", "terminal", tr_fallback(lang, "commands.externalTerminal", "Open Terminal Here"), "", false, pal, Msg.OpenTerminalHere, mut v)
+                    menu_row_btn("cx_bm", "star", tr_fallback(lang, "commands.bookmark", "Bookmark Folder"), "Ctrl+D", false, pal, Msg.AddBookmark, mut v)
+                    menu_row_btn("cx_rf", "refresh", tr_fallback(lang, "commands.refresh", "Refresh"), "F5", false, pal, Msg.Refresh, mut v)
+                }
+            }
+        })
+    })
+}
+
+fn draw_pane_appearance(s: AppState, pal: Palette, mut v: ui.View<Msg>) {
+    let vp = v.vp()
+    let px = std.num.max<f32>(16.0, vp.w - 300.0)
+    let scrim_st = v.style(ui.Style { overlay: true, blocks_input: true, bg: .Some(ui.Color.clear()) })
+    let card_st = v.style(ui.Style {
+        bg: .Some(pal.bg_surface)
+        border_w: 1.0
+        border: .Some(pal.border_strong.with_alpha(0.7))
+        radius: 10.0
+        shadow_blur: 20.0
+        shadow_dy: 8.0
+        shadow_alpha: 0.35
+        pad: ui.Insets.all(12.0)
+    })
+    let cap_st = v.style(ui.Style { color: .Some(pal.text_primary), font: ui.Font { size_pt: 12.5 } })
+    let sub_st = v.style(ui.Style { color: .Some(pal.text_muted), font: ui.Font { size_pt: 10.5 } })
+    let target_pane = if s.appearance_pane < s.panes.len() { s.panes[s.appearance_pane] } else { s.panes[0u64] }
+    let target_tab = target_pane.tabs[target_pane.active_tab]
+    let cur_theme = if s.appearance_is_tab { target_tab.theme_override } else { target_pane.theme_override }
+    let cur_swatch = if s.appearance_is_tab { target_tab.swatch_idx } else { target_pane.swatch_idx }
+    let cur_tint = if s.appearance_is_tab { target_tab.tint_pct } else { target_pane.tint_pct }
+
+    v.col("pa_scrim", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets { left: px, top: 118.0, right: 0.0, bottom: 0.0, specified: true }, style: scrim_st }, |mut v| {
+        v.on_click(Msg.CloseOverlay)
+        v.col("pa_card", ui.Box { w: .Fixed { pt: 264.0 }, h: .Hug, gap: 8.0, style: card_st }, |mut v| {
+            v.on_click(Msg.Noop)
+            v.row("pa_hdr", ui.Box { w: .Fill, h: .Hug, align: .Center }, |mut v| {
+                v.text_box("pt", "Pane Theme & Accent", .Fill, .Hug, cap_st)
+                toolbar_icon_btn("pc", "x", false, pal, Msg.CloseOverlay, mut v)
+            })
+            let segs: Vec<str> = ["Pane", "Tab"]
+            ui.kit.segments(mut v, "pa_tgt", segs.view_of(), if s.appearance_is_tab { 1u64 } else { 0u64 }, 236.0, ui_tokens_theme(pal), |idx| {
+                Msg.SetPaneThemeTarget { is_tab: idx == 1u64 }
+            })
+            action_pill_btn("pa_inh", "Inherit Global Theme", cur_theme < 0i64 && cur_swatch < 0i64, false, pal, Msg.SetPaneTheme { idx: -1i64 }, mut v)
+            v.text("pa_swl", "21 ACCENT SWATCHES", sub_st)
+            // 3 rows × 7 swatches = exact 21 swatches from pane_appearance.json!
+            for row in 0..3u64 {
+                v.row_ix(row, ui.Box { w: .Fill, h: .Hug, gap: 5.0, justify: .Center }, |mut v| {
+                    for col in 0..7u64 {
+                        let idx = row * 7u64 + col
+                        let active = cur_swatch == idx.to_i64()
+                        let sw_st = v.style(ui.Style {
+                            bg: .Some(swatch_color(idx))
+                            border_w: if active { 2.5 } else { 1.0 }
+                            border: .Some(if active { pal.text_primary } else { pal.border_subtle })
+                            radius: 6.0
+                            pad: ui.Insets.zero()
+                        })
+                        v.button_box("sw_${idx}", "", .Fixed { pt: 26.0 }, .Fixed { pt: 22.0 }, sw_st, Msg.SetPaneSwatch { idx: idx.to_i64() })
+                    }
+                })
+            }
+            v.col("pa_tint_box", ui.Box { w: .Fill, h: .Hug, gap: 2.0 }, |mut v| {
+                v.row("pa_tint_hdr", ui.Box { w: .Fill, h: .Hug, align: .Center }, |mut v| {
+                    v.text_box("tl", "TINT STRENGTH", .Fill, .Hug, sub_st)
+                    v.text("tv", "${cur_tint}%", cap_st)
+                })
+                let tspec = ui.kit.SliderSpec { min: 0.0, max: 45.0, step: 1.0, width: 234.0 }
+                ui.kit.slider(mut v, "pa_tint", "Tint", cur_tint.to_f32(), tspec, ui_tokens_theme(pal), |val| Msg.SetPaneTint { val })
+            })
+            v.text("pa_thl", "THEME OVERRIDE", sub_st)
+            scroll_with_bar("pa_th_sc", ui.Box { w: .Fill, h: .Fixed { pt: 168.0 }, gap: 2.0 }, s, pal, mut v, |mut v| {
+                for i in 0..THEME_COUNT {
+                    let p = palette_at(i)
+                    let active = cur_theme == i.to_i64()
+                    let tst = v.style(ui.Style {
+                        bg: .Some(if active { pal.bg_selected } else { ui.Color.clear() })
+                        hover_bg: .Some(pal.bg_hover)
+                        color: .Some(if active { pal.accent } else { pal.text_primary })
+                        radius: 5.0
+                        font: ui.Font { size_pt: 11.5 }
+                        pad: ui.Insets.xy(8.0, 4.0)
+                    })
+                    v.row_ix(i, ui.Box { w: .Fill, h: .Hug, gap: 8.0, align: .Center, style: tst }, |mut v| {
+                        v.on_click(Msg.SetPaneTheme { idx: i.to_i64() })
+                        let dot_st = v.style(ui.Style { bg: .Some(p.accent), radius: 5.0 })
+                        v.rect("dot", ui.Box { w: .Fixed { pt: 10.0 }, h: .Fixed { pt: 10.0 }, style: dot_st })
+                        v.text("nm", p.name, tst)
+                    })
+                }
+            })
+        })
+    })
+}
+
+fn draw_properties_dialog(s: AppState, pal: Palette, mut v: ui.View<Msg>) {
+    let st_d = s.props_stat
+    let lbl_st = v.style(ui.Style { color: .Some(pal.text_secondary), font: ui.Font { size_pt: 11.5 } })
+    let val_st = v.style(ui.Style { color: .Some(pal.text_primary), font: mono_font(11.5) })
+    let sub_st = v.style(ui.Style { color: .Some(pal.text_muted), font: ui.Font { size_pt: 10.5 } })
+    let fld_st = v.style(ui.Style { bg: .Some(pal.bg_base), border_w: 1.0, border: .Some(pal.border_subtle), radius: 5.0, color: .Some(pal.text_primary), font: ui.Font { size_pt: 11.5 }, pad: ui.Insets.xy(8.0, 4.0) })
+    dialog_card_frame("dlg_props", "Properties — ${st_d.name}", 480.0, pal, Msg.CloseOverlay, mut v, |mut v| {
+        v.col("p_info", ui.Box { w: .Fill, h: .Hug, gap: 3.0 }, |mut v| {
+            v.text("p_path", "Path: ${st_d.path}", lbl_st)
+            let kind_s = if st_d.is_dir { "Folder" } else if st_d.is_symlink { "Symlink → ${st_d.target}" } else { "File" }
+            v.text("p_meta", "Type: ${kind_s}   •   Size: ${format_size_unit(st_d.size, s.extra.size_unit_si)}", lbl_st)
+            v.text("p_dt", "Modified: ${format_date_fmt(st_d.modified_s, s.extra.date_format)}   •   Accessed: ${format_date_fmt(st_d.accessed_s, s.extra.date_format)}", sub_st)
+        })
+        chrome_divider_h("p_d1", pal, mut v)
+        v.text("p_em_h", "EMOJI BADGE", sub_st)
+        v.row("p_em_r", ui.Box { w: .Fill, h: .Hug, gap: 6.0, align: .Center }, |mut v| {
+            v.text_box("p_em_pv", if s.props_emoji.is_empty() { "·" } else { s.props_emoji }, .Fixed { pt: 28.0 }, .Hug, val_st)
+            v.field("p_em_in", "Emoji", s.props_emoji, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 30.0 }, style: fld_st }, |move t| Msg.PropsEmojiChanged { text: t })
+            action_pill_btn("p_em_ap", "Apply", true, false, pal, Msg.PropsApplyEmoji, mut v)
+            action_pill_btn("p_em_cl", "Clear", false, false, pal, Msg.PropsClearEmoji, mut v)
+            action_pill_btn("p_em_al", "All…", false, false, pal, Msg.OpenEmojiPicker { from_props: true }, mut v)
+        })
+        let sug = suggested_emojis()
+        for r in 0..2u64 {
+            v.row_ix(r, ui.Box { w: .Fill, h: .Hug, gap: 2.0 }, |mut v| {
+                for c in 0..16u64 {
+                    let idx = r * 16u64 + c
+                    if idx < sug.len() {
+                        let em = sug[idx].clone()
+                        let eb_st = v.style(ui.Style { bg: .Some(ui.Color.clear()), hover_bg: .Some(pal.bg_hover), radius: 4.0, color: .Some(pal.text_primary), font: ui.Font { face: SYMBOL_FACE, size_pt: 13.0, explicit_face: true }, pad: ui.Insets.zero() })
+                        v.button_box("pe_${idx}", em.clone(), .Fixed { pt: 25.0 }, .Fixed { pt: 24.0 }, eb_st, Msg.PickEmoji { emoji: em })
+                    }
+                }
+            })
+        }
+        chrome_divider_h("p_d2", pal, mut v)
+        v.text("p_ow_h", "OWNER & GROUP", sub_st)
+        v.row("p_ow_r", ui.Box { w: .Fill, h: .Hug, gap: 8.0, align: .Center }, |mut v| {
+            v.text_box("ol", "Owner:", .Fixed { pt: 48.0 }, .Hug, lbl_st)
+            v.field("oi", "Owner", s.props_owner, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 30.0 }, style: fld_st }, |move t| Msg.PropsOwnerChanged { text: t })
+            v.text_box("gl", "Group:", .Fixed { pt: 48.0 }, .Hug, lbl_st)
+            v.field("gi", "Group", s.props_group, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 30.0 }, style: fld_st }, |move t| Msg.PropsGroupChanged { text: t })
+            action_pill_btn("ow_ap", "Apply", false, false, pal, Msg.PropsApplyOwner, mut v)
+        })
+        chrome_divider_h("p_d3", pal, mut v)
+        let d0 = (s.props_mode >> 6) & 7u64
+        let d1 = (s.props_mode >> 3) & 7u64
+        let d2 = s.props_mode & 7u64
+        v.row("p_pm_h", ui.Box { w: .Fill, h: .Hug, align: .Center }, |mut v| {
+            v.text_box("pmt", "PERMISSIONS", .Fill, .Hug, sub_st)
+            v.text("pmo", "0${d0}${d1}${d2}  (${format_mode_rwx(s.props_mode)})", val_st)
+        })
+        v.row("p_p0", ui.Box { w: .Fill, h: .Hug, gap: 12.0, align: .Center }, |mut v| {
+            v.text_box("l0", "Owner:", .Fixed { pt: 58.0 }, .Hug, lbl_st)
+            setting_checkbox_row("b8", "Read", (s.props_mode & 0o400u64) != 0u64, pal, Msg.PropsToggleBit { bit: 0o400u64 }, mut v)
+            setting_checkbox_row("b7", "Write", (s.props_mode & 0o200u64) != 0u64, pal, Msg.PropsToggleBit { bit: 0o200u64 }, mut v)
+            setting_checkbox_row("b6", "Exec", (s.props_mode & 0o100u64) != 0u64, pal, Msg.PropsToggleBit { bit: 0o100u64 }, mut v)
+        })
+        v.row("p_p1", ui.Box { w: .Fill, h: .Hug, gap: 12.0, align: .Center }, |mut v| {
+            v.text_box("l1", "Group:", .Fixed { pt: 58.0 }, .Hug, lbl_st)
+            setting_checkbox_row("b5", "Read", (s.props_mode & 0o040u64) != 0u64, pal, Msg.PropsToggleBit { bit: 0o040u64 }, mut v)
+            setting_checkbox_row("b4", "Write", (s.props_mode & 0o020u64) != 0u64, pal, Msg.PropsToggleBit { bit: 0o020u64 }, mut v)
+            setting_checkbox_row("b3", "Exec", (s.props_mode & 0o010u64) != 0u64, pal, Msg.PropsToggleBit { bit: 0o010u64 }, mut v)
+        })
+        v.row("p_p2", ui.Box { w: .Fill, h: .Hug, gap: 12.0, align: .Center }, |mut v| {
+            v.text_box("l2", "Other:", .Fixed { pt: 58.0 }, .Hug, lbl_st)
+            setting_checkbox_row("b2", "Read", (s.props_mode & 0o004u64) != 0u64, pal, Msg.PropsToggleBit { bit: 0o004u64 }, mut v)
+            setting_checkbox_row("b1", "Write", (s.props_mode & 0o002u64) != 0u64, pal, Msg.PropsToggleBit { bit: 0o002u64 }, mut v)
+            setting_checkbox_row("b0", "Exec", (s.props_mode & 0o001u64) != 0u64, pal, Msg.PropsToggleBit { bit: 0o001u64 }, mut v)
+        })
+        v.row("p_btns", ui.Box { w: .Fill, h: .Hug, gap: 8.0, justify: .End }, |mut v| {
+            action_pill_btn("p_hs", "SHA-256 Hash", false, false, pal, Msg.ComputeHash, mut v)
+            action_pill_btn("p_ap", "Apply Permissions", true, false, pal, Msg.PropsApplyPerms, mut v)
+            action_pill_btn("p_cl", "Close", false, false, pal, Msg.CloseOverlay, mut v)
+        })
+    })
+}
+
+fn draw_bookmark_menu(s: AppState, pal: Palette, mut v: ui.View<Msg>) {
+    let idx = s.bm_edit_idx
+    if idx >= s.bookmark_entries.len() { return }
+    let scrim_st = v.style(ui.Style { overlay: true, blocks_input: true, bg: .Some(ui.Color.clear()) })
+    let menu_st = v.style(ui.Style {
+        bg: .Some(pal.bg_elevated)
+        border_w: 1.0
+        border: .Some(pal.border_strong.with_alpha(0.65))
+        radius: 8.0
+        shadow_blur: 18.0
+        shadow_dy: 6.0
+        shadow_alpha: 0.32
+        pad: ui.Insets.all(6.0)
+    })
+    let vp = v.vp()
+    let mx = if s.ctx_x + 216.0 > vp.w { std.num.max<f32>(8.0, vp.w - 220.0) } else { std.num.max<f32>(8.0, s.ctx_x) }
+    let my = if s.ctx_y + 220.0 > vp.h { std.num.max<f32>(8.0, vp.h - 224.0) } else { std.num.max<f32>(8.0, s.ctx_y) }
+
+    v.col("bm_scrim", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets { left: mx, top: my, right: 0.0, bottom: 0.0, specified: true }, style: scrim_st }, |mut v| {
+        v.on_click(Msg.CloseOverlay)
+        v.col("bm_card", ui.Box { w: .Fixed { pt: 208.0 }, h: .Hug, gap: 1.0, style: menu_st }, |mut v| {
+            v.on_click(Msg.Noop)
+            menu_row_btn("bm_op", "folder_open", "Open", "", false, pal, Msg.GoBookmark { idx }, mut v)
+            menu_row_btn("bm_nt", "plus", "Open in New Tab", "", false, pal, Msg.OpenBookmarkInNewTab { idx }, mut v)
+            chrome_divider_h("bm_d1", pal, mut v)
+            menu_row_btn("bm_rn", "pencil", "Rename Bookmark…", "", false, pal, Msg.OpenRenameBookmark { idx }, mut v)
+            if idx > 0u64 {
+                menu_row_btn("bm_up", "chevron_up", "Move Up", "", false, pal, Msg.MoveBookmark { idx, delta: -1i64 }, mut v)
+            }
+            if idx + 1u64 < s.bookmark_entries.len() {
+                menu_row_btn("bm_dn", "chevron_down", "Move Down", "", false, pal, Msg.MoveBookmark { idx, delta: 1i64 }, mut v)
+            }
+            chrome_divider_h("bm_d2", pal, mut v)
+            menu_row_btn("bm_rm", "trash", "Remove Bookmark", "", true, pal, Msg.RemoveBookmark { idx }, mut v)
+        })
+    })
+}
+
+fn draw_overlay(s: AppState, pal: Palette, mut v: ui.View<Msg>) needs { std.sys.Env } {
+    let fld_st = v.style(ui.Style { bg: .Some(pal.bg_base), border_w: 1.0, border: .Some(pal.border_subtle), radius: 6.0, color: .Some(pal.text_primary), font: ui.Font { size_pt: 12.5 }, pad: ui.Insets.xy(10.0, 6.0) })
+    let lbl_st = v.style(ui.Style { color: .Some(pal.text_secondary), font: ui.Font { size_pt: 12.0 } })
+    let sub_st = v.style(ui.Style { color: .Some(pal.text_muted), font: ui.Font { size_pt: 10.5 } })
+    let mono_st = v.style(ui.Style { color: .Some(pal.text_primary), font: mono_font(11.5) })
+
+    match s.overlay {
+        OverlayKind.None => (),
+        OverlayKind.ContextMenu => draw_context_menu(s, pal, mut v),
+        OverlayKind.PaneTheme => draw_pane_appearance(s, pal, mut v),
+        OverlayKind.Properties => draw_properties_dialog(s, pal, mut v),
+        OverlayKind.Settings => draw_settings_view(s, pal, mut v),
+        OverlayKind.NewFolder => {
+            dialog_card_frame("dlg_nf", "New Folder", 380.0, pal, Msg.CloseOverlay, mut v, |mut v| {
+                v.field("in", "Folder name", s.dialog_text, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 34.0 }, style: fld_st }, |move t| Msg.DialogInputChanged { text: t })
+                v.row("b", ui.Box { w: .Fill, h: .Hug, gap: 8.0, justify: .End }, |mut v| {
+                    action_pill_btn("c", "Cancel", false, false, pal, Msg.CloseOverlay, mut v)
+                    action_pill_btn("o", "Create", true, false, pal, Msg.SubmitDialog, mut v)
+                })
+            })
+        },
+        OverlayKind.NewFile => {
+            dialog_card_frame("dlg_nfi", "New File", 380.0, pal, Msg.CloseOverlay, mut v, |mut v| {
+                v.field("in", "File name", s.dialog_text, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 34.0 }, style: fld_st }, |move t| Msg.DialogInputChanged { text: t })
+                v.row("b", ui.Box { w: .Fill, h: .Hug, gap: 8.0, justify: .End }, |mut v| {
+                    action_pill_btn("c", "Cancel", false, false, pal, Msg.CloseOverlay, mut v)
+                    action_pill_btn("o", "Create", true, false, pal, Msg.SubmitDialog, mut v)
+                })
+            })
+        },
+        OverlayKind.Rename => {
+            dialog_card_frame("dlg_ren", "Rename", 400.0, pal, Msg.CloseOverlay, mut v, |mut v| {
+                v.field("in", "New name", s.dialog_text, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 34.0 }, style: fld_st }, |move t| Msg.DialogInputChanged { text: t })
+                v.row("b", ui.Box { w: .Fill, h: .Hug, gap: 8.0, justify: .End }, |mut v| {
+                    action_pill_btn("c", "Cancel", false, false, pal, Msg.CloseOverlay, mut v)
+                    action_pill_btn("o", "Rename", true, false, pal, Msg.SubmitDialog, mut v)
+                })
+            })
+        },
+        OverlayKind.BatchRename => {
+            dialog_card_frame("dlg_br", "Batch Rename", 500.0, pal, Msg.CloseOverlay, mut v, |mut v| {
+                v.field("pat", "Pattern ({name}_{n:3}.{ext})", s.batch_pattern, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 32.0 }, style: fld_st }, |move t| Msg.BatchPatternChanged { text: t })
+                v.row("fr", ui.Box { w: .Fill, h: .Hug, gap: 8.0 }, |mut v| {
+                    v.field("f", "Find text", s.batch_find, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 32.0 }, style: fld_st }, |move t| Msg.BatchFindChanged { text: t })
+                    v.field("r", "Replace with", s.batch_repl, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 32.0 }, style: fld_st }, |move t| Msg.BatchReplaceChanged { text: t })
+                })
+                setting_checkbox_row("br_rx", "Regular expression mode", s.batch_regex, pal, Msg.BatchToggleRegex, mut v)
+                v.text("pv_h", "LIVE PREVIEW", sub_st)
+                scroll_with_bar("br_pv", ui.Box { w: .Fill, h: .Fixed { pt: 140.0 }, gap: 2.0 }, s, pal, mut v, |mut v| {
+                    let tab = active_tab_ref(s)
+                    let shown = 0u64
+                    for i in 0..tab.items.len() {
+                        if shown >= 20u64 { break }
+                        let nm = tab.items[i].name
+                        let nn = batch_format_name(s.batch_pattern, s.batch_find, s.batch_repl, nm.clone(), i)
+                        if nn != nm {
+                            v.text_box("pv_${i}", "${nm}  →  ${nn}", .Fill, .Hug, mono_st)
+                            shown += 1u64
+                        }
+                    }
+                    if shown == 0u64 {
+                        v.text("none", "Enter a pattern or find/replace rule to preview changes.", sub_st)
+                    }
+                })
+                v.row("b", ui.Box { w: .Fill, h: .Hug, gap: 8.0, justify: .End }, |mut v| {
+                    action_pill_btn("c", "Cancel", false, false, pal, Msg.CloseOverlay, mut v)
+                    action_pill_btn("o", "Apply Rename", true, false, pal, Msg.SubmitDialog, mut v)
+                })
+            })
+        },
+        OverlayKind.ConfirmDelete => {
+            dialog_card_frame("dlg_cd", "Confirm Permanent Delete", 400.0, pal, Msg.CloseOverlay, mut v, |mut v| {
+                v.text("m", "Permanently delete the selected item(s)? This cannot be undone.", lbl_st)
+                v.row("b", ui.Box { w: .Fill, h: .Hug, gap: 8.0, justify: .End }, |mut v| {
+                    action_pill_btn("c", "Cancel", false, false, pal, Msg.CloseOverlay, mut v)
+                    action_pill_btn("o", "Delete Permanently", false, true, pal, Msg.ConfirmDeletePermanent, mut v)
+                })
+            })
+        },
+        OverlayKind.EmojiPicker => {
+            dialog_card_frame("dlg_ep", "Insert Emoji", 420.0, pal, Msg.CloseOverlay, mut v, |mut v| {
+                v.field("es", "Search emoji…", s.emoji_search, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 32.0 }, style: fld_st }, |move t| Msg.EmojiSearchChanged { text: t })
+                let cats: Vec<str> = ["All", "Symbols", "Files", "Media"]
+                ui.kit.segments(mut v, "ec", cats.view_of(), s.emoji_cat, 384.0, ui_tokens_theme(pal), |idx| Msg.EmojiCatSet { idx })
+                let items = emoji_catalog_for(s.emoji_cat, s.emoji_search)
+                scroll_with_bar("eg", ui.Box { w: .Fill, h: .Fixed { pt: 180.0 }, gap: 4.0 }, s, pal, mut v, |mut v| {
+                    let rows = (items.len() + 7u64) / 8u64
+                    for r in 0..rows {
+                        v.row_ix(r, ui.Box { w: .Fill, h: .Hug, gap: 4.0 }, |mut v| {
+                            for c in 0..8u64 {
+                                let idx = r * 8u64 + c
+                                if idx < items.len() {
+                                    let em = items[idx].clone()
+                                    let eb = v.style(ui.Style { bg: .Some(pal.bg_elevated), hover_bg: .Some(pal.bg_selected), radius: 6.0, font: ui.Font { face: SYMBOL_FACE, size_pt: 18.0, explicit_face: true }, pad: ui.Insets.zero() })
+                                    v.button_box("em_${idx}", em.clone(), .Fixed { pt: 44.0 }, .Fixed { pt: 40.0 }, eb, Msg.PickEmoji { emoji: em })
+                                }
+                            }
+                        })
+                    }
+                })
+            })
+        },
+        OverlayKind.OpenWith => {
+            dialog_card_frame("dlg_ow", "Open With", 420.0, pal, Msg.CloseOverlay, mut v, |mut v| {
+                v.text("d", "Choose an application:", lbl_st)
+                scroll_with_bar("ol", ui.Box { w: .Fill, h: .Fixed { pt: 220.0 }, gap: 2.0 }, s, pal, mut v, |mut v| {
+                    for i in 0..s.open_with_apps.len() {
+                        let a = s.open_with_apps[i]
+                        let sel = s.open_with_sel == i
+                        let rst = v.style(ui.Style { bg: .Some(if sel { pal.bg_selected } else { ui.Color.clear() }), hover_bg: .Some(pal.bg_hover), color: .Some(pal.text_primary), radius: 5.0, pad: ui.Insets.xy(8.0, 6.0) })
+                        v.row_ix(i, ui.Box { w: .Fill, h: .Hug, gap: 8.0, align: .Center, style: rst }, |mut v| {
+                            v.on_click(Msg.OpenWithSelect { idx: i })
+                            icon_text("ai", "file_code", 14.0, pal.accent, mut v)
+                            v.text("an", a.name, lbl_st)
+                        })
+                    }
+                })
+                setting_checkbox_row("oa", "Always use this application", s.open_with_always, pal, Msg.OpenWithToggleAlways, mut v)
+                v.row("b", ui.Box { w: .Fill, h: .Hug, gap: 8.0, justify: .End }, |mut v| {
+                    action_pill_btn("c", "Cancel", false, false, pal, Msg.CloseOverlay, mut v)
+                    action_pill_btn("o", "Open", true, false, pal, Msg.OpenWithLaunch, mut v)
+                })
+            })
+        },
+        OverlayKind.MoveCopy => {
+            let t = if s.move_copy_is_move { "Move to…" } else { "Copy to…" }
+            dialog_card_frame("dlg_mc", t, 440.0, pal, Msg.CloseOverlay, mut v, |mut v| {
+                v.field("md", "Destination directory", s.dialog_text, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 34.0 }, style: fld_st }, |move x| Msg.DialogInputChanged { text: x })
+                v.text("plh", "QUICK PLACES", sub_st)
+                v.row("pl", ui.Box { w: .Fill, h: .Hug, gap: 4.0 }, |mut v| {
+                    action_pill_btn("p0", "Home", false, false, pal, Msg.MoveCopySetDest { path: s.home_path.clone() }, mut v)
+                    action_pill_btn("p1", "Desktop", false, false, pal, Msg.MoveCopySetDest { path: join_path(s.home_path, "Desktop") }, mut v)
+                    action_pill_btn("p2", "Docs", false, false, pal, Msg.MoveCopySetDest { path: join_path(s.home_path, "Documents") }, mut v)
+                    action_pill_btn("p3", "Downloads", false, false, pal, Msg.MoveCopySetDest { path: join_path(s.home_path, "Downloads") }, mut v)
+                })
+                v.text("cfh", "CONFLICT POLICY", sub_st)
+                let cfs: Vec<str> = ["Ask", "Skip", "Overwrite", "Keep Both"]
+                ui.kit.segments(mut v, "cf", cfs.view_of(), s.move_copy_conflict, 404.0, ui_tokens_theme(pal), |idx| Msg.MoveCopySetConflict { idx })
+                v.row("b", ui.Box { w: .Fill, h: .Hug, gap: 8.0, justify: .End }, |mut v| {
+                    action_pill_btn("c", "Cancel", false, false, pal, Msg.CloseOverlay, mut v)
+                    action_pill_btn("o", if s.move_copy_is_move { "Move" } else { "Copy" }, true, false, pal, Msg.SubmitDialog, mut v)
+                })
+            })
+        },
+        OverlayKind.SelectMatching => {
+            dialog_card_frame("dlg_sm", "Select Items Matching", 400.0, pal, Msg.CloseOverlay, mut v, |mut v| {
+                v.field("sp", "Glob pattern (e.g. *.jpg, report*)", s.dialog_text, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 34.0 }, style: fld_st }, |move t| Msg.DialogInputChanged { text: t })
+                let cnt = 0u64
+                let tab = active_tab_ref(s)
+                if !s.dialog_text.trim().is_empty() {
+                    for i in 0..tab.items.len() {
+                        if glob_match(s.dialog_text.trim(), tab.items[i].name) { cnt += 1u64 }
+                    }
+                }
+                v.text("mc", "${cnt} matching items", sub_st)
+                v.row("b", ui.Box { w: .Fill, h: .Hug, gap: 8.0, justify: .End }, |mut v| {
+                    action_pill_btn("c", "Cancel", false, false, pal, Msg.CloseOverlay, mut v)
+                    action_pill_btn("o", "Select", true, false, pal, Msg.SubmitDialog, mut v)
+                })
+            })
+        },
+        OverlayKind.RunProgram => {
+            dialog_card_frame("dlg_rp", "Run Executable", 420.0, pal, Msg.CloseOverlay, mut v, |mut v| {
+                v.text("d", "Do you want to run this file or display its contents?", lbl_st)
+                v.text("p", s.dialog_text, mono_st)
+                v.row("b", ui.Box { w: .Fill, h: .Hug, gap: 6.0, justify: .End }, |mut v| {
+                    action_pill_btn("c", "Cancel", false, false, pal, Msg.CloseOverlay, mut v)
+                    action_pill_btn("dp", "Display", false, false, pal, Msg.RunProgramMode { mode: 0u64 }, mut v)
+                    action_pill_btn("tm", "Run in Terminal", false, false, pal, Msg.RunProgramMode { mode: 1u64 }, mut v)
+                    action_pill_btn("rn", "Run", true, false, pal, Msg.RunProgramMode { mode: 2u64 }, mut v)
+                })
+            })
+        },
+        OverlayKind.ConnectServer => {
+            dialog_card_frame("dlg_cs", "Connect to Server", 440.0, pal, Msg.CloseOverlay, mut v, |mut v| {
+                let sch: Vec<str> = ["SFTP", "SMB", "FTP", "WebDAV"]
+                ui.kit.segments(mut v, "cs_s", sch.view_of(), s.server_scheme, 404.0, ui_tokens_theme(pal), |idx| Msg.ServerSchemeSet { idx })
+                v.field("ch", "Host (server.example.com)", s.dialog_text, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 32.0 }, style: fld_st }, |move t| Msg.DialogInputChanged { text: t })
+                v.row("cu", ui.Box { w: .Fill, h: .Hug, gap: 8.0 }, |mut v| {
+                    v.field("u", "Username", s.dialog_text2, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 32.0 }, style: fld_st }, |move t| Msg.DialogInput2Changed { text: t })
+                    v.field("p", "Port", s.server_port, ui.FieldSpec { w: .Fixed { pt: 90.0 }, h: .Fixed { pt: 32.0 }, style: fld_st }, |move t| Msg.ServerPortChanged { text: t })
+                })
+                v.field("cp", "Remote path (/)", s.dialog_text3, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 32.0 }, style: fld_st }, |move t| Msg.DialogInput3Changed { text: t })
+                v.row("b", ui.Box { w: .Fill, h: .Hug, gap: 8.0, justify: .End }, |mut v| {
+                    action_pill_btn("c", "Cancel", false, false, pal, Msg.CloseOverlay, mut v)
+                    action_pill_btn("o", "Connect", true, false, pal, Msg.SubmitDialog, mut v)
+                })
+            })
+        },
+        OverlayKind.CreateArchive => {
+            dialog_card_frame("dlg_ca", "Create Archive", 430.0, pal, Msg.CloseOverlay, mut v, |mut v| {
+                v.field("nm", "Archive name", s.dialog_text, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 32.0 }, style: fld_st }, |move t| Msg.DialogInputChanged { text: t })
+                v.text("fl", "FORMAT", sub_st)
+                let fmts: Vec<str> = ["zip", "tar.gz", "tar.xz", "tar.zst", "7z"]
+                ui.kit.segments(mut v, "fm", fmts.view_of(), s.archive_fmt_idx, 396.0, ui_tokens_theme(pal), |idx| Msg.ArchiveFmtSet { idx })
+                v.field("pw", "Password (optional, zip/7z)", s.dialog_text2, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 32.0 }, style: fld_st }, |move t| Msg.DialogInput2Changed { text: t })
+                v.field("pc", "Confirm password", s.dialog_text3, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 32.0 }, style: fld_st }, |move t| Msg.DialogInput3Changed { text: t })
+                v.row("b", ui.Box { w: .Fill, h: .Hug, gap: 8.0, justify: .End }, |mut v| {
+                    action_pill_btn("c", "Cancel", false, false, pal, Msg.CloseOverlay, mut v)
+                    action_pill_btn("o", "Create", true, false, pal, Msg.SubmitDialog, mut v)
+                })
+            })
+        },
+        OverlayKind.ExtractArchive => {
+            dialog_card_frame("dlg_ea", "Extract Archive", 420.0, pal, Msg.CloseOverlay, mut v, |mut v| {
+                v.field("ed", "Destination directory", s.dialog_text, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 32.0 }, style: fld_st }, |move t| Msg.DialogInputChanged { text: t })
+                v.field("ep", "Password (optional)", s.dialog_text2, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 32.0 }, style: fld_st }, |move t| Msg.DialogInput2Changed { text: t })
+                v.row("b", ui.Box { w: .Fill, h: .Hug, gap: 8.0, justify: .End }, |mut v| {
+                    action_pill_btn("c", "Cancel", false, false, pal, Msg.CloseOverlay, mut v)
+                    action_pill_btn("o", "Extract", true, false, pal, Msg.SubmitDialog, mut v)
+                })
+            })
+        },
+        OverlayKind.ColumnChooser => {
+            let lang = s.extra.lang
+            dialog_card_frame("dlg_cc", tr_fallback(lang, "columns.title", "Visible Columns"), 430.0, pal, Msg.CloseOverlay, mut v, |mut v| {
+                v.text("h", "Name always appears first. Toggle & reorder Details columns:", sub_st)
+                let order = parse_col_order(s.extra.col_order.clone())
+                for oi in 0..order.len() {
+                    let cid = order[oi]
+                    let is_on = if cid == 0u64 { s.show_col_size }
+                        else if cid == 1u64 { s.show_col_mod }
+                        else if cid == 2u64 { s.extra.col_type }
+                        else if cid == 3u64 { s.extra.col_created }
+                        else if cid == 4u64 { s.extra.col_accessed }
+                        else if cid == 5u64 { s.extra.col_owner }
+                        else if cid == 6u64 { s.extra.col_group }
+                        else { s.extra.col_perms }
+                    let clbl = if cid == 0u64 { tr_fallback(lang, "col.size", "Size") }
+                        else if cid == 1u64 { tr_fallback(lang, "col.modified", "Modified") }
+                        else if cid == 2u64 { tr_fallback(lang, "col.type", "Type") }
+                        else if cid == 3u64 { tr_fallback(lang, "col.created", "Created") }
+                        else if cid == 4u64 { tr_fallback(lang, "col.accessed", "Accessed") }
+                        else if cid == 5u64 { tr_fallback(lang, "col.owner", "Owner") }
+                        else if cid == 6u64 { tr_fallback(lang, "col.group", "Group") }
+                        else { tr_fallback(lang, "col.permissions", "Permissions") }
+                    v.row_ix(oi, ui.Box { w: .Fill, h: .Hug, gap: 6.0, align: .Center }, |mut v| {
+                        v.row("ck", ui.Box { w: .Fill, h: .Hug }, |mut v| {
+                            setting_checkbox_row("c_${cid}", clbl, is_on, pal, Msg.ToggleColumn { idx: cid }, mut v)
+                        })
+                        if oi > 0u64 {
+                            toolbar_icon_btn("up_${cid}", "chevron_up", false, pal, Msg.MoveColumnOrder { idx: cid, delta: -1i64 }, mut v)
+                        } else {
+                            v.spacer("usp_${cid}", .Fixed { pt: 28.0 }, .Fixed { pt: 1.0 })
+                        }
+                        if oi + 1u64 < order.len() {
+                            toolbar_icon_btn("dn_${cid}", "chevron_down", false, pal, Msg.MoveColumnOrder { idx: cid, delta: 1i64 }, mut v)
+                        } else {
+                            v.spacer("dsp_${cid}", .Fixed { pt: 28.0 }, .Fixed { pt: 1.0 })
+                        }
+                    })
+                }
+                chrome_divider_h("ccd", pal, mut v)
+                v.text("gcl", "GRID CAPTION 1", sub_st)
+                let caps: Vec<str> = ["None", "Size", "Modified", "Type"]
+                ui.kit.segments(mut v, "gc1", caps.view_of(), s.extra.grid_cap1, 390.0, ui_tokens_theme(pal), |idx| Msg.SetGridCap { slot: 0u64, idx })
+                v.text("gc2l", "GRID CAPTION 2", sub_st)
+                ui.kit.segments(mut v, "gc2", caps.view_of(), s.extra.grid_cap2, 390.0, ui_tokens_theme(pal), |idx| Msg.SetGridCap { slot: 1u64, idx })
+                v.row("b", ui.Box { w: .Fill, h: .Hug, gap: 8.0, justify: .End }, |mut v| {
+                    action_pill_btn("rs", "Reset", false, false, pal, Msg.ResetColumns, mut v)
+                    action_pill_btn("o", "Done", true, false, pal, Msg.CloseOverlay, mut v)
+                })
+            })
+        },
+        OverlayKind.CommandPalette => {
+            dialog_card_frame("dlg_cp", "Command Palette", 480.0, pal, Msg.CloseOverlay, mut v, |mut v| {
+                v.field("pq", "Type a command…", s.palette_query, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 36.0 }, style: fld_st }, |move t| Msg.PaletteQueryChanged { text: t })
+                let q = s.palette_query.trim()
+                scroll_with_bar("pl", ui.Box { w: .Fill, h: .Fixed { pt: 290.0 }, gap: 2.0 }, s, pal, mut v, |mut v| {
+                    if q.is_empty() || contains_ci("New Folder", q) { menu_row_btn("cp_nf", "folder_plus", "New Folder", "Ctrl+Shift+N", false, pal, Msg.OpenNewFolder, mut v) }
+                    if q.is_empty() || contains_ci("New File", q) { menu_row_btn("cp_nfi", "file_plus", "New File", "Ctrl+Alt+N", false, pal, Msg.OpenNewFile, mut v) }
+                    if q.is_empty() || contains_ci("New Window", q) { menu_row_btn("cp_nw", "plus", "New Window", "Ctrl+N", false, pal, Msg.WinNewWindow, mut v) }
+                    if q.is_empty() || contains_ci("Split Vertical", q) { menu_row_btn("cp_sv", "split_v", "Split Vertical", "Ctrl+Shift+V", false, pal, Msg.SplitPane { horizontal: false }, mut v) }
+                    if q.is_empty() || contains_ci("Split Horizontal", q) { menu_row_btn("cp_sh", "split_h", "Split Horizontal", "Ctrl+Shift+H", false, pal, Msg.SplitPane { horizontal: true }, mut v) }
+                    if q.is_empty() || contains_ci("Toggle Minimal Toolbar", q) { menu_row_btn("cp_mr", "panel_top", "Toggle Ribbon / Minimal Toolbar", "Ctrl+Shift+R", false, pal, Msg.ToggleMinimalRibbon, mut v) }
+                    if q.is_empty() || contains_ci("Toggle Terminal", q) { menu_row_btn("cp_tm", "terminal", "Toggle Terminal Panel", "Ctrl+`", false, pal, Msg.ToggleTerminal, mut v) }
+                    if q.is_empty() || contains_ci("Go to File Finder", q) { menu_row_btn("cp_gf", "search", "Go to File…", "Ctrl+P", false, pal, Msg.ToggleFinder, mut v) }
+                    if q.is_empty() || contains_ci("Recursive Search", q) { menu_row_btn("cp_sr", "search", "Recursive Search", "Ctrl+F", false, pal, Msg.ToggleSearch, mut v) }
+                    if q.is_empty() || contains_ci("Transfers", q) { menu_row_btn("cp_tr", "download", "Show Transfers", "Ctrl+J", false, pal, Msg.OpenTransfers, mut v) }
+                    if q.is_empty() || contains_ci("Batch Rename", q) { menu_row_btn("cp_br", "pencil", "Batch Rename…", "Shift+F2", false, pal, Msg.OpenBatchRename, mut v) }
+                    if q.is_empty() || contains_ci("Select Matching", q) { menu_row_btn("cp_sm", "check", "Select Items Matching…", "", false, pal, Msg.OpenSelectMatching, mut v) }
+                    if q.is_empty() || contains_ci("Choose Columns", q) { menu_row_btn("cp_cc", "table", "Choose Columns…", "", false, pal, Msg.OpenColumnChooser, mut v) }
+                    if q.is_empty() || contains_ci("Connect to Server", q) { menu_row_btn("cp_cs", "globe", "Connect to Server…", "", false, pal, Msg.OpenConnectServer, mut v) }
+                    if q.is_empty() || contains_ci("Create Archive", q) { menu_row_btn("cp_ca", "file_archive", "Create Archive…", "", false, pal, Msg.OpenCreateArchive, mut v) }
+                    if q.is_empty() || contains_ci("Cycle Theme", q) { menu_row_btn("cp_th", "palette", "Cycle Theme", "Ctrl+Shift+T", false, pal, Msg.CycleTheme, mut v) }
+                    if q.is_empty() || contains_ci("Settings", q) { menu_row_btn("cp_st", "settings", "Open Settings", "Ctrl+,", false, pal, Msg.OpenSettings, mut v) }
+                    if q.is_empty() || contains_ci("Toggle Fullscreen", q) { menu_row_btn("cp_fs", "square", "Toggle Fullscreen", "F11", false, pal, Msg.WinToggleFullscreen, mut v) }
+                })
+            })
+        },
+        OverlayKind.HashResult => {
+            dialog_card_frame("dlg_hs", "SHA-256 Checksum", 480.0, pal, Msg.CloseOverlay, mut v, |mut v| {
+                v.text("h", s.hash_text, mono_st)
+                v.row("b", ui.Box { w: .Fill, h: .Hug, gap: 8.0, justify: .End }, |mut v| {
+                    action_pill_btn("cp", "Copy Hash", true, false, pal, Msg.CopyHash, mut v)
+                    action_pill_btn("cl", "Close", false, false, pal, Msg.CloseOverlay, mut v)
+                })
+            })
+        },
+        OverlayKind.RenameBookmark => {
+            dialog_card_frame("dlg_rbm", "Rename Bookmark (folder unchanged)", 400.0, pal, Msg.CloseOverlay, mut v, |mut v| {
+                v.field("in", "Bookmark label", s.dialog_text, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 34.0 }, style: fld_st }, |move t| Msg.DialogInputChanged { text: t })
+                v.row("b", ui.Box { w: .Fill, h: .Hug, gap: 8.0, justify: .End }, |mut v| {
+                    action_pill_btn("c", "Cancel", false, false, pal, Msg.CloseOverlay, mut v)
+                    action_pill_btn("o", "Save", true, false, pal, Msg.RenameBookmarkSubmit, mut v)
+                })
+            })
+        },
+        OverlayKind.BookmarkMenu => draw_bookmark_menu(s, pal, mut v),
+        OverlayKind.MessageBox => {
+            dialog_card_frame("dlg_mb", s.msg_title, 400.0, pal, Msg.CloseOverlay, mut v, |mut v| {
+                v.text("m", s.msg_body, lbl_st)
+                v.row("b", ui.Box { w: .Fill, h: .Hug, justify: .End }, |mut v| {
+                    action_pill_btn("o", "OK", true, false, pal, Msg.CloseOverlay, mut v)
+                })
+            })
+        },
+    }
+}

@@ -1,0 +1,226 @@
+namespace sucuri_bridge
+
+pub const PROTOCOL_VERSION: i64 = 1
+pub const MAX_FRAME_BYTES: u64 = 16777216
+
+pub const ERR_INVALID_REQUEST: str = "invalid_request"
+pub const ERR_UNSUPPORTED_METHOD: str = "unsupported_method"
+pub const ERR_UNSUPPORTED_VER: str = "unsupported_version"
+pub const ERR_INVALID_PATH: str = "invalid_path"
+pub const ERR_NOT_FOUND: str = "not_found"
+pub const ERR_PERMISSION_DENIED: str = "permission_denied"
+pub const ERR_ALREADY_EXISTS: str = "already_exists"
+pub const ERR_CONFLICT: str = "conflict"
+pub const ERR_CANCELLED: str = "cancelled"
+pub const ERR_TIMEOUT: str = "timeout"
+pub const ERR_OVERLOADED: str = "overloaded"
+pub const ERR_CLOSED: str = "closed"
+pub const ERR_IO_ERROR: str = "io_error"
+pub const ERR_INTERNAL_ERROR: str = "internal_error"
+
+pub enum InMsg {
+    Frame { raw: Vec<u8> }
+    Eof
+    ReadError
+    PtyData { id: str, chunk: str }
+    PtyExit { id: str, code: i64 }
+}
+
+pub fn invalidf(msg: str) -> BridgeError {
+    berr(ERR_INVALID_REQUEST, msg)
+}
+
+pub fn notfoundf(msg: str) -> BridgeError {
+    berr(ERR_NOT_FOUND, msg)
+}
+
+pub fn normalize_method(method: str) -> str {
+    if method == "fs.readText" { return "fs.read_text" }
+    if method == "fs.extractText" { return "fs.extract_text" }
+    if method == "fs.hashFile" { return "fs.hash_file" }
+    if method == "fs.probeMedia" { return "fs.probe_media" }
+    if method == "fs.gitStatus" { return "fs.git_status" }
+    if method == "fs.setStarred" { return "fs.set_starred" }
+    if method == "fs.starredPaths" { return "fs.starred_paths" }
+    if method == "fs.setEmblems" { return "fs.set_emblems" }
+    if method == "fs.setEmoji" { return "fs.set_emoji" }
+    if method == "fs.getFolderView" { return "fs.get_folder_view" }
+    if method == "fs.setFolderView" { return "fs.set_folder_view" }
+    if method == "fs.removeRecent" { return "fs.remove_recent" }
+    if method == "fs.recordRecent" { return "fs.record_recent" }
+    if method == "fs.listRecent" { return "fs.list_recent" }
+    if method == "fs.getMetadata" { return "fs.get_metadata" }
+    if method == "fs.setMetadata" { return "fs.set_metadata" }
+    if method == "fs.listTrash" { return "fs.list_trash" }
+    if method == "fs.xbelEntries" { return "fs.xbel_entries" }
+    if method == "fs.importXbel" { return "fs.import_xbel" }
+    if method == "fs.archiveCreate" { return "fs.archive_create" }
+    if method == "fs.archiveExtract" { return "fs.archive_extract" }
+    if method == "fs.archiveStatus" { return "fs.archive_status" }
+    if method == "fs.archiveCancel" { return "fs.archive_cancel" }
+    if method == "fs.extractZip" { return "fs.extract_zip" }
+    if method == "fs.zipPaths" { return "fs.zip_paths" }
+    if method == "fs.folderSize" { return "fs.folder_size" }
+    if method == "fs.indexSearch" { return "fs.index_search" }
+    if method == "fs.indexStatus" { return "fs.index_status" }
+    if method == "fs.indexRebuild" { return "fs.index_rebuild" }
+    if method == "config.getSettings" { return "config.get_settings" }
+    if method == "config.saveSettings" { return "config.save_settings" }
+    if method == "config.resetSettings" { return "config.reset_settings" }
+    if method == "config.listThemes" { return "config.list_themes" }
+    if method == "config.importTheme" { return "config.import_theme" }
+    if method == "system.templatesDir" { return "system.templates_dir" }
+    if method == "system.bookmarksDir" { return "system.bookmarks_dir" }
+    if method == "system.getBookmarks" { return "system.get_bookmarks" }
+    if method == "system.setBookmarks" { return "system.set_bookmarks" }
+    if method == "system.listActions" { return "system.list_actions" }
+    if method == "system.runAction" { return "system.run_action" }
+    if method == "system.openPath" { return "system.open_path" }
+    if method == "system.openFiles" { return "system.open_files" }
+    if method == "system.openTerminal" { return "system.open_terminal" }
+    if method == "system.openEditor" { return "system.open_editor" }
+    if method == "system.runProgram" { return "system.run_program" }
+    if method == "system.runProgramInTerm" { return "system.run_program_in_terminal" }
+    if method == "system.openWith" { return "system.open_with" }
+    if method == "system.openWithApp" { return "system.open_with_app" }
+    if method == "system.setDefaultApp" { return "system.set_default_app" }
+    if method == "system.setWallpaper" { return "system.set_wallpaper" }
+    if method == "system.isDefaultManager" { return "system.is_default_manager" }
+    if method == "system.setDefaultManager" { return "system.set_default_manager" }
+    if method == "system.logError" { return "system.log_error" }
+    if method == "system.readLog" { return "system.read_log" }
+    if method == "system.clipboardWrite" { return "system.clipboard_write" }
+    if method == "system.clipboardWriteFiles" { return "system.clipboard_write_files" }
+    if method == "system.clipboardReadFiles" { return "system.clipboard_read_files" }
+    if method == "system.clipboardReadText" { return "system.clipboard_read_text" }
+    if method == "system.setUndoStatus" { return "system.set_undo_status" }
+    if method == "system.searchEmojis" { return "system.search_emojis" }
+    if method == "thumb.cacheKey" { return "thumb.cache_key" }
+    if method == "thumb.cacheGet" { return "thumb.cache_get" }
+    if method == "thumb.cachePut" { return "thumb.cache_put" }
+    if method == "thumb.cacheTotal" { return "thumb.cache_total" }
+    if method == "thumb.cacheEvict" { return "thumb.cache_evict" }
+    if method == "thumb.freedesktopName" { return "thumb.freedesktop_name" }
+    if method == "pdf.renderPage" { return "pdf.render_page" }
+    if method == "pdf.renderThumb" { return "pdf.render_thumb" }
+    if method == "pdf.extractText" { return "pdf.extract_text" }
+    method.clone()
+}
+
+pub fn encode_frame(v: std.json.Value) -> Vec<u8> {
+    let body = v.encode()
+    let out: Vec<u8> = []
+    out.push_u32_be(body.len().to_u32())
+    out.push_str(body)
+    out
+}
+
+pub fn write_frame(v: std.json.Value) needs { std.sys.Stdio } {
+    let out = encode_frame(v)
+    try { std.sys.Stdio.write_out(out.view_of())? } catch { std.sys.IoError { .. } => () }
+}
+
+pub fn send_response(id: str, move result: std.json.Value) needs { std.sys.Stdio } {
+    write_frame(jobj([
+        ("type", jstr("response")),
+        ("id", jstr(id)),
+        ("result", result),
+    ]))
+}
+
+pub fn send_error(id: str, code: str, message: str, retryable: bool) needs { std.sys.Stdio } {
+    let err = jobj([
+        ("code", jstr(code)),
+        ("message", jstr(message)),
+        ("retryable", jbool(retryable)),
+    ])
+    if id.is_empty() {
+        write_frame(jobj([
+            ("type", jstr("error")),
+            ("error", err),
+        ]))
+    } else {
+        write_frame(jobj([
+            ("type", jstr("error")),
+            ("id", jstr(id)),
+            ("error", err),
+        ]))
+    }
+}
+
+pub fn send_event(seq: u64, event: str, move params: std.json.Value) needs { std.sys.Stdio } {
+    write_frame(jobj([
+        ("type", jstr("event")),
+        ("event", jstr(event)),
+        ("seq", ju64(seq)),
+        ("params", params),
+    ]))
+}
+
+pub fn send_bridge_error(id: str, e: BridgeError) needs { std.sys.Stdio } {
+    send_error(id, e.code, e.message, e.retryable)
+}
+
+fn parse_u32_be(b: [u8], at: u64) -> u64 {
+    (b[at].to_u64() << 24u64) | (b[at + 1u64].to_u64() << 16u64) |
+        (b[at + 2u64].to_u64() << 8u64) | b[at + 3u64].to_u64()
+}
+
+pub fn reader_loop(sink: std.sync.Sink<InMsg>) needs { std.sys.Stdio } {
+    let buf = std.bytes.Bytes.new()
+    let done = false
+    while !done {
+        let got = try {
+            std.sys.Stdio.read_in(mut buf)?
+        } catch {
+            std.sys.IoError { .. } => 0u64,
+        }
+        if got == 0u64 {
+            let _ = sink.try_send(InMsg.Eof)
+            done = true
+            continue
+        }
+        let consumed = 0u64
+        let bad = false
+        while !bad {
+            let view = buf.view_of()
+            if view.len < consumed + 4u64 { break }
+            let n = parse_u32_be(view, consumed)
+            if n == 0u64 || n > MAX_FRAME_BYTES {
+                let _ = sink.try_send(InMsg.ReadError)
+                bad = true
+                break
+            }
+            if view.len < consumed + 4u64 + n { break }
+            let raw: Vec<u8> = []
+            raw.push_bytes(view[(consumed + 4u64)..(consumed + 4u64 + n)])
+            consumed += 4u64 + n
+            let _ = sink.try_send(InMsg.Frame { raw: raw })
+        }
+        if bad {
+            done = true
+            continue
+        }
+        if consumed > 0u64 {
+            let view = buf.view_of()
+            if consumed >= view.len {
+                buf = std.bytes.Bytes.new()
+            } else {
+                let rest = std.bytes.Bytes.new()
+                rest.push_bytes(view[consumed..])
+                buf = rest
+            }
+        }
+    }
+}
+
+pub fn send_worker_event(seq: u64, event: str, job: Option<std.json.Value>, stream: Option<std.json.Value>, params: std.json.Value) needs { std.sys.Stdio } {
+    let o = std.json.object()
+    o.push("type", jstr("event"))
+    o.push("event", jstr(event))
+    o.push("seq", ju64(seq))
+    if job is .Some(j) { o.push("job_id", j) }
+    if stream is .Some(st) { o.push("stream_id", st) }
+    o.push("params", params)
+    write_frame(o.finish())
+}

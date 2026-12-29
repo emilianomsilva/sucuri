@@ -1,0 +1,155 @@
+namespace sucuri_bridge
+
+fn pdf_tool(env_name: str, fallback: str) -> str needs { std.sys.Env } {
+    env_var(env_name) ?? fallback
+}
+
+pub fn pdf_info(path: str, password: str) -> std.json.Value needs { std.sys.Process, std.sys.Env } fails { BridgeError } {
+    if path.is_empty() { fail invalidf("path is required") }
+    let args: Vec<str> = []
+    if !password.is_empty() { args.push("-upw"); args.push(password.clone()) }
+    args.push(path.clone())
+    let tool = pdf_tool("SUCURI_TOOL_PDFINFO", "pdfinfo")
+    let r = run_capture(tool, args, "")
+    if !r.ok || r.stdout.is_empty() {
+        fail invalidf("cannot read PDF (missing, corrupt or password-protected)")
+    }
+    let pages = 0i64
+    let width = 0.0f64
+    let height = 0.0f64
+    let title = ""
+    let author = ""
+    for raw in r.stdout.split("\n") {
+        let line = raw.trim()
+        if line.starts_with("Pages:") {
+            pages = std.num.parse_i64(line[6..].trim()) ?? 0i64
+        } else if line.starts_with("Page size:") {
+            let rest = line[10..].trim()
+            let fields = rest.split(" ")
+            let nonempty: Vec<str> = []
+            for f in fields {
+                let t = f.trim()
+                if !t.is_empty() { nonempty.push(t.clone()) }
+            }
+            if nonempty.len() >= 3u64 {
+                width = std.num.parse_f64(nonempty[0].clone()) ?? 0.0
+                height = std.num.parse_f64(nonempty[2].clone()) ?? 0.0
+            }
+        } else if line.starts_with("Title:") {
+            title = line[6..].trim().clone()
+        } else if line.starts_with("Author:") {
+            author = line[7..].trim().clone()
+        }
+    }
+    if pages <= 0i64 {
+        fail invalidf("cannot read PDF (missing, corrupt or password-protected)")
+    }
+    jobj([
+        ("pages", ji64(pages)),
+        ("page_count", ji64(pages)),
+        ("title", jstr(title)),
+        ("author", jstr(author)),
+        ("width_pt", jf64(width)),
+        ("height_pt", jf64(height)),
+    ])
+}
+
+fn pdf_cache_file(state: BridgeState, path: str, extra: str) -> str needs { std.sys.Fs } {
+    let dir = join_path(state.store.preview_cache_dir(), "pdf")
+    fs_mkdir_all(dir.clone())
+    join_path(dir, "${md5_hex("${path}|${extra}")}.png")
+}
+
+pub fn pdf_render_page_bytes(
+    state: BridgeState,
+    path: str,
+    page: i64,
+    thumb: bool,
+    size: i64,
+    dpi_in: i64,
+    zoom: f64,
+    password: str,
+) -> Option<Vec<u8>> needs { std.sys.Host } {
+    if path.is_empty() { return .None }
+    let dpi = 108i64
+    if thumb {
+        dpi = size
+        if dpi < 32i64 { dpi = 32i64 }
+        if dpi > 1600i64 { dpi = 1600i64 }
+    } else if dpi_in > 0i64 {
+        dpi = dpi_in
+    } else {
+        let z = zoom
+        if z <= 0.0 { z = 1.5 }
+        dpi = (z * 72.0).to_i64()
+        if dpi > 400i64 { dpi = 400i64 }
+        if dpi < 36i64 { dpi = 36i64 }
+    }
+    let extra = "${if thumb { "thumb" } else { "page" }}|${page}|${dpi}"
+    let cache_file = pdf_cache_file(state, path.clone(), extra)
+    if fs_read(cache_file.clone()) is .Some(data) {
+        if data.len() > 0u64 { return .Some(data) }
+    }
+    let base = cache_file[0..(cache_file.len() - 4u64)].clone()
+    let tool = pdf_tool("SUCURI_TOOL_PDFTOPPM", "pdftoppm")
+    let args: Vec<str> = ["-png"]
+    if !password.is_empty() { args.push("-upw"); args.push(password.clone()) }
+    if thumb {
+        args.push("-scale-to-x"); args.push("${dpi}")
+        args.push("-scale-to-y"); args.push("-1")
+        args.push("-f"); args.push("1")
+        args.push("-l"); args.push("1")
+        args.push("-singlefile")
+    } else {
+        args.push("-r"); args.push("${dpi}")
+        args.push("-f"); args.push("${page + 1i64}")
+        args.push("-l"); args.push("${page + 1i64}")
+        args.push("-singlefile")
+    }
+    args.push(path.clone())
+    args.push(base)
+    let r = run_capture(tool, args, "")
+    if !r.ok { return .None }
+    if fs_read(cache_file) is .Some(data) {
+        if data.len() > 0u64 { return .Some(data) }
+    }
+    .None
+}
+
+pub fn pdf_render_page(
+    state: BridgeState,
+    path: str,
+    page: i64,
+    thumb_size_or_zero: i64,
+    zoom: f64,
+    password: str,
+) -> Option<Vec<u8>> needs { std.sys.Host } {
+    if thumb_size_or_zero > 0i64 {
+        pdf_render_page_bytes(state, path, page, true, thumb_size_or_zero, 0i64, 0.0, password)
+    } else {
+        pdf_render_page_bytes(state, path, page, false, 0i64, 0i64, zoom, password)
+    }
+}
+
+pub fn pdf_extract_text(path: str, max_pages: i64, max_chars: i64, password: str) -> str needs { std.sys.Process, std.sys.Env } fails { BridgeError } {
+    if path.is_empty() { fail invalidf("path is required") }
+    let args: Vec<str> = []
+    if !password.is_empty() { args.push("-upw"); args.push(password.clone()) }
+    if max_pages > 0i64 {
+        args.push("-f"); args.push("1")
+        args.push("-l"); args.push("${max_pages}")
+    }
+    args.push(path.clone())
+    args.push("-")
+    let tool = pdf_tool("SUCURI_TOOL_PDFTOTEXT", "pdftotext")
+    let r = run_capture(tool, args, "")
+    if !r.ok || r.stdout.is_empty() {
+        fail invalidf("cannot extract PDF text (missing, corrupt or password-protected)")
+    }
+    let text = sanitize_utf8_text(std.bytes.of_str(r.stdout).view_of())
+    if max_chars > 0i64 && text.len().to_i64() > max_chars {
+        let cut = text[0..max_chars.to_u64()].clone()
+        text = sanitize_utf8_text(std.bytes.of_str(cut).view_of())
+    }
+    text
+}

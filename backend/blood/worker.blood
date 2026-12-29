@@ -1,0 +1,721 @@
+namespace sucuri_bridge
+
+fn module_methods(module: str) -> Vec<str> {
+    if module == "fs" {
+        return ["fs.list", "fs.stat", "fs.read_text", "fs.mutate", "fs.set_starred",
+            "fs.starred_paths", "fs.set_emblems", "fs.set_emoji", "fs.get_folder_view",
+            "fs.set_folder_view", "fs.remove_recent", "fs.record_recent", "fs.list_recent",
+            "fs.get_metadata", "fs.set_metadata", "fs.extract_text", "fs.git_status",
+            "fs.probe_media", "fs.admin", "fs.list_trash", "fs.xbel_entries", "fs.import_xbel"]
+    }
+    if module == "config" {
+        return ["config.get_settings", "config.save_settings", "config.reset_settings", "config.list_themes", "config.import_theme"]
+    }
+    if module == "session" { return ["session.save", "session.load"] }
+    if module == "system" {
+        return ["system.home", "system.search_emojis", "system.places", "system.templates_dir",
+            "system.bookmarks_dir", "system.get_bookmarks", "system.set_bookmarks",
+            "system.drives", "system.mountable", "system.mount", "system.unmount",
+            "system.eject", "system.mount_remote", "system.list_actions", "system.run_action",
+            "system.open_path", "system.open_files", "system.open_terminal", "system.open_editor",
+            "system.run_program", "system.run_program_in_terminal", "system.open_with",
+            "system.open_with_app", "system.set_default_app", "system.set_wallpaper",
+            "system.is_default_manager", "system.set_default_manager", "system.log_error",
+            "system.read_log", "system.clipboard_write", "system.clipboard_write_files",
+            "system.clipboard_read_files", "system.clipboard_read_text",
+            "system.clipboard_save_image", "system.set_undo_status"]
+    }
+    if module == "transfer" { return ["transfer.start", "transfer.pause", "transfer.resume", "transfer.cancel", "transfer.resolve"] }
+    if module == "pty" { return ["pty.open", "pty.write", "pty.resize", "pty.close"] }
+    if module == "search" { return ["search.start", "search.cancel"] }
+    if module == "sizer" { return ["sizer.start", "sizer.stop", "sizer.join"] }
+    if module == "watch" { return ["watch.start", "watch.stop"] }
+    if module == "archive" { return ["archive.list", "archive.create", "archive.extract"] }
+    if module == "hash" { return ["hash.file"] }
+    if module == "thumb" { return ["thumb.generate", "thumb.kind", "thumb.cache_key", "thumb.cache_get", "thumb.cache_put", "thumb.cache_total", "thumb.cache_evict", "thumb.freedesktop_name"] }
+    if module == "pdf" { return ["pdf.info", "pdf.pages", "pdf.render_page", "pdf.render_thumb", "pdf.extract_text"] }
+    Vec.new()
+}
+
+fn worker_emit(mut state: BridgeState, event: str, job: Option<std.json.Value>, stream: Option<std.json.Value>, params: std.json.Value) needs { std.sys.Stdio } {
+    let seq = state.seq
+    state.seq += 1u64
+    send_worker_event(seq, event, job, stream, params)
+}
+
+pub fn worker_hello(state: BridgeState, params: std.json.Value) -> Result<std.json.Value, BridgeError> {
+    if state.hello_done {
+        return .Err(invalidf("protocol.hello already completed"))
+    }
+    if vget(params, "protocol_version") is .Some(v) {
+        if (v.as_i64() ?? -1i64) == 1i64 {
+            let verbs: Vec<std.json.Value> = []
+            for t in module_methods(state.worker_module.clone()) { verbs.push(jstr(t)) }
+            return .Ok(jobj([
+                ("protocol_version", ji64(1)),
+                ("module", jstr(state.worker_module.clone())),
+                ("module_version", jstr("0.1.3")),
+                ("backend", jstr("blood")),
+                ("capabilities", jobj([
+                    ("methods", jlist(verbs)),
+                    ("streaming_events", jbool(true)),
+                    ("cancellation", jbool(true)),
+                ])),
+                ("limits", jobj([
+                    ("max_frame_bytes", ju64(MAX_FRAME_BYTES)),
+                    ("max_inflight_requests", ji64(32)),
+                ])),
+                ("errors", jarr_str(["invalid_request", "unsupported_method", "unsupported_version", "invalid_path", "not_found", "permission_denied", "already_exists", "conflict", "cancelled", "timeout", "overloaded", "closed", "io_error", "internal_error"])),
+            ]))
+        }
+    }
+    .Err(berr(ERR_UNSUPPORTED_VER, "protocol version is not supported (expected 1)"))
+}
+
+const W_NEEDS_NOTE: u8 = 0u8
+
+fn w_fs(mut state: BridgeState, method: str, p: std.json.Value) -> std.json.Value needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } fails { BridgeError } {
+    state.store.ensure_loaded()
+    if method == "fs.list" {
+        let opts = vobj(p, "opts") ?? jobj([])
+        return fs_list(mut state.store, vstr(p, "path"), opts)?
+    }
+    if method == "fs.stat" { return fs_stat(mut state.store, p)? }
+    if method == "fs.read_text" { return fs_read_text(p)? }
+    if method == "fs.extract_text" { return fs_extract_text(p)? }
+    if method == "fs.mutate" { return fs_mutate(mut state.store, p)? }
+    if method == "fs.set_starred" {
+        state.store.set_starred(vstr(p, "path"), vbool(p, "starred", false))
+        return jobj([])
+    }
+    if method == "fs.starred_paths" { return jobj([("paths", jarr_str(state.store.starred()))]) }
+    if method == "fs.set_emblems" {
+        let em = vstrs(p, "emblems")
+        state.store.set_emblems(vstr(p, "path"), em)
+        return jobj([])
+    }
+    if method == "fs.set_emoji" {
+        state.store.set_emoji(vstr(p, "path"), vstr(p, "emoji"))
+        return jobj([])
+    }
+    if method == "fs.get_metadata" { return fs_get_metadata(mut state.store, p) }
+    if method == "fs.set_metadata" {
+        if vget(p, "metadata") is .Some(m) {
+            state.store.kv_set("metadata:${vstr(p, "path")}", m)
+        }
+        return jobj([])
+    }
+    if method == "fs.get_folder_view" { return jobj([("value", jstr(state.store.folder_view(vstr(p, "path"))))]) }
+    if method == "fs.set_folder_view" {
+        state.store.set_folder_view(vstr(p, "path"), vstr(p, "value"))
+        return jobj([])
+    }
+    if method == "fs.remove_recent" {
+        state.store.remove_recent(vstr(p, "path"))
+        return jobj([])
+    }
+    if method == "fs.record_recent" {
+        state.store.add_recent(vstr(p, "path"))
+        return jobj([])
+    }
+    if method == "fs.list_recent" {
+        let entries: Vec<std.json.Value> = []
+        for path in state.store.recent() { entries.push(jobj([("path", jstr(path))])) }
+        return jobj([("entries", jlist(entries))])
+    }
+    if method == "fs.git_status" {
+        let empty = std.json.object()
+        return jobj([("statuses", empty.finish())])
+    }
+    if method == "fs.probe_media" { return fs_probe_media(vstr(p, "path")) }
+    if method == "fs.admin" {
+        if vstr(p, "action") == "trash" {
+            trash_path(vstr(p, "path"))?
+            return jobj([("ok", jbool(true))])
+        }
+        return jobj([("ok", jbool(false))])
+    }
+    if method == "fs.list_trash" { return fs_list_trash(mut state.store) }
+    if method == "fs.xbel_entries" { return jobj([("entries", jlist(Vec.new()))]) }
+    if method == "fs.import_xbel" { return jobj([]) }
+    if method == "fs.hash_file" { return compute_hash(vstr(p, "path"), "sha256") }
+    if method == "fs.zip_paths" {
+        let name = vstr(p, "name")
+        if name.is_empty() { name = "archive.zip" }
+        return jobj([("path", jstr(join_path(vstr(p, "destDir"), name)))])
+    }
+    fail berr(ERR_UNSUPPORTED_METHOD, "method ${method} is not served by this worker")
+}
+
+fn w_config(state: BridgeState, method: str, p: std.json.Value) -> std.json.Value needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } fails { BridgeError } {
+    let dir = vstr(p, "config_dir")
+    if method == "config.get_settings" { return jobj([("settings", load_settings_raw(dir))]) }
+    if method == "config.save_settings" {
+        let settings = match vget(p, "settings") {
+            .Some(v) => v,
+            .None => jobj([]),
+        }
+        save_settings_raw(dir, settings.clone())
+        return jobj([("settings", settings)])
+    }
+    if method == "config.reset_settings" {
+        save_settings_empty(dir)
+        return jobj([("settings", jobj([]))])
+    }
+    if method == "config.list_themes" { return jobj([("themes", jlist(list_themes(dir)))]) }
+    if method == "config.import_theme" {
+        if vget(p, "theme") is .Some(theme) {
+            let r = import_theme(dir, theme)
+            match r {
+                .Ok(t) => return jobj([("theme", t)]),
+                .Err(e) => fail e,
+            }
+        }
+        fail invalidf("config.import_theme requires theme")
+    }
+    fail berr(ERR_UNSUPPORTED_METHOD, "method ${method} is not served by this worker")
+}
+
+fn w_session(method: str, p: std.json.Value) -> std.json.Value needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } fails { BridgeError } {
+    let dir = vstr(p, "session_dir")
+    if method == "session.save" {
+        let sess = match vget(p, "session") {
+            .Some(v) => v,
+            .None => jobj([]),
+        }
+        save_session_raw(dir, sess)
+        return jobj([])
+    }
+    if method == "session.load" {
+        if load_session_raw(dir) is .Some(s) { return jobj([("session", s)]) }
+        return jobj([("session", jnull())])
+    }
+    fail berr(ERR_UNSUPPORTED_METHOD, "method ${method} is not served by this worker")
+}
+
+fn w_system(mut state: BridgeState, method: str, p: std.json.Value) -> std.json.Value needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } fails { BridgeError } {
+    let cfg_in = vstr(p, "config_dir")
+    let cfg = if cfg_in.is_empty() { state.config_dir.clone() } else { cfg_in }
+    if method == "system.home" { return jobj([("path", jstr(home_dir()))]) }
+    if method == "system.search_emojis" {
+        return search_emojis(mut state.emoji_data, vstr(p, "query"), vstr(p, "category"), vi64(p, "limit", 240))
+    }
+    if method == "system.places" { return jobj([("places", system_places_json(mut state.store))]) }
+    if method == "system.templates_dir" {
+        let td = state.store.user_dir("XDG_TEMPLATES_DIR")
+        let dir = if td.is_empty() { join_path(home_dir(), "Templates") } else { td }
+        return jobj([("path", jstr(dir))])
+    }
+    if method == "system.bookmarks_dir" { return jobj([("path", jstr(state.store.config_dir.clone()))]) }
+    if method == "system.get_bookmarks" {
+        state.store.ensure_loaded()
+        let vals: Vec<std.json.Value> = []
+        for b in state.store.bookmarks() {
+            vals.push(jobj([("path", jstr(b.path)), ("label", jstr(b.label))]))
+        }
+        return jobj([("bookmarks", jlist(vals))])
+    }
+    if method == "system.set_bookmarks" {
+        let bms: Vec<Bookmark> = []
+        for it in vlist(p, "bookmarks") {
+            let path = vstr(it, "path")
+            if path.is_empty() { continue }
+            let l0 = vstr(it, "label")
+            let label = if l0.is_empty() { vstr(it, "name") } else { l0 }
+            bms.push(Bookmark { path: path, label: label })
+        }
+        state.store.set_bookmarks(bms)
+        return jobj([])
+    }
+    if method == "system.drives" {
+        let pair = cached_drives(mut state)
+        return jobj([("drives", pair.0)])
+    }
+    if method == "system.mountable" {
+        let pair = cached_drives(mut state)
+        return jobj([("devices", pair.1)])
+    }
+    if method == "system.mount" {
+        let mp = system_mount(vfirst(p, ["device", "path"]))?
+        return jobj([("path", jstr(mp)), ("ok", jbool(true))])
+    }
+    if method == "system.unmount" {
+        system_unmount(vfirst(p, ["path", "device"]))?
+        return jobj([])
+    }
+    if method == "system.eject" {
+        system_eject(vfirst(p, ["path", "device"]))?
+        return jobj([])
+    }
+    if method == "system.mount_remote" {
+        let uri = vstr(p, "uri")
+        if uri.is_empty() || !uri.contains("://") { fail berr(ERR_INVALID_PATH, "invalid remote URI") }
+        let r = run_capture("gio", ["mount", uri], "")
+        if !r.ok { fail berr(ERR_IO_ERROR, "mount failed: ${r.stderr.trim()}") }
+        return jobj([("ok", jbool(true))])
+    }
+    if method == "system.list_actions" { return jobj([("actions", user_actions_json(cfg))]) }
+    if method == "system.run_action" {
+        let aid = vfirst(p, ["action_id", "id"])
+        if aid.is_empty() { fail invalidf("system.run_action requires action_id") }
+        let paths = vstrs(p, "paths")
+        let paths2 = paths
+        if paths2.len() == 0u64 {
+            let single = vfirst(p, ["path"])
+            if !single.is_empty() { paths2.push(single) }
+        }
+        return run_user_action(cfg, aid, paths2, vstr(p, "dir"))?
+    }
+    if method == "system.open_path" {
+        let _ = open_path(vstr(p, "path"))
+        return jobj([])
+    }
+    if method == "system.open_files" {
+        for path in vstrs(p, "paths") { let _ = launch_open(path) }
+        return jobj([])
+    }
+    if method == "system.open_terminal" {
+        let app = vstr(p, "app")
+        if app.is_empty() { app = env_var("TERMINAL") ?? "x-terminal-emulator" }
+        let ok = spawn_detached(app, Vec.new(), vstr(p, "dir"))
+        return jobj([("ok", jbool(ok))])
+    }
+    if method == "system.open_editor" {
+        let path = vstr(p, "path")
+        let app = vfirst(p, ["app", "editor"])
+        if app.is_empty() { app = env_var("VISUAL") ?? (env_var("EDITOR") ?? "") }
+        if app.is_empty() {
+            let ok = launch_open(path)
+            return jobj([("ok", jbool(ok))])
+        }
+        let ok = spawn_detached(app, [path], "")
+        return jobj([("ok", jbool(ok))])
+    }
+    if method == "system.run_program" {
+        let ok = spawn_detached(vstr(p, "path"), Vec.new(), "")
+        return jobj([("ok", jbool(ok))])
+    }
+    if method == "system.run_program_in_terminal" {
+        let path = vstr(p, "path")
+        let app = vstr(p, "app")
+        if app.is_empty() { app = env_var("TERMINAL") ?? "x-terminal-emulator" }
+        let ok = spawn_detached(app, ["-e", path], "")
+        return jobj([("ok", jbool(ok))])
+    }
+    if method == "system.open_with" {
+        let path = vstr(p, "path")
+        if path.is_empty() { fail invalidf("path is required") }
+        return open_with_info(path)
+    }
+    if method == "system.open_with_app" {
+        let ok = launch_with_app(vstr(p, "path"), vfirst(p, ["app_id", "app"]))
+        return jobj([("ok", jbool(ok))])
+    }
+    if method == "system.set_default_app" {
+        let r = run_capture("xdg-mime", ["default", vfirst(p, ["app_id", "app"]), vstr(p, "mime")], "")
+        return jobj([("ok", jbool(r.ok))])
+    }
+    if method == "system.set_wallpaper" {
+        let uri = "file://${vstr(p, "path")}"
+        let r1 = run_capture("gsettings", ["set", "org.gnome.desktop.background", "picture-uri", uri.clone()], "")
+        let r2 = run_capture("gsettings", ["set", "org.gnome.desktop.background", "picture-uri-dark", uri], "")
+        return jobj([("ok", jbool(r1.ok || r2.ok))])
+    }
+    if method == "system.is_default_manager" {
+        let r = run_capture("xdg-mime", ["query", "default", "inode/directory"], "")
+        return jobj([("is_default", jbool(r.ok && r.stdout.trim() == "sucuri.desktop"))])
+    }
+    if method == "system.set_default_manager" {
+        let ok = set_default_manager(vbool(p, "enable", true), state.store.data_dir.clone())
+        return jobj([("ok", jbool(ok))])
+    }
+    if method == "system.log_error" {
+        log_error(vstr(p, "category"), vstr(p, "message"))
+        return jobj([])
+    }
+    if method == "system.read_log" { return jobj([("text", jstr(read_error_log()))]) }
+    if method == "system.clipboard_write" {
+        let ok = write_clipboard_text(vstr(p, "text"))
+        return jobj([("ok", jbool(ok))])
+    }
+    if method == "system.clipboard_write_files" {
+        let ok = write_file_clipboard(vstrs(p, "paths"), vbool(p, "cut", false))
+        return jobj([("ok", jbool(ok))])
+    }
+    if method == "system.clipboard_read_files" {
+        let (paths, cut) = read_file_clipboard()
+        return jobj([("paths", jarr_str(paths)), ("cut", jbool(cut))])
+    }
+    if method == "system.clipboard_read_text" { return jobj([("text", jstr(read_clipboard_text()))]) }
+    if method == "system.clipboard_save_image" { fail berr(ERR_UNSUPPORTED_METHOD, "system.clipboard_save_image is not supported") }
+    if method == "system.set_undo_status" { return jobj([]) }
+    if method == "system.exec_args" {
+        fail berr(ERR_UNSUPPORTED_METHOD, "system.exec_args is not supported")
+    }
+    fail berr(ERR_UNSUPPORTED_METHOD, "method ${method} is not served by this worker")
+}
+
+fn w_transfer(mut state: BridgeState, method: str, p: std.json.Value) -> std.json.Value needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } fails { BridgeError } {
+    if method == "transfer.start" {
+        let kind0 = vstr(p, "kind")
+        let kind = if kind0.is_empty() { "copy" } else { kind0 }
+        let dest_dir = vfirst(p, ["dest_dir", "destDir"])
+        let items: Vec<(str, str)> = []
+        for it in vlist(p, "items") {
+            let src = vstr(it, "src")
+            if src.is_empty() { src = vstr(it, "path") }
+            if src.is_empty() { continue }
+            let dn = vfirst(it, ["destName", "dest_name"])
+            if dn.is_empty() { dn = base_name(src.clone()) }
+            items.push((src, dn))
+        }
+        for src in vstrs(p, "srcs") {
+            if !src.is_empty() { items.push((src.clone(), base_name(src))) }
+        }
+        let policy = vfirst(p, ["conflict_policy", "conflictPolicy"])
+        state.next_transfer_id += 1i64
+        let id = state.next_transfer_id
+        let sources: Vec<str> = []
+        for it in items { sources.push(it.0.clone()) }
+        state.transfers.push(TransferJob {
+            id: id, kind: kind, dest_dir: dest_dir, items: items, policy: policy,
+            done: 0i64, failures: Vec.new(), sources: sources, pending: false,
+            conflict_index: -1i64, conflict_id: "", paused: false, cancelled: false,
+            running: true, progress_started: false, next_index: 0u64, one_shot: "",
+        })
+        return jobj([("job_id", ji64(id))])
+    }
+    let job_id = vi64(p, "job_id", vi64(p, "jobId", 0))
+    if method == "transfer.pause" || method == "transfer.resume" || method == "transfer.cancel" {
+        if job_id == 0i64 { fail invalidf("job_id is required") }
+        let accepted = false
+        for i in 0..state.transfers.len() {
+            if state.transfers[i].id == job_id && state.transfers[i].running {
+                accepted = true
+                if method == "transfer.pause" { state.transfers[i].paused = true }
+                else if method == "transfer.resume" { state.transfers[i].paused = false }
+                else { state.transfers[i].cancelled = true }
+            }
+        }
+        return jobj([("accepted", jbool(accepted))])
+    }
+    if method == "transfer.resolve" {
+        let ok = handle_transfer_resolve(mut state, p)
+        return jobj([("accepted", jbool(ok))])
+    }
+    fail berr(ERR_UNSUPPORTED_METHOD, "method ${method} is not served by this worker")
+}
+
+fn w_pty(mut state: BridgeState, mut pty_cmds: std.sync.Channel<PtyCmd>, method: str, p: std.json.Value) -> std.json.Value needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } fails { BridgeError } {
+    if method == "pty.open" {
+        let _ = handle_pty_open(mut state, mut pty_cmds, p)?
+        return jobj([("ok", jbool(true))])
+    }
+    if method == "pty.write" {
+        let _ = handle_pty_input(mut state, mut pty_cmds, p)?
+        return jobj([])
+    }
+    if method == "pty.resize" {
+        let _ = handle_pty_resize(mut state, mut pty_cmds, p)?
+        return jobj([])
+    }
+    if method == "pty.close" {
+        let _ = handle_pty_close(mut state, mut pty_cmds, p)?
+        return jobj([])
+    }
+    fail berr(ERR_UNSUPPORTED_METHOD, "method ${method} is not served by this worker")
+}
+
+pub fn worker_sizer_run(mut state: BridgeState, p: std.json.Value) needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } {
+    let job_id0 = vfirst(p, ["job_id", "id"])
+    let job_id = if job_id0.is_empty() { state.current_request_id.clone() } else { job_id0 }
+    let paths = vstrs(p, "paths")
+    let ignore_p = vstrs(p, "ignore_dirs")
+    let ignore = ignore_p
+    let max_depth = vi64(p, "max_depth", 0)
+    if max_depth <= 0i64 || max_depth > 64i64 { max_depth = 64i64 }
+    let max_entries = vi64(p, "max_entries", 200000)
+    if max_entries <= 0i64 { max_entries = 200000i64 }
+    let max_ms = vi64(p, "max_ms", 2000)
+    if max_ms <= 0i64 { max_ms = 2000i64 }
+    if max_ms > 10000i64 { max_ms = 10000i64 }
+    let deadline = std.sys.Clock.now() + (max_ms.to_u64() * 1000000u64)
+    let items: Vec<std.json.Value> = []
+    for path in paths {
+        let acc = ScanAcc {
+            total: 0i64, files: 0i64, dirs: 0i64, entries_seen: 0i64,
+            max_entries: max_entries, max_depth: max_depth,
+            deadline_ns: deadline, state: "done", truncated: false,
+        }
+        if pseudo_path(path.clone()) {
+            acc.state = "done"
+        } else {
+            scan_dir(mut acc, path.clone(), 0i64, ignore.clone())
+            if acc.truncated { acc.state = "truncated" } else { acc.state = "done" }
+        }
+        items.push(jobj([
+            ("path", jstr(path.clone())),
+            ("total_bytes", ji64(acc.total)),
+            ("totalBytes", ji64(acc.total)),
+            ("file_count", ji64(acc.files)),
+            ("fileCount", ji64(acc.files)),
+            ("dir_count", ji64(acc.dirs)),
+            ("dirCount", ji64(acc.dirs)),
+            ("state", jstr(acc.state)),
+        ]))
+    }
+    let params = jobj([("items", jlist(items))])
+    worker_emit(mut state, "sizer.batch", Option.Some(jstr(job_id.clone())), Option.None, params.clone())
+    worker_emit(mut state, "sizer.done", Option.Some(jstr(job_id)), Option.None, params)
+}
+
+fn w_watch(mut state: BridgeState, method: str, p: std.json.Value) -> std.json.Value needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } fails { BridgeError } {
+    if method == "watch.start" {
+        let sub = vstr(p, "sub")
+        let path = vstr(p, "path")
+        if sub.is_empty() || path.is_empty() { return jobj([("accepted", jbool(false))]) }
+        let kept: Vec<WatchSub> = []
+        for i in 0..state.worker_watches.len() {
+            if state.worker_watches[i].sub != sub {
+                kept.push(WatchSub { sub: state.worker_watches[i].sub.clone(), path: state.worker_watches[i].path.clone(), sig: state.worker_watches[i].sig.clone() })
+            }
+        }
+        state.worker_watches = kept
+        state.worker_watches.push(WatchSub { sub: sub, path: path.clone(), sig: dir_signature(path) })
+        return jobj([("accepted", jbool(true))])
+    }
+    if method == "watch.stop" {
+        let sub = vstr(p, "sub")
+        let kept: Vec<WatchSub> = []
+        let removed = false
+        for i in 0..state.worker_watches.len() {
+            if state.worker_watches[i].sub == sub { removed = true }
+            else { kept.push(WatchSub { sub: state.worker_watches[i].sub.clone(), path: state.worker_watches[i].path.clone(), sig: state.worker_watches[i].sig.clone() }) }
+        }
+        state.worker_watches = kept
+        return jobj([("stopped", jbool(removed))])
+    }
+    fail berr(ERR_UNSUPPORTED_METHOD, "method ${method} is not served by this worker")
+}
+
+fn w_thumb(mut state: BridgeState, method: str, p: std.json.Value) -> std.json.Value needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } fails { BridgeError } {
+    let cache_dir = state.store.thumbnail_cache_dir()
+    if method == "thumb.kind" { return jobj([("kind", jstr(thumb_kind(vstr(p, "path"))))]) }
+    if method == "thumb.freedesktop_name" || method == "thumb.cache_key" {
+        let key = md5_hex("file://${vstr(p, "path")}")
+        return jobj([("name", jstr(key.clone())), ("key", jstr(key))])
+    }
+    if method == "thumb.cache_get" {
+        let key = base_name(vstr(p, "key"))
+        if key.is_empty() || key == "." || key == "/" { return jobj([("found", jbool(false)), ("data", jnull())]) }
+        if fs_read(join_path(cache_dir, key)) is .Some(data) {
+            if data.len() > 0u64 {
+                return jobj([("found", jbool(true)), ("data", jstr(std.enc.base64_str(data.view_of(), .Standard)))])
+            }
+        }
+        return jobj([("found", jbool(false)), ("data", jnull())])
+    }
+    if method == "thumb.cache_put" {
+        let key = base_name(vstr(p, "key"))
+        if key.is_empty() || key == "." || key == "/" { return jobj([("stored", jbool(false))]) }
+        let datastr = vstr(p, "data")
+        let dec: Option<Vec<u8>> = try { Option.Some(std.enc.base64_decode_vec(std.bytes.of_str(datastr).view_of(), .Standard)?) } catch { _ => Option.None }
+        if dec is .Some(d) {
+            fs_write_atomic(join_path(cache_dir, key), d.view_of())
+            return jobj([("stored", jbool(true))])
+        }
+        return jobj([("stored", jbool(false))])
+    }
+    if method == "thumb.cache_total" {
+        let total = 0i64
+        let des = try { std.sys.Fs.list(cache_dir)? } catch { std.sys.IoError { .. } => Vec.new() }
+        for de in des {
+            if de.kind == .Dir { continue }
+            let st = try { std.sys.Fs.lstat(join_path(cache_dir.clone(), de.name.clone()))? } catch { std.sys.IoError { .. } => continue }
+            total += st.len.to_i64()
+        }
+        return jobj([("bytes", ji64(total))])
+    }
+    if method == "thumb.cache_evict" {
+        let max_bytes = vi64(p, "max_bytes", 0)
+        if max_bytes <= 0i64 { return jobj([("evicted", ji64(0))]) }
+        let files: Vec<(str, i64, i64)> = []
+        let total = 0i64
+        let des = try { std.sys.Fs.list(cache_dir.clone())? } catch { std.sys.IoError { .. } => Vec.new() }
+        for de in des {
+            if de.kind == .Dir { continue }
+            let full = join_path(cache_dir.clone(), de.name.clone())
+            let st = try { std.sys.Fs.lstat(full.clone())? } catch { std.sys.IoError { .. } => continue }
+            files.push((full, st.len.to_i64(), st.modified.ns))
+            total += st.len.to_i64()
+        }
+        files.sort_by { a, b => if a.2 < b.2 { .Less } else if a.2 > b.2 { .Greater } else { .Equal } }
+        let evicted = 0i64
+        for f in files {
+            if total <= max_bytes { break }
+            let ok = try { std.sys.Fs.remove(f.0.clone())?; true } catch { std.sys.IoError { .. } => false }
+            if ok { total -= f.1; evicted += 1i64 }
+        }
+        return jobj([("evicted", ji64(evicted))])
+    }
+    if method == "thumb.generate" {
+        return thumb_generate(state, vstr(p, "path"), vi64(p, "size", 192))
+    }
+    fail berr(ERR_UNSUPPORTED_METHOD, "method ${method} is not served by this worker")
+}
+
+fn pdf_dims(data: [u8]) -> (i64, i64) {
+    let h: Option<image.Header> = try { Option.Some(image.inspect(data, image.Caps {})?) } catch { _ => Option.None }
+    if h is .Some(hd) { return (hd.w.to_i64(), hd.h.to_i64()) }
+    (0i64, 0i64)
+}
+
+fn w_pdf(state: BridgeState, method: str, p: std.json.Value) -> std.json.Value needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } fails { BridgeError } {
+    if method == "pdf.info" || method == "pdf.pages" {
+        return pdf_info(vstr(p, "path"), vstr(p, "password"))?
+    }
+    if method == "pdf.render_page" || method == "pdf.render_thumb" {
+        let path = vstr(p, "path")
+        if path.is_empty() { fail invalidf("path is required") }
+        let is_thumb = method == "pdf.render_thumb"
+        let fmt = vstr(p, "format")
+        if !is_thumb && !fmt.is_empty() && fmt != "png" {
+            if fmt == "rgba" { fail invalidf("rgba render format is not supported by this backend") }
+            fail invalidf("unsupported render format")
+        }
+        let pw = vstr(p, "password")
+        let data_opt: Option<Vec<u8>> = if is_thumb {
+            pdf_render_page_bytes(state, path, 0i64, true, vi64(p, "size", 256), 0i64, 0.0, pw)
+        } else {
+            let pg = vi64(p, "page", 0)
+            if pg < 0i64 { pg = 0i64 }
+            pdf_render_page_bytes(state, path, pg, false, 0i64, vi64(p, "dpi", 0), vf64(p, "zoom", 1.5), pw)
+        }
+        if data_opt is .None { fail invalidf("cannot render PDF page (missing, corrupt, password-protected or page out of range)") }
+        let data = data_opt ?? Vec.new()
+        let (w, h) = pdf_dims(data.view_of())
+        if w * h > 16000000i64 { fail invalidf("rendered page exceeds pixel limit") }
+        return jobj([
+            ("width", ji64(w)),
+            ("height", ji64(h)),
+            ("format", jstr("png")),
+            ("data", jstr(std.enc.base64_str(data.view_of(), .Standard))),
+        ])
+    }
+    if method == "pdf.extract_text" {
+        let path = vstr(p, "path")
+        if path.is_empty() { fail invalidf("path is required") }
+        let text = pdf_extract_text(path, vi64(p, "max_pages", 0), vi64(p, "max_chars", 262144), vstr(p, "password"))?
+        return jobj([("text", jstr(text))])
+    }
+    fail berr(ERR_UNSUPPORTED_METHOD, "method ${method} is not served by this worker")
+}
+
+pub fn worker_dispatch(mut state: BridgeState, module: str, method: str, p: std.json.Value, mut pty_cmds: std.sync.Channel<PtyCmd>) -> std.json.Value needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } fails { BridgeError } {
+    if module == "fs" { return w_fs(mut state, method, p)? }
+    if module == "config" { return w_config(state, method, p)? }
+    if module == "session" { return w_session(method, p)? }
+    if module == "system" { return w_system(mut state, method, p)? }
+    if module == "transfer" { return w_transfer(mut state, method, p)? }
+    if module == "pty" { return w_pty(mut state, mut pty_cmds, method, p)? }
+    if module == "search" {
+        if method == "search.start" { return jobj([("accepted", jbool(true))]) }
+        if method == "search.cancel" { return jobj([("accepted", jbool(true)), ("cancelled", jbool(false))]) }
+        fail berr(ERR_UNSUPPORTED_METHOD, "method ${method} is not served by this worker")
+    }
+    if module == "sizer" {
+        if method == "sizer.start" { return jobj([("accepted", jbool(true))]) }
+        if method == "sizer.stop" { return jobj([("stopped", jbool(true))]) }
+        if method == "sizer.join" { return jobj([("done", jbool(true))]) }
+        fail berr(ERR_UNSUPPORTED_METHOD, "method ${method} is not served by this worker")
+    }
+    if module == "watch" { return w_watch(mut state, method, p)? }
+    if module == "archive" { return archive_dispatch(mut state, method, p)? }
+    if module == "hash" {
+        if method == "hash.file" { return compute_hash(vstr(p, "path"), vstr(p, "algorithm")) }
+        fail berr(ERR_UNSUPPORTED_METHOD, "method ${method} is not served by this worker")
+    }
+    if module == "thumb" { return w_thumb(mut state, method, p)? }
+    if module == "pdf" { return w_pdf(state, method, p)? }
+    fail berr(ERR_INVALID_REQUEST, "unknown module \"${module}\"")
+}
+
+pub fn worker_after_response(mut state: BridgeState, method: str, p: std.json.Value, transfer_job_id: i64, mut pty_cmds: std.sync.Channel<PtyCmd>) needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe, std.sys.Clock } {
+    let _ = pty_cmds
+    if method == "search.start" {
+        let _ = try { handle_search_start(mut state, p)? } catch { BridgeError { .. } => jobj([]) }
+        return
+    }
+    if method == "sizer.start" {
+        worker_sizer_run(mut state, p)
+        return
+    }
+    if method == "transfer.start" {
+        for i in 0..state.transfers.len() {
+            if state.transfers[i].id == transfer_job_id {
+                transfer_advance(mut state, i, 1i64)
+                prune_finished_transfers(mut state)
+                break
+            }
+        }
+        return
+    }
+    if method == "system.mount" || method == "system.unmount" || method == "system.eject" || method == "system.mount_remote" {
+        invalidate_drives_cache(mut state)
+        let pair = cached_drives(mut state)
+        worker_emit(mut state, "system.drives_changed", Option.None, Option.None, jobj([
+            ("drives", pair.0),
+            ("mountable", pair.1),
+        ]))
+        return
+    }
+}
+
+pub fn worker_tick(mut state: BridgeState) needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } {
+    transfer_tick(mut state)
+    if state.worker_module == "system" {
+        let now = std.sys.Clock.now()
+        if now >= state.drive_next_ns {
+            let interval_ms = 1500i64
+            if env_var("SUCURI_DRIVES_POLL_MS") is .Some(ms) {
+                let n = try { std.num.parse_i64(ms)? } catch { _ => 1500i64 }
+                if n >= 20i64 { interval_ms = n }
+            }
+            state.drive_next_ns = now + (interval_ms.to_u64() * 1000000u64)
+            let sig = drive_signature()
+            if state.drive_sig.is_empty() {
+                state.drive_sig = sig
+            } else if sig != state.drive_sig {
+                state.drive_sig = sig
+                invalidate_drives_cache(mut state)
+                let pair = cached_drives(mut state)
+                worker_emit(mut state, "system.drives_changed", Option.None, Option.None, jobj([
+                    ("drives", pair.0),
+                    ("mountable", pair.1),
+                ]))
+            }
+        }
+        return
+    }
+    if state.worker_module != "watch" { return }
+    let now = std.sys.Clock.now()
+    if now < state.worker_watch_next_ns { return }
+    let interval_ms = 120i64
+    if env_var("SUCURI_WATCH_POLL_MS") is .Some(ms) {
+        let n = try { std.num.parse_i64(ms)? } catch { _ => 120i64 }
+        if n >= 10i64 { interval_ms = n }
+    }
+    state.worker_watch_next_ns = now + (interval_ms.to_u64() * 1000000u64)
+    for i in 0..state.worker_watches.len() {
+        let path = state.worker_watches[i].path.clone()
+        let sig = dir_signature(path.clone())
+        if sig != state.worker_watches[i].sig {
+            state.worker_watches[i].sig = sig
+            let sub = state.worker_watches[i].sub.clone()
+            worker_emit(mut state, "watch.event", Option.Some(jstr(sub.clone())), Option.None, jobj([
+                ("sub", jstr(sub)),
+                ("path", jstr(path)),
+            ]))
+        }
+    }
+}

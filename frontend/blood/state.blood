@@ -1,0 +1,622 @@
+namespace sucuri_ui
+
+@derive(Copy, Eq)
+pub enum ViewMode {
+    List
+    Details
+    Grid
+    Columns
+    Tree
+}
+
+@derive(Copy, Eq)
+pub enum OverlayKind {
+    None
+    ContextMenu
+    PaneTheme
+    CommandPalette
+    NewFolder
+    NewFile
+    Rename
+    BatchRename
+    ConfirmDelete
+    Properties
+    EmojiPicker
+    OpenWith
+    MoveCopy
+    SelectMatching
+    RunProgram
+    ConnectServer
+    CreateArchive
+    ExtractArchive
+    ColumnChooser
+    HashResult
+    Settings
+    RenameBookmark
+    BookmarkMenu
+    MessageBox
+}
+
+@derive(Copy, Eq)
+pub enum BottomPanel {
+    None
+    Search
+    Finder
+    Transfers
+    Terminal
+}
+
+@derive(Copy, Eq)
+pub enum UndoKind {
+    Copy
+    Move
+    Rename
+    Create
+}
+
+pub struct UndoItem {
+    kind: UndoKind
+    src: str
+    dst: str
+    label: str
+}
+
+pub struct TabState {
+    path: str
+    history: Vec<str>
+    forward: Vec<str>
+    items: Vec<FsItem>
+    selected: i64 = -1i64
+    sel_paths: Vec<str>
+    filter: str = ""
+    filter_open: bool = false
+    editing_addr: bool = false
+    addr_draft: str = ""
+    theme_override: i64 = -1i64
+    swatch_idx: i64 = -1i64
+    tint_pct: i64 = 12i64
+    folder_size_text: str = ""
+    view_mode: ViewMode = ViewMode.Details
+    sort_key: SortKey = SortKey.Name
+    sort_asc: bool = true
+    icon_scale: f32 = 1.0
+}
+
+pub struct PaneState {
+    tabs: Vec<TabState>
+    active_tab: u64 = 0u64
+    theme_override: i64 = -1i64
+    swatch_idx: i64 = -1i64
+    tint_pct: i64 = 12i64
+}
+
+pub struct SplitNode {
+    is_leaf: bool = true
+    pane_idx: u64 = 0u64
+    horizontal: bool = false
+    ratio: f32 = 0.5
+    left: i64 = -1i64
+    right: i64 = -1i64
+}
+
+@derive(Copy)
+pub struct ScrollMetric {
+    key: u64
+    y: f32
+    height: f32
+    most: f32
+}
+
+pub struct AppState {
+    theme_idx: u64 = 0u64
+    extra: SettingsExtra = SettingsExtra {}
+    show_hidden: bool = false
+    show_preview: bool = true
+    show_sidebar: bool = true
+    minimal_ribbon: bool = false
+    bottom_panel: BottomPanel = BottomPanel.None
+    search_names: bool = true
+    search_content: bool = false
+    search_recursive: bool = true
+    search_type: u64 = 0u64
+    search_query: str = ""
+    search_hits: Vec<FsItem>
+    finder_query: str = ""
+    finder_hits: Vec<FsItem>
+    // Recursive split tree (arena of SplitNode, root = 0)
+    splits: Vec<SplitNode>
+    panes: Vec<PaneState>
+    active_pane: u64 = 0u64
+    appearance_is_tab: bool = false
+    appearance_pane: u64 = 0u64
+    // Sidebar collapsible sections
+    sb_places_open: bool = true
+    sb_bookmarks_open: bool = true
+    sb_folders_open: bool = false
+    sb_drives_open: bool = true
+    sb_expanded: Vec<str>
+    drives: Vec<DriveInfo>
+    // View & sort
+    view_mode: ViewMode = ViewMode.Details
+    sort_key: SortKey = SortKey.Name
+    sort_asc: bool = true
+    ribbon_tab: u64 = 0u64
+    grid_scale: u64 = 1u64
+    icon_pack: u64 = 0u64
+    icons_dirty: bool = false
+    sidebar_w: i64 = 204i64
+    preview_w: i64 = 280i64
+    show_col_size: bool = true
+    show_col_mod: bool = true
+    confirm_delete: bool = true
+    // Tree & Columns views
+    expanded_dirs: Vec<str>
+    col_selected_dir: str = ""
+    // Persistent user data
+    home_path: str = ""
+    bookmarks: Vec<str>
+    bookmark_entries: Vec<BookmarkEntry>
+    bm_edit_idx: u64 = 0u64
+    starred: Vec<str>
+    recent: Vec<str>
+    emojis: Vec<FileEmojiTag>
+    // Clipboard & Undo
+    clip_paths: Vec<str>
+    clip_cut: bool = false
+    os_clip_write: str = ""
+    os_clip_last_written: str = ""
+    os_clip_pending: bool = false
+    undo: Vec<UndoItem>
+    redo: Vec<UndoItem>
+    // Overlays & Dialog inputs
+    overlay: OverlayKind = OverlayKind.None
+    settings_page: u64 = 0u64
+    ctx_x: f32 = 160.0
+    ctx_y: f32 = 120.0
+    ctx_item_path: str = ""
+    dialog_text: str = ""
+    dialog_text2: str = ""
+    dialog_text3: str = ""
+    dialog_text4: str = ""
+    dialog_flag: bool = false
+    dialog_idx: u64 = 0u64
+    palette_query: str = ""
+    batch_pattern: str = ""
+    batch_find: str = ""
+    batch_repl: str = ""
+    batch_regex: bool = false
+    archive_fmt_idx: u64 = 0u64
+    server_scheme: u64 = 0u64
+    server_port: str = "22"
+    emoji_search: str = ""
+    emoji_cat: u64 = 0u64
+    emoji_from_props: bool = false
+    props_stat: DetailedStat = DetailedStat { name: "", path: "", owner: "", group: "", mode_octal: 0o644u64, mode_str: "rw-r--r--", size: 0u64, is_dir: false, is_symlink: false, target: "", created_s: 0i64, accessed_s: 0i64, modified_s: 0i64 }
+    props_mode: u64 = 0o644u64
+    props_owner: str = ""
+    props_group: str = ""
+    props_emoji: str = ""
+    open_with_apps: Vec<OpenWithApp>
+    open_with_sel: u64 = 0u64
+    open_with_always: bool = false
+    move_copy_is_move: bool = false
+    move_copy_conflict: u64 = 0u64
+    hash_text: str = ""
+    msg_title: str = "Sucuri"
+    msg_body: str = ""
+    // Transfers
+    transfers: Vec<TransferJob>
+    transfer_failures: Vec<str>
+    transfer_seq: u64 = 1u64
+    transfer_apply_all: bool = false
+    transfer_paused_all: bool = false
+    transfer_cancel_gen: u64 = 0u64
+    // Terminal
+    term_cmd: str = ""
+    term_output: Vec<str>
+    term_pty_send: Vec<str>
+    term_pty_ctrl_c: bool = false
+    term_pty_restart: bool = false
+    term_pty_active: bool = false
+    term_poll_ticks: u64 = 0u64
+    // Drag & Drop + Marquee + Tooltip + Toasts
+    drag_src: str = ""
+    drag_label: str = ""
+    drag_x: f32 = 0.0
+    drag_y: f32 = 0.0
+    drag_armed: bool = false
+    drag_active: bool = false
+    drag_start_x: f32 = 0.0
+    drag_start_y: f32 = 0.0
+    drag_hover_dir: str = ""
+    drag_hover_ticks: u64 = 0u64
+    marquee_active: bool = false
+    marquee_pane: u64 = 0u64
+    marquee_x0: f32 = 0.0
+    marquee_y0: f32 = 0.0
+    marquee_x1: f32 = 0.0
+    marquee_y1: f32 = 0.0
+    drag_sb_start_w: i64 = 0i64
+    drag_pv_start_w: i64 = 0i64
+    drag_split_node: u64 = 0u64
+    drag_split_start_r: f32 = 0.5
+    closed_tabs: Vec<str>
+    hover_tip: str = ""
+    toasts: Vec<str>
+    // Preview state
+    icons: IconAtlas = IconAtlas {}
+    thumb_cache: Vec<ThumbEntry>
+    thumb_last_dir: str = ""
+    dir_size_cache: Vec<(str, u64)>
+    dir_count_cache: Vec<(str, u64)>
+    stat_cache: Vec<DetailedStat>
+    size_work_root: str = ""
+    size_work_stack: Vec<(str, u64)>
+    size_work_acc: u64 = 0u64
+    size_work_status: bool = false
+    fonts_dirty: bool = false
+    preview_path: str = ""
+    preview_text: str = ""
+    preview_img_path: str = ""
+    preview_img_id: ui.ImageId = ui.ImageId { raw: 0u32 }
+    preview_img_w: u64 = 0u64
+    preview_img_h: u64 = 0u64
+    preview_img_dirty: bool = false
+    preview_mode: u64 = 0u64   // 0=Empty,1=Image,2=PDF,3=Text,4=Markdown,5=Meta
+    preview_zoom: u64 = 100u64
+    pdf_page: u64 = 1u64
+    pdf_total: u64 = 1u64
+    pdf_show_text: bool = false
+    // Shortcuts state
+    shortcuts: Vec<ShortcutBinding>
+    shortcut_recording: i64 = -1i64
+    // Live scroll metrics from last rendered frame (for auto-appearing scrollbars)
+    scroll_metrics: Vec<ScrollMetric>
+    pending_scroll_key: u64 = 0u64
+    pending_scroll_y: f32 = 0.0
+    pending_scroll_dy: f32 = 0.0
+    pending_scroll_abs: bool = false
+    pending_scroll_dirty: bool = false
+    drag_scroll_key: u64 = 0u64
+    drag_scroll_start_y: f32 = 0.0
+    drag_scroll_sync: bool = false
+    // Window / multi-window & status
+    status: str = "Ready"
+    win_title: str = "Sucuri"
+    win_title_dirty: bool = false
+    win_w: f32 = 1280.0
+    win_h: f32 = 820.0
+    quitting: bool = false
+    open_new_win: bool = false
+}
+
+@derive(Eq)
+pub enum Msg {
+    Noop
+    Tick
+    // Themes & appearance
+    CycleTheme
+    SelectTheme { idx: u64 }
+    SetLang { lang: Lang }
+    SetCustomAccent { rgb: u32 }
+    SetDensity { idx: u64 }
+    ToggleAppIconLight
+    ToggleTypicalIcons
+    SetTerminalTheme { idx: u64 }
+    SetFontFamily { text: str }
+    SetMonoFont { text: str }
+    SetFontSize { sz: f32 }
+    SetOpacity { pct: f32 }
+    ToggleThumbs
+    ToggleReduceMotion
+    // Layout settings
+    ToggleRestoreSession
+    ToggleSidebarRight
+    ToggleSidebarTree
+    ToggleDesktopShortcut
+    ToggleSingleClick
+    SetDefaultView { idx: u64 }
+    ToggleFolderCounts
+    ToggleFolderSizes
+    ToggleRibbonCollapsed
+    ToggleRibbonDensity
+    ToggleCtrlWheelZoom
+    ToggleInheritColor
+    // File settings
+    ToggleShowSystem
+    ToggleUseTrash
+    ToggleConfirmDelete
+    ToggleSortFoldersFirst
+    ToggleDndHover
+    ToggleMouseExtra
+    ToggleDefaultManager
+    SetConflictPolicy { idx: u64 }
+    ToggleSizeUnit
+    SetDateFormat { idx: u64 }
+    SetDefaultComp { idx: u64 }
+    // Perf settings
+    SetSizeMode { idx: u64 }
+    SetSizerDepth { idx: u64 }
+    SetSizerWorkers { val: f32 }
+    SetTransferLimit { val: f32 }
+    SetThumbCache { val: f32 }
+    ToggleSearchIndex
+    SetSearchRoots { text: str }
+    SetIgnoreDirs { text: str }
+    // Shortcuts settings
+    SetShortcutProfile { idx: u64 }
+    SetExtTerminal { text: str }
+    SetExtEditor { text: str }
+    SetCustomBindings { text: str }
+    ClearCustomBindings
+    StartRecordShortcut { idx: u64 }
+    // View & chrome
+    SetViewMode { mode: ViewMode }
+    SortBy { key: SortKey }
+    ToggleHidden
+    TogglePreview
+    ToggleSidebar
+    ToggleMinimalRibbon
+    SetRibbonTab { idx: u64 }
+    SelectIconPack { idx: u64 }
+    // Bottom panels
+    SetBottomPanel { panel: BottomPanel }
+    ToggleSearch
+    ToggleFinder
+    ToggleTerminal
+    OpenTransfers
+    // Search & Finder
+    SearchQueryChanged { text: str }
+    ToggleSearchNames
+    ToggleSearchContent
+    ToggleSearchRecursive
+    CycleSearchType
+    RunSearch
+    ClickSearchHit { idx: u64 }
+    FinderQueryChanged { text: str }
+    ClickFinderHit { idx: u64 }
+    // Splits & Panes
+    SplitPane { horizontal: bool }
+    CloseSplitPane { pane: u64 }
+    SwapPanes
+    NextPane
+    PrevPane
+    FocusPaneDir { dir: i64 }
+    FocusPane { pane: u64 }
+    ResizeSplitStart { node_idx: u64 }
+    ResizeSplit { node_idx: u64, delta_px: f32, span_px: f32 }
+    ResizeSplitEnd
+    OpenPaneTheme { pane: u64 }
+    SetPaneThemeTarget { is_tab: bool }
+    SetPaneTheme { idx: i64 }
+    SetPaneSwatch { idx: i64 }
+    SetPaneTint { val: f32 }
+    // Navigation & tabs
+    GoPlace { idx: u64 }
+    GoPath { path: str }
+    GoBookmark { idx: u64 }
+    AddBookmark
+    AddSelectedBookmark
+    RemoveBookmark { idx: u64 }
+    MoveBookmark { idx: u64, delta: i64 }
+    OpenRenameBookmark { idx: u64 }
+    OpenBookmarkMenu { idx: u64, x: f32, y: f32 }
+    OpenBookmarkInNewTab { idx: u64 }
+    RenameBookmarkSubmit
+    ClearBookmarks
+    ToggleStarSelected
+    ClearStarred
+    ToggleSbSection { idx: u64 }
+    ToggleSbTreeDir { path: str }
+    UnmountDrive { path: str }
+    EjectDrive { dev: str }
+    GoUp
+    GoBack
+    GoForward
+    Refresh
+    BeginEditAddress { pane: u64 }
+    AddressChanged { text: str }
+    AddressSubmit
+    CancelEditAddress
+    ToggleFilter { pane: u64 }
+    FilterChanged { text: str }
+    ClearFilter
+    NewTab { pane: u64 }
+    DuplicateTab { pane: u64 }
+    SelectTab { pane: u64, tab: u64 }
+    SelectTabIndex { idx: u64 }
+    NextTab
+    PrevTab
+    ReopenClosedTab
+    CloseTab { pane: u64, tab: u64 }
+    ReorderTab { pane: u64, idx: u64, delta: i64 }
+    ClearRecent
+    // Selection & items
+    ClickItem { pane: u64, idx: u64, ctrl: bool, shift: bool, dbl: bool }
+    PointerDownItem { pane: u64, idx: u64, ctrl: bool, shift: bool, dbl: bool, x: f32, y: f32 }
+    RightClickItem { pane: u64, idx: u64, x: f32, y: f32 }
+    RightClickBg { pane: u64, x: f32, y: f32 }
+    MoveSelection { delta: i64 }
+    SelectAll
+    InvertSelection
+    OpenSelected
+    OpenExternal
+    OpenPath { path: str }
+    OpenInNewTab
+    OpenInNewWindow
+    OpenTerminalHere
+    OpenInEditor
+    // File ops
+    CopySelected
+    CutSelected
+    CopyPath
+    PasteHere
+    PasteIntoSelected
+    CalcSelectedSize
+    DuplicateSelected
+    Undo
+    Redo
+    TrashOrDelete
+    AskDeletePermanent
+    ConfirmDeletePermanent
+    RestoreSelected
+    RestoreAllTrash
+    EmptyTrash
+    CreateSymlink
+    CreateHardlink
+    SetWallpaper
+    ToggleTreeDir { path: str }
+    SelectColumnDir { path: str }
+    // Dialog triggers
+    OpenNewFolder
+    OpenNewFile
+    OpenRename
+    OpenBatchRename
+    OpenProperties
+    OpenEmojiPicker { from_props: bool }
+    OpenOpenWith
+    OpenMoveCopy { is_move: bool }
+    OpenSelectMatching
+    OpenRunProgram
+    OpenConnectServer
+    OpenCreateArchive
+    OpenExtractArchive
+    OpenColumnChooser
+    OpenSettings
+    SetSettingsPage { page: u64 }
+    ResetSettings
+    OpenPalette
+    ComputeHash
+    CopyHash
+    QuickLook
+    // Dialog edits & submits
+    DialogInputChanged { text: str }
+    DialogInput2Changed { text: str }
+    DialogInput3Changed { text: str }
+    DialogInput4Changed { text: str }
+    DialogToggleFlag
+    DialogSetIdx { idx: u64 }
+    PaletteQueryChanged { text: str }
+    BatchPatternChanged { text: str }
+    BatchFindChanged { text: str }
+    BatchReplaceChanged { text: str }
+    BatchToggleRegex
+    ArchiveFmtSet { idx: u64 }
+    ServerSchemeSet { idx: u64 }
+    ServerPortChanged { text: str }
+    EmojiSearchChanged { text: str }
+    EmojiCatSet { idx: u64 }
+    PickEmoji { emoji: str }
+    PropsToggleBit { bit: u64 }
+    PropsOwnerChanged { text: str }
+    PropsGroupChanged { text: str }
+    PropsEmojiChanged { text: str }
+    PropsApplyEmoji
+    PropsClearEmoji
+    PropsApplyPerms
+    PropsApplyOwner
+    OpenWithSelect { idx: u64 }
+    OpenWithToggleAlways
+    OpenWithLaunch
+    MoveCopySetConflict { idx: u64 }
+    MoveCopySetDest { path: str }
+    RunProgramMode { mode: u64 }
+    ToggleColumn { idx: u64 }
+    MoveColumnOrder { idx: u64, delta: i64 }
+    ResetColumns
+    SetGridCap { slot: u64, idx: u64 }
+    SubmitDialog
+    CloseOverlay
+    // Preview
+    PreviewZoom { delta: i64 }
+    PreviewZoomFit
+    PdfPageStep { delta: i64 }
+    PdfToggleText
+    // Transfers
+    TransferPauseAll
+    TransferResumeAll
+    TransferCancelAll
+    ClearTransfers
+    TransferResolve { job_id: u64, action: ConflictAction }
+    TransferToggleApplyAll
+    // Terminal
+    TermCmdChanged { text: str }
+    TermRun
+    TermClear
+    TermSendCtrlC
+    TermRestart
+    // Layout resize & D&D & Grid & Toast & Window
+    ScrollTo { key: u64, y: f32 }
+    ScrollBy { key: u64, dy: f32 }
+    ScrollDragStart { key: u64, jump: bool, y: f32 }
+    ScrollDragMove { key: u64, y_delta: f32 }
+    ScrollDragEnd
+    ResizeSidebarStart
+    ResizeSidebar { dx: i64 }
+    ResizeSidebarEnd
+    ResizePreviewStart
+    ResizePreview { dx: i64 }
+    ResizePreviewEnd
+    DragStartItem { path: str, label: str }
+    DragMove { x: f32, y: f32 }
+    DragFinish
+    DragDropOnDir { dest_dir: str }
+    DragDropOnPane { pane: u64 }
+    DragHoverDir { dir: str }
+    DragHoverClear
+    DragCancel
+    MarqueeStart { pane: u64, x: f32, y: f32 }
+    MarqueeMove { x: f32, y: f32 }
+    MarqueeEnd
+    GridScale { delta: i64 }
+    ZoomPane { pane: u64, delta: i64 }
+    ZoomReset { pane: u64 }
+    RecordShortcutKey { combo: str }
+    DismissToast
+    WinToggleFullscreen
+    WinNewWindow
+    WinClose
+    QuickCopyTo { dest: str }
+    QuickMoveTo { dest: str }
+    SetHoverTip { text: str }
+}
+
+pub fn view_mode_from_u64(v: u64) -> ViewMode {
+    if v == 0u64 { return ViewMode.List }
+    if v == 2u64 { return ViewMode.Grid }
+    if v == 3u64 { return ViewMode.Columns }
+    if v == 4u64 { return ViewMode.Tree }
+    ViewMode.Details
+}
+
+pub fn view_mode_to_u64(m: ViewMode) -> u64 {
+    match m {
+        ViewMode.List => 0u64,
+        ViewMode.Details => 1u64,
+        ViewMode.Grid => 2u64,
+        ViewMode.Columns => 3u64,
+        ViewMode.Tree => 4u64,
+    }
+}
+
+pub fn sort_key_from_u64(v: u64) -> SortKey {
+    if v == 1u64 { return SortKey.Size }
+    if v == 2u64 { return SortKey.Modified }
+    SortKey.Name
+}
+
+pub fn sort_key_to_u64(k: SortKey) -> u64 {
+    match k {
+        SortKey.Name => 0u64,
+        SortKey.Size => 1u64,
+        SortKey.Modified => 2u64,
+    }
+}
+
+pub fn archive_fmt_name(idx: u64) -> str {
+    if idx == 1u64 { return "tar.gz" }
+    if idx == 2u64 { return "tar.xz" }
+    if idx == 3u64 { return "tar.zst" }
+    if idx == 4u64 { return "7z" }
+    "zip"
+}

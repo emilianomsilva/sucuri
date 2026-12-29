@@ -1,0 +1,242 @@
+namespace sucuri_bridge
+
+pub enum PtyCmd {
+    Open { id: str, shell: str, cwd: str, cols: i64, rows: i64 }
+    Input { id: str, data: str }
+    Resize { id: str, cols: i64, rows: i64 }
+    Close { id: str }
+    Shutdown
+}
+
+struct PtyCtl {
+    id: str,
+    sink: std.sync.Sink<PtyCmd>,
+}
+
+fn pty_exit_code(status: pty.ExitStatus) -> i64 {
+    if status.code() is .Some(c) { return c.to_i64() }
+    if status.signal() is .Some(s) { return 128i64 + s.to_i64() }
+    -1i64
+}
+
+priv fn run_pty_session(
+    id: str,
+    shell: str,
+    cwd: str,
+    cols: i64,
+    rows: i64,
+    cmds: std.sync.Channel<PtyCmd>,
+    sink: std.sync.Sink<InMsg>,
+) needs { pty.PtySys, std.os.Libc, std.sys.Fs } {
+    let sz = pty.WinSize.new(rows.to_u16(), cols.to_u16())
+    let options = pty.SpawnOptions { env: .Inherit, size: sz }
+    if !cwd.is_empty() {
+        let cst: Option<std.sys.Stat> = try { Option.Some(std.sys.Fs.stat(cwd.clone())?) } catch { std.sys.IoError { .. } => Option.None }
+        if cst is .Some(cs) {
+            if cs.kind == .Dir { options.cwd = cwd.clone() }
+        }
+    }
+    let spawn_res: Result<pty.Pty, std.sys.IoError> = try { Result.Ok(pty.Pty.spawn(shell, [], options)?) } catch { e => Result.Err(e) }
+    match spawn_res {
+        .Ok(p) => {
+            loop {
+                let drain = true
+                let close_requested = false
+                while drain {
+                    let got = cmds.try_recv()
+                    match got {
+                        .Ok(cmd) => match cmd {
+                            .Input { data, .. } => {
+                                let data_bytes = std.bytes.of_str(data.clone())
+                                let wrote = try { p.write_all(data_bytes.view_of())?; true } catch { std.sys.IoError { .. } => false }
+                                if !wrote {
+                                    let st = pty.Pty.kill_and_close(move p)
+                                    let _ = sink.try_send(InMsg.PtyExit { id: id.clone(), code: pty_exit_code(st) })
+                                    return
+                                }
+                            },
+                            .Resize { cols: c, rows: r, .. } => {
+                                let _ = try { p.resize(pty.WinSize.new(r.to_u16(), c.to_u16()))? } catch { std.sys.IoError { .. } => () }
+                            },
+                            .Close { .. } => {
+                                close_requested = true
+                                drain = false
+                            },
+                            .Open { .. } => (),
+                            .Shutdown => (),
+                        },
+                        .Err(.Empty) => drain = false,
+                        .Err(.Closed) => {
+                            let st = pty.Pty.kill_and_close(move p)
+                            let _ = sink.try_send(InMsg.PtyExit { id: id.clone(), code: pty_exit_code(st) })
+                            return
+                        }
+                    }
+                }
+                if close_requested {
+                    let st = pty.Pty.kill_and_close(move p)
+                    let _ = sink.try_send(InMsg.PtyExit { id: id.clone(), code: pty_exit_code(st) })
+                    return
+                }
+                let buf = std.bytes.Bytes.new()
+                let read_res: Result<u64, bool> = try {
+                    Result.Ok(p.read_within(mut buf, std.time.millis(1))?)
+                } catch { std.sys.IoError { kind, .. } => match kind {
+                    .TimedOut => Result.Ok(0u64),
+                    _ => Result.Err(true),
+                } }
+                let n = match read_res {
+                    .Ok(v) => v,
+                    .Err(_) => {
+                        let st = pty.Pty.kill_and_close(move p)
+                        let _ = sink.try_send(InMsg.PtyExit { id: id.clone(), code: pty_exit_code(st) })
+                        return
+                    },
+                }
+                if n > 0u64 {
+                    let chunk = std.text.from_utf8_lossy(buf.view_of())
+                    let _ = sink.try_send(InMsg.PtyData { id: id.clone(), chunk: chunk })
+                }
+                if p.is_eof() {
+                    let st = pty.Pty.close(move p)
+                    let _ = sink.try_send(InMsg.PtyExit { id: id.clone(), code: pty_exit_code(st) })
+                    return
+                }
+            }
+        },
+        .Err(_) => {
+            let _ = sink.try_send(InMsg.PtyExit { id: id.clone(), code: -1i64 })
+        },
+    }
+}
+
+fn pty_session_entry(move arg: (str, str, str, i64, i64, std.sync.Channel<PtyCmd>, std.sync.Sink<InMsg>)) needs { pty.PtySys, std.os.Libc, std.sys.Fs } {
+    let (id, shell, cwd, cols, rows, cmds, sink) = arg
+    run_pty_session(id, shell, cwd, cols, rows, cmds, sink)
+    std.sync.Channel.release<PtyCmd>(move cmds)
+    std.sync.Sink.release<InMsg>(move sink)
+}
+
+pub fn pty_worker(cmds: std.sync.Channel<PtyCmd>, sink: std.sync.Sink<InMsg>) needs { std.sys.Threads, pty.PtySys, std.os.Libc, std.sys.Fs } {
+    let ctls: Vec<PtyCtl> = Vec.new()
+    let threads: Vec<std.sys.Thread<()>> = Vec.new_linear<std.sys.Thread<()>>()
+    let running = true
+    while running {
+        let got: Option<PtyCmd> = try { Option.Some(cmds.recv()?) } catch { std.sync.ChannelClosed { .. } => Option.None }
+        match got {
+            .Some(cmd) => match cmd {
+                .Open { id, shell, cwd, cols, rows } => {
+                    // Close an existing session with the same id before replacing it.
+                    for c in ctls {
+                        if c.id == id {
+                            let _ = c.sink.try_send(PtyCmd.Close { id: id.clone() })
+                        }
+                    }
+                    let sch = std.sync.Channel.unbounded<PtyCmd>()
+                    let ctl_sink = sch.sink()
+                    let out_sink = sink.share()
+                    let res = std.sys.Thread.spawn(
+                        (id.clone(), shell.clone(), cwd.clone(), cols, rows, move sch, out_sink),
+                        std.sys.Thread.Options {},
+                        |move arg| { pty_session_entry(move arg) },
+                    )
+                    match res {
+                        .Ok(t) => {
+                            Vec.push_linear(mut threads, move t)
+                            ctls.push(PtyCtl { id: id.clone(), sink: ctl_sink })
+                        },
+                        .Err(e) => {
+                            let std.sys.Thread.SpawnError { arg, error: _ } = e
+                            let (sid, _shell, _cwd, _cols, _rows, ch, out): (str, str, str, i64, i64, std.sync.Channel<PtyCmd>, std.sync.Sink<InMsg>) = arg
+                            let _ = out.try_send(InMsg.PtyExit { id: sid.clone(), code: -1i64 })
+                            std.sync.Channel.release<PtyCmd>(move ch)
+                            std.sync.Sink.release<InMsg>(move out)
+                            std.sync.Sink.release<PtyCmd>(move ctl_sink)
+                        },
+                    }
+                },
+                .Input { id, data } => {
+                    for c in ctls {
+                        if c.id == id || id.is_empty() {
+                            let _ = c.sink.try_send(PtyCmd.Input { id: id.clone(), data: data.clone() })
+                        }
+                    }
+                },
+                .Resize { id, cols, rows } => {
+                    for c in ctls {
+                        if c.id == id || id.is_empty() {
+                            let _ = c.sink.try_send(PtyCmd.Resize { id: id.clone(), cols: cols, rows: rows })
+                        }
+                    }
+                },
+                .Close { id } => {
+                    for c in ctls {
+                        if c.id == id || id.is_empty() {
+                            let _ = c.sink.try_send(PtyCmd.Close { id: id.clone() })
+                        }
+                    }
+                },
+                .Shutdown => running = false,
+            },
+            .None => running = false,
+        }
+    }
+    for c in ctls {
+        let _ = c.sink.try_send(PtyCmd.Close { id: c.id.clone() })
+    }
+    threads.drain_with(|move t| { let _ = std.sys.Thread.join(move t) })
+    Vec.drain_with(move ctls, |move c| { std.sync.Sink.release<PtyCmd>(move c.sink) })
+}
+
+pub fn handle_pty_open(mut state: BridgeState, mut cmds: std.sync.Channel<PtyCmd>, params: std.json.Value) -> std.json.Value needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } fails { BridgeError } {
+    if is_windows_host() {
+        fail berr(ERR_IO_ERROR, "PTY is only implemented on Linux in this build")
+    }
+    let id = vfirst(params, ["session_id", "id"])
+    if id.is_empty() { id = "main" }
+    let cols = vi64(params, "cols", 80)
+    let rows = vi64(params, "rows", 24)
+    let cwd = vstr(params, "cwd")
+    let shell = vstr(params, "shell")
+    if shell.is_empty() {
+        shell = env_var("SHELL") ?? "/bin/sh"
+    }
+    let _ = cmds.try_send(PtyCmd.Open { id: id.clone(), shell: shell, cwd: cwd, cols: cols, rows: rows })
+    state.pty_ids.insert(id.clone(), true)
+    jobj([])
+}
+
+pub fn handle_pty_input(mut state: BridgeState, mut cmds: std.sync.Channel<PtyCmd>, params: std.json.Value) -> std.json.Value needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } fails { BridgeError } {
+    let id = vfirst(params, ["session_id", "id"])
+    if id.is_empty() { id = "main" }
+    if !state.pty_ids.contains(id.clone()) {
+        fail notfoundf("no PTY session ${id}")
+    }
+    let data = vstr(params, "data")
+    let _ = cmds.try_send(PtyCmd.Input { id: id, data: data })
+    jobj([])
+}
+
+pub fn handle_pty_resize(mut state: BridgeState, mut cmds: std.sync.Channel<PtyCmd>, params: std.json.Value) -> std.json.Value needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } fails { BridgeError } {
+    let id = vfirst(params, ["session_id", "id"])
+    if id.is_empty() { id = "main" }
+    if !state.pty_ids.contains(id.clone()) {
+        fail notfoundf("no PTY session ${id}")
+    }
+    let cols = vi64(params, "cols", 80)
+    let rows = vi64(params, "rows", 24)
+    let _ = cmds.try_send(PtyCmd.Resize { id: id, cols: cols, rows: rows })
+    jobj([])
+}
+
+pub fn handle_pty_close(mut state: BridgeState, mut cmds: std.sync.Channel<PtyCmd>, params: std.json.Value) -> std.json.Value needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } fails { BridgeError } {
+    let id = vfirst(params, ["session_id", "id"])
+    if id.is_empty() { id = "main" }
+    let _ = state.pty_ids.remove(id.clone())
+    let _ = cmds.try_send(PtyCmd.Close { id: id })
+    jobj([])
+}
+
+pub fn tick_pty(state: BridgeState) {
+    let _ = state
+}

@@ -1,0 +1,1122 @@
+namespace sucuri_bridge
+
+pub struct Entry {
+    pub name: str
+    pub path: str
+    pub is_dir: bool
+    pub is_hidden: bool
+    pub size: u64
+    pub modified: i64
+    pub created: i64
+    pub accessed: i64
+    pub mode: str
+    pub owner: str
+    pub group: str
+    pub link_target: str
+    pub extension: str
+    pub emoji: str
+    pub starred: bool
+    pub emblems: Vec<str>
+    pub original_path: str
+}
+
+pub fn io_kind_error(kind: std.sys.IoKind) -> BridgeError {
+    match kind {
+        .NotFound => berr(ERR_NOT_FOUND, kind.message()),
+        .Denied | .NotPermitted => berr(ERR_PERMISSION_DENIED, kind.message()),
+        .Exists => berr(ERR_ALREADY_EXISTS, kind.message()),
+        _ => berr(ERR_IO_ERROR, kind.message()),
+    }
+}
+
+pub fn io_to_bridge(e: std.sys.IoError) -> BridgeError {
+    io_kind_error(e.kind)
+}
+
+// ---------- checked FS wrappers ----------
+
+pub fn x_lstat(path: str) -> std.sys.Stat needs { std.sys.Fs } fails { BridgeError } {
+    try { std.sys.Fs.lstat(path)? } catch { e => fail io_to_bridge(e) }
+}
+
+pub fn x_stat(path: str) -> std.sys.Stat needs { std.sys.Fs } fails { BridgeError } {
+    try { std.sys.Fs.stat(path)? } catch { e => fail io_to_bridge(e) }
+}
+
+pub fn x_list(path: str) -> Vec<std.sys.DirEntry> needs { std.sys.Fs } fails { BridgeError } {
+    try { std.sys.Fs.list(path)? } catch { e => fail io_to_bridge(e) }
+}
+
+pub fn x_rename(from: str, to: str) needs { std.sys.Fs } fails { BridgeError } {
+    try { std.sys.Fs.rename(from, to)? } catch { e => fail io_to_bridge(e) }
+}
+
+pub fn x_remove(path: str) needs { std.sys.Fs } fails { BridgeError } {
+    try { std.sys.Fs.remove(path)? } catch { e => fail io_to_bridge(e) }
+}
+
+pub fn x_remove_tree(path: str) needs { std.sys.Fs } fails { BridgeError } {
+    try { std.sys.Fs.remove_tree(path)? } catch { e => fail io_to_bridge(e) }
+}
+
+pub fn x_mkdir_all(path: str) needs { std.sys.Fs } fails { BridgeError } {
+    try { std.sys.Fs.make_dir_all(path)? } catch { e => fail io_to_bridge(e) }
+}
+
+pub fn x_symlink(target: str, link: str) needs { std.sys.Fs } fails { BridgeError } {
+    try { std.sys.Fs.symlink(target, link)? } catch { e => fail io_to_bridge(e) }
+}
+
+pub fn x_read_link(path: str) -> str needs { std.sys.Fs } fails { BridgeError } {
+    try { std.sys.Fs.read_link(path)? } catch { e => fail io_to_bridge(e) }
+}
+
+pub fn x_copy_file(from: str, to: str) needs { std.sys.Fs } fails { BridgeError } {
+    let _ = try { std.sys.Fs.copy_file(from, to)? } catch { e => fail io_to_bridge(e) }
+}
+
+pub fn x_read(path: str) -> Vec<u8> needs { std.sys.Fs } fails { BridgeError } {
+    try { std.sys.Fs.read(path)? } catch { e => fail io_to_bridge(e) }
+}
+
+pub fn x_read_text(path: str) -> str needs { std.sys.Fs } fails { BridgeError } {
+    try { std.sys.Fs.read_text(path)? } catch {
+        std.sys.IoError { kind, .. } => fail io_kind_error(kind),
+        std.Malformed { .. } => fail berr(ERR_IO_ERROR, "malformed text"),
+    }
+}
+
+pub fn x_open(path: str, how: std.sys.OpenHow) -> std.os.Fd needs { std.sys.Fs } fails { BridgeError } {
+    try { std.sys.Fs.open(path, how)? } catch { e => fail io_to_bridge(e) }
+}
+
+pub fn x_close(move fd: std.os.Fd) needs { std.sys.Fs } {
+    std.sys.Fs.close_quiet(move fd)
+}
+
+fn ts_millis(t: std.time.Timestamp) -> i64 { t.ns / 1000000i64 }
+
+fn mode_string(stat: std.sys.Stat) -> str {
+    let b = ""
+    let kind_ch: u8 = match stat.kind {
+        .Dir => 100u8,
+        .Symlink => 108u8,
+        .Other => 45u8,
+        .File => 45u8,
+    }
+    b.push_byte(kind_ch)
+    let chars = "rwxrwxrwx"
+    let m = stat.mode.to_u64()
+    for i in 0u64..9u64 {
+        if (m & (1u64 << (8u64 - i))) != 0u64 {
+            b.push_byte(chars.byte(i))
+        } else {
+            b.push_byte(45u8)
+        }
+    }
+    b
+}
+
+fn ts_ms_from_ts(ts: std.os.Timespec) -> i64 {
+    ts.sec * 1000i64 + ts.nsec / 1000000i64
+}
+
+fn file_meta(mut store: Store, path: str, fallback_modified: i64, fallback_changed: i64) -> (i64, i64, str, str) needs { std.os.Libc, std.sys.Fs } {
+    let copt: Option<std.sys.CStat> = try { Option.Some(std.os.lstat(path)?) } catch { std.os.Errno { .. } => Option.None }
+    if copt is .Some(cst) {
+        let at = ts_ms_from_ts(std.sys.stat_atime(cst))
+        let created = ts_ms_from_ts(std.sys.stat_ctime(cst))
+        if is_windows_host() {
+            if std.sys.stat_birth(cst) is .Some(bt) { created = ts_ms_from_ts(bt) }
+            return (at, created, "", "")
+        }
+        let uid = std.sys.stat_uid(cst)
+        let gid = std.sys.stat_gid(cst)
+        return (at, created, store.uid_name(uid), store.gid_name(gid))
+    }
+    (fallback_modified, fallback_changed, "", "")
+}
+
+fn entry_for_stat(mut store: Store, full: str, name: str, st: std.sys.Stat, is_link: bool) -> Entry needs { std.os.Libc, std.sys.Fs, std.sys.Env, WinSys } {
+    let ext = file_ext(name)
+    let emoji = store.emoji(full.clone())
+    let emblems = store.emblems(full.clone())
+    let starred = store.is_starred(full.clone())
+    let is_dir = st.kind == .Dir
+    let size = 0u64
+    if !is_link && st.kind == .File { size = st.len }
+    let link_target = ""
+    if is_link {
+        size = 0u64
+        link_target = x_read_link(full.clone()) ?? ""
+        let followed = try { std.sys.Fs.stat(full.clone())? } catch { std.sys.IoError { .. } => st }
+        if followed.kind == .Dir { is_dir = true }
+    }
+    let mod_ms = ts_millis(st.modified)
+    let changed_ms = ts_millis(st.changed)
+    let (acc_ms, cre_ms, owner, group) = file_meta(mut store, full.clone(), mod_ms, changed_ms)
+    Entry {
+        name: name.clone(),
+        path: full.clone(),
+        is_dir: is_dir,
+        is_hidden: name.starts_with(".") || win_is_hidden(full.clone()),
+        size: size,
+        modified: mod_ms,
+        created: cre_ms,
+        accessed: acc_ms,
+        mode: mode_string(st),
+        owner: owner,
+        group: group,
+        link_target: link_target,
+        extension: ext,
+        emoji: emoji,
+        starred: starred,
+        emblems: emblems,
+        original_path: "",
+    }
+}
+
+fn entry_for_cstat(mut store: Store, full: str, name: str, cst: std.sys.CStat) -> Entry needs { std.os.Libc, std.sys.Fs, std.sys.Env, WinSys } {
+    let st = std.sys.stat_meta(cst)
+    let is_link = st.kind == .Symlink
+    let ext = file_ext(name)
+    let emoji = store.emoji(full.clone())
+    let emblems = store.emblems(full.clone())
+    let starred = store.is_starred(full.clone())
+    let is_dir = st.kind == .Dir
+    let size = 0u64
+    if !is_link && st.kind == .File { size = st.len }
+    let link_target = ""
+    if is_link {
+        size = 0u64
+        link_target = x_read_link(full.clone()) ?? ""
+        let followed = try { std.sys.Fs.stat(full.clone())? } catch { std.sys.IoError { .. } => st }
+        if followed.kind == .Dir { is_dir = true }
+    }
+    let acc_ms = ts_ms_from_ts(std.sys.stat_atime(cst))
+    let cre_ms = ts_ms_from_ts(std.sys.stat_ctime(cst))
+    let owner = ""
+    let group = ""
+    if is_windows_host() {
+        if std.sys.stat_birth(cst) is .Some(bt) { cre_ms = ts_ms_from_ts(bt) }
+    } else {
+        owner = store.uid_name(std.sys.stat_uid(cst))
+        group = store.gid_name(std.sys.stat_gid(cst))
+    }
+    let mod_ms = ts_millis(st.modified)
+    Entry {
+        name: name.clone(), path: full.clone(), is_dir: is_dir,
+        is_hidden: name.starts_with(".") || win_is_hidden(full.clone()),
+        size: size, modified: mod_ms, created: cre_ms, accessed: acc_ms,
+        mode: mode_string(st), owner: owner, group: group,
+        link_target: link_target, extension: ext, emoji: emoji,
+        starred: starred, emblems: emblems, original_path: "",
+    }
+}
+
+fn entry_for_path(mut store: Store, full: str, name: str) -> Entry needs { std.os.Libc, std.sys.Fs, std.sys.Env, WinSys } fails { BridgeError } {
+    let copt: Option<std.sys.CStat> = try { Option.Some(std.os.lstat(full.clone())?) } catch { std.os.Errno { .. } => Option.None }
+    if copt is .Some(cst) {
+        return entry_for_cstat(mut store, full, name, cst)
+    }
+    let st = x_lstat(full.clone())?
+    entry_for_stat(mut store, full, name, st, st.kind == .Symlink)
+}
+
+fn entry_to_json(e: Entry) -> std.json.Value {
+    let o = std.json.object()
+    o.push("name", jstr(e.name.clone()))
+    o.push("path", jstr(e.path.clone()))
+    o.push("isDir", jbool(e.is_dir))
+    o.push("isHidden", jbool(e.is_hidden))
+    o.push("size", ju64(e.size))
+    o.push("modified", ji64(e.modified))
+    o.push("created", ji64(e.created))
+    o.push("accessed", ji64(e.accessed))
+    o.push("mode", jstr(e.mode.clone()))
+    o.push("owner", jstr(e.owner.clone()))
+    o.push("group", jstr(e.group.clone()))
+    o.push("extension", jstr(e.extension.clone()))
+    if !e.link_target.is_empty() { o.push("linkTarget", jstr(e.link_target)) }
+    if !e.emoji.is_empty() { o.push("emoji", jstr(e.emoji)) }
+    if e.starred { o.push("starred", jbool(true)) }
+    if e.emblems.len() > 0u64 { o.push("emblems", jarr_str(e.emblems)) }
+    if !e.original_path.is_empty() { o.push("originalPath", jstr(e.original_path)) }
+    o.finish()
+}
+
+fn entry_to_stat_json(e: Entry) -> std.json.Value {
+    let o = std.json.object()
+    o.push("name", jstr(e.name.clone()))
+    o.push("path", jstr(e.path.clone()))
+    o.push("isDir", jbool(e.is_dir))
+    o.push("isHidden", jbool(e.is_hidden))
+    o.push("size", ju64(e.size))
+    o.push("modified", ji64(e.modified))
+    o.push("created", ji64(e.created))
+    o.push("accessed", ji64(e.accessed))
+    o.push("mode", jstr(e.mode.clone()))
+    o.push("owner", jstr(e.owner.clone()))
+    o.push("group", jstr(e.group.clone()))
+    o.push("extension", jstr(e.extension.clone()))
+    o.push("starred", jbool(e.starred))
+    o.push("emoji", jstr(e.emoji.clone()))
+    if !e.link_target.is_empty() { o.push("linkTarget", jstr(e.link_target)) }
+    if e.emblems.len() > 0u64 { o.push("emblems", jarr_str(e.emblems)) }
+    o.finish()
+}
+
+fn is_filesystem_root(p: str) -> bool {
+    if p.is_empty() { return false }
+    let c = clean_path(p)
+    dir_name(c) == c
+}
+
+fn virtual_root(p: str) -> str {
+    if p.starts_with("trash://") { return "trash://" }
+    if p.starts_with("starred://") { return "starred://" }
+    if p.starts_with("recent://") { return "recent://" }
+    if p.starts_with("bookmarks://") { return "bookmarks://" }
+    ""
+}
+
+pub fn clipboard_file_uri_to_path(raw: str) -> Option<str> {
+    let s = raw.trim()
+    if s.len() < 5u64 { return .None }
+    let head = s[0..5u64].clone()
+    if !eq_ci(head, "file:") { return .None }
+    let rest = s[5..].clone()
+    if rest.starts_with("//") {
+        rest = rest[2..].clone()
+    } else if rest.starts_with("/") {
+        rest = rest[1..].clone()
+    } else {
+        return .None
+    }
+    let end = rest.len()
+    for i in 0..rest.len() {
+        let c = rest.byte(i)
+        if c == 63u8 || c == 35u8 { end = i; break }
+    }
+    if end < rest.len() { rest = rest[0..end].clone() }
+    let host = ""
+    let path = "/"
+    if rest.starts_with("/") {
+        path = rest.clone()
+    } else if !rest.is_empty() {
+        let slash = -1i64
+        for i in 0..rest.len() {
+            if rest.byte(i) == 47u8 { slash = i.to_i64(); break }
+        }
+        if slash < 0i64 {
+            host = rest.clone()
+            path = "/"
+        } else {
+            let si = slash.to_u64()
+            host = rest[0..si].clone()
+            path = rest[si..].clone()
+        }
+    }
+    if eq_ci(host, "localhost") { host = "" }
+    if is_windows_host() && host.len() == 2u64 && host.byte(1u64) == 58u8 {
+        path = "/${host}${path}"
+        host = ""
+    }
+    let decoded = percent_decode(path)
+    if is_windows_host() {
+        if !host.is_empty() {
+            return .Some("\\\\${host}${decoded.replace("/", "\\")}")
+        }
+        let d = decoded.clone()
+        if d.len() >= 3u64 && d.byte(0u64) == 47u8 && d.byte(2u64) == 58u8 {
+            d = d[1..].clone()
+        }
+        return .Some(d.replace("/", "\\"))
+    }
+    if !host.is_empty() { return .Some("//${host}${decoded}") }
+    .Some(decoded)
+}
+
+fn cmp_i64(a: i64, b: i64) -> i32 {
+    if a < b { -1i32 } else if a > b { 1i32 } else { 0i32 }
+}
+
+fn cmp_u64(a: u64, b: u64) -> i32 {
+    if a < b { -1i32 } else if a > b { 1i32 } else { 0i32 }
+}
+
+fn cmp_ci(a: str, b: str) -> i32 {
+    let la = lower(a)
+    let lb = lower(b)
+    if la < lb { -1i32 } else if la > lb { 1i32 } else {
+        if a < b { -1i32 } else if a > b { 1i32 } else { 0i32 }
+    }
+}
+
+fn sort_entries(mut entries: Vec<Entry>, sort_by: str, sort_order: str, folders_first: bool) {
+    let desc = sort_order == "desc" || sort_order == "descending" || sort_order == "1"
+    entries.sort_by { a, b =>
+        let ord = 0i32
+        if folders_first && a.is_dir != b.is_dir {
+            if a.is_dir { ord = -1i32 } else { ord = 1i32 }
+        } else {
+            let cmp = 0i32
+            if sort_by == "size" {
+                cmp = cmp_u64(a.size, b.size)
+            } else if sort_by == "modified" || sort_by == "date" {
+                cmp = cmp_i64(a.modified, b.modified)
+            } else if sort_by == "created" {
+                cmp = cmp_i64(a.created, b.created)
+            } else if sort_by == "accessed" {
+                cmp = cmp_i64(a.accessed, b.accessed)
+            } else if sort_by == "type" {
+                cmp = cmp_ci(a.extension, b.extension)
+            } else if sort_by == "owner" {
+                cmp = cmp_ci(a.owner, b.owner)
+            } else if sort_by == "group" {
+                cmp = cmp_ci(a.group, b.group)
+            } else if sort_by == "permissions" {
+                cmp = cmp_ci(a.mode, b.mode)
+            } else {
+                cmp = cmp_ci(a.name, b.name)
+            }
+            if cmp == 0i32 { cmp = cmp_ci(a.path, b.path) }
+            if desc { cmp = -cmp }
+            ord = cmp
+        }
+        if ord < 0i32 { .Less } else if ord > 0i32 { .Greater } else { .Equal }
+    }
+}
+
+fn parse_sort_spec(opts: std.json.Value) -> (str, str, bool) {
+    let sort_by = "name"
+    let sort_order = "asc"
+    if opts.get_view("sortBy") is .Some(x) {
+        if x.as_str() is .Some(s) {
+            if !s.is_empty() { sort_by = lower(s) }
+        } else if x.as_i64() is .Some(n) {
+            let names = ["name", "size", "modified", "type", "created", "accessed", "owner", "group", "permissions", "link"]
+            if n >= 0i64 && n < names.len().to_i64() { sort_by = names[n.to_u64()].clone() }
+        }
+    }
+    if opts.get_view("sortOrder") is .Some(x) {
+        if x.as_str() is .Some(s) {
+            if eq_ci(s, "desc") || s == "1" { sort_order = "desc" }
+            else if eq_ci(s, "asc") || s == "0" { sort_order = "asc" }
+        } else if x.as_i64() is .Some(n) {
+            if n == 1i64 { sort_order = "desc" }
+        }
+    }
+    (sort_by, sort_order, vbool(opts, "sortFoldersFirst", true))
+}
+
+fn listing_for_paths(mut store: Store, paths: Vec<str>, show_hidden: bool) -> Vec<Entry> needs { std.os.Libc, std.sys.Fs, std.sys.Env, WinSys } {
+    let out: Vec<Entry> = []
+    let seen: Map<str, bool> = Map.new()
+    for p in paths {
+        if p.is_empty() || seen.contains(p) { continue }
+        if p.contains("://") && !p.starts_with("file://") { continue }
+        seen.insert(p.clone(), true)
+        let e = try { entry_for_path(mut store, p.clone(), base_name(p))? } catch { BridgeError { .. } => continue }
+        if !e.is_hidden || show_hidden { out.push(e) }
+    }
+    out
+}
+
+fn listing_result(path: str, entries: Vec<Entry>) -> std.json.Value {
+    let file_count = 0i64
+    let dir_count = 0i64
+    let direct_bytes = 0i64
+    let vals: Vec<std.json.Value> = []
+    for e in entries {
+        if e.is_dir { dir_count += 1i64 } else {
+            file_count += 1i64
+            direct_bytes += e.size.to_i64()
+        }
+        vals.push(entry_to_json(e))
+    }
+    jobj([
+        ("path", jstr(path)),
+        ("entries", jlist(vals)),
+        ("fileCount", ji64(file_count)),
+        ("dirCount", ji64(dir_count)),
+        ("directBytes", ji64(direct_bytes)),
+    ])
+}
+
+// ---------- trash ----------
+
+fn trash_base_dir() -> str needs { std.sys.Env } {
+    if env_var("XDG_DATA_HOME") is .Some(v) { return join_path(v, "Trash") }
+    join_path(join_path(home_dir(), ".local/share"), "Trash")
+}
+
+pub struct TrashInfo { original: str, deleted: str }
+
+fn trash_info_path(trash_path: str) -> str needs { std.sys.Env } {
+    join_path(join_path(trash_base_dir(), "info"), "${base_name(trash_path)}.trashinfo")
+}
+
+fn read_trash_info(trash_path: str) -> TrashInfo needs { std.sys.Env, std.sys.Fs } {
+    let original = ""
+    let deleted = ""
+    let data = try { std.sys.Fs.read_text(trash_info_path(trash_path))? } catch {
+        std.sys.IoError { .. } => "",
+        std.Malformed { .. } => "",
+    }
+    for raw in data.split("\n") {
+        let line = raw.trim()
+        if line.starts_with("Path=") {
+            let tail = line[5..].clone()
+            original = percent_decode(tail)
+            if !is_abs_path(original) {
+                original = join_path(home_dir(), original)
+            }
+        } else if line.starts_with("DeletionDate=") {
+            deleted = line[13..].clone()
+        }
+    }
+    TrashInfo { original: original, deleted: deleted }
+}
+
+fn trash_entries(mut store: Store) -> Vec<Entry> needs { std.os.Libc, std.sys.Fs, std.sys.Env, WinSys } {
+    let out: Vec<Entry> = []
+    let files_dir = join_path(trash_base_dir(), "files")
+    let entries = try { std.sys.Fs.list(files_dir.clone())? } catch { std.sys.IoError { .. } => Vec.new() }
+    for de in entries {
+        let full = join_path(files_dir.clone(), de.name.clone())
+        let e = try { entry_for_path(mut store, full.clone(), de.name.clone())? } catch { BridgeError { .. } => continue }
+        let ti = read_trash_info(full)
+        let fixed = e
+        fixed.original_path = ti.original
+        if fixed.is_dir { fixed.size = 0u64 }
+        fixed.is_hidden = false
+        out.push(fixed)
+    }
+    out
+}
+
+fn trash_path(path: str) needs { std.sys.Fs, std.sys.Env, std.sys.Clock } fails { BridgeError } {
+    if path.is_empty() || is_filesystem_root(path) { fail invalidf("cannot trash root") }
+    let _ = x_lstat(path.clone())?
+    let base = trash_base_dir()
+    let files_dir = join_path(base.clone(), "files")
+    let info_dir = join_path(base, "info")
+    x_mkdir_all(files_dir.clone())?
+    x_mkdir_all(info_dir.clone())?
+    let name = base_name(path)
+    let dst = ""
+    for n in 1u64..10001u64 {
+        let candidate = if n == 1u64 { name.clone() } else { "${name} (${n})" }
+        let cp = join_path(files_dir.clone(), candidate)
+        if !fs_exists(cp) {
+            dst = cp
+            break
+        }
+    }
+    if dst.is_empty() { fail berr(ERR_ALREADY_EXISTS, "trash is full") }
+    move_path(path, dst.clone())?
+    let now = std.sys.Clock.wall()
+    let dt = std.time.utc(now)
+    let date = std.time.format_civil(dt, "%Y-%m-%dT%H:%M:%S")
+    let info = "[Trash Info]\nPath=${percent_encode_path(path)}\nDeletionDate=${date}\n"
+    let info_path = join_path(info_dir, "${base_name(dst)}.trashinfo")
+    fs_write_atomic(info_path, std.bytes.of_str(info).view_of())
+}
+
+fn resolve_trash_entry(path: str) -> str needs { std.sys.Fs, std.sys.Env } fails { BridgeError } {
+    let files_dir = join_path(trash_base_dir(), "files")
+    let prefix = join_path(files_dir.clone(), "")
+    if path_has_prefix(path, prefix) || same_path(dir_name(path), files_dir) {
+        if fs_exists(path) { return path.clone() }
+    }
+    let candidate = join_path(files_dir, base_name(path))
+    if fs_exists(candidate) { return candidate }
+    fail notfoundf("trash entry not found: ${path}")
+}
+
+fn restore_trash_entry(path: str) needs { std.sys.Fs, std.sys.Env } fails { BridgeError } {
+    let src = resolve_trash_entry(path)?
+    let ti = read_trash_info(src.clone())
+    if ti.original.is_empty() || is_filesystem_root(ti.original) {
+        fail invalidf("missing trash metadata for ${base_name(src)}")
+    }
+    x_mkdir_all(dir_name(ti.original.clone()))?
+    if fs_exists(ti.original.clone()) {
+        fail berr(ERR_ALREADY_EXISTS, "destination already exists: ${ti.original}")
+    }
+    move_path(src.clone(), ti.original)?
+    let _ = try { std.sys.Fs.remove(trash_info_path(src))? } catch { std.sys.IoError { .. } => () }
+}
+
+fn empty_trash() needs { std.sys.Fs, std.sys.Env, std.sys.Clock } fails { BridgeError } {
+    let base = trash_base_dir()
+    let files_dir = join_path(base.clone(), "files")
+    let info_dir = join_path(base, "info")
+    for p in [files_dir.clone(), info_dir.clone()] {
+        let entries = try { std.sys.Fs.list(p.clone())? } catch { std.sys.IoError { .. } => Vec.new() }
+        for de in entries {
+            let target = join_path(p.clone(), de.name.clone())
+            let _ = try { std.sys.Fs.remove_tree(target)? } catch { std.sys.IoError { .. } => () }
+        }
+    }
+    x_mkdir_all(files_dir)?
+    x_mkdir_all(info_dir)?
+}
+
+// ---------- copy/move/remove ----------
+
+fn is_same_or_descendant(src: str, dst: str) -> bool {
+    let s = clean_path(src)
+    let d = clean_path(dst)
+    if same_path(s.clone(), d.clone()) { return true }
+    let prefix = join_path(s, "")
+    path_has_prefix(d, prefix)
+}
+
+fn copy_entry_ex(src: str, dst: str, parent_ready: bool) needs { std.sys.Fs } fails { BridgeError } {
+    let st = x_lstat(src.clone())?
+    if st.kind == .Symlink {
+        let target = x_read_link(src)?
+        if !parent_ready { fs_mkdir_all(dir_name(dst.clone())) }
+        let _ = try { std.sys.Fs.remove(dst.clone())? } catch { std.sys.IoError { .. } => () }
+        x_symlink(target, dst)?
+        return ()
+    }
+    if st.kind == .Dir {
+        if is_same_or_descendant(src.clone(), dst.clone()) {
+            fail invalidf("cannot copy directory into itself: ${src}")
+        }
+        fs_mkdir_all(dst.clone())
+        for de in x_list(src.clone())? {
+            copy_entry_ex(join_path(src.clone(), de.name.clone()), join_path(dst.clone(), de.name.clone()), true)?
+        }
+        return ()
+    }
+    if !parent_ready { fs_mkdir_all(dir_name(dst.clone())) }
+    x_copy_file(src, dst)?
+}
+
+fn copy_entry(src: str, dst: str) needs { std.sys.Fs } fails { BridgeError } {
+    copy_entry_ex(src, dst, false)?
+}
+
+fn move_path_ex(src: str, dst: str, parent_ready: bool) needs { std.sys.Fs } fails { BridgeError } {
+    if is_same_or_descendant(src.clone(), dst.clone()) {
+        fail invalidf("cannot move directory into itself: ${src}")
+    }
+    if !parent_ready { fs_mkdir_all(dir_name(dst.clone())) }
+    let renamed = try { std.sys.Fs.rename(src.clone(), dst.clone())?; true } catch { std.sys.IoError { .. } => false }
+    if renamed { return () }
+    copy_entry_ex(src.clone(), dst, parent_ready)?
+    let _ = try { std.sys.Fs.remove_tree(src)? } catch { std.sys.IoError { .. } => () }
+}
+
+fn move_path(src: str, dst: str) needs { std.sys.Fs } fails { BridgeError } {
+    move_path_ex(src, dst, false)?
+}
+
+fn remove_recursive(path: str) needs { std.sys.Fs } fails { BridgeError } {
+    if path.is_empty() || is_filesystem_root(path) {
+        fail invalidf("refusing to remove \"${path}\"")
+    }
+    let st = x_lstat(path.clone())?
+    if st.kind == .Dir {
+        x_remove_tree(path)?
+    } else {
+        x_remove(path)?
+    }
+}
+
+// ---------- list / stat ----------
+
+pub fn fs_list(mut store: Store, path_in: str, opts: std.json.Value) -> std.json.Value needs { std.os.Libc, std.sys.Fs, std.sys.Env, WinSys } fails { BridgeError } {
+    store.ensure_loaded()
+    if path_in.is_empty() { fail invalidf("fs.list requires path") }
+    let show_hidden = vbool(opts, "showHidden", false)
+    let (sort_by, sort_order, folders_first) = parse_sort_spec(opts)
+    let path = path_in.clone()
+    let root = virtual_root(path.clone())
+    if !root.is_empty() {
+        let entries: Vec<Entry> = if root == "starred://" {
+            listing_for_paths(mut store, store.starred(), show_hidden)
+        } else if root == "recent://" {
+            listing_for_paths(mut store, store.recent(), show_hidden)
+        } else if root == "bookmarks://" {
+            let bms = store.bookmarks()
+            let paths: Vec<str> = []
+            for b in bms { paths.push(b.path.clone()) }
+            listing_for_paths(mut store, paths, show_hidden)
+        } else {
+            trash_entries(mut store)
+        }
+        sort_entries(mut entries, sort_by, sort_order, folders_first)
+        return listing_result(path.clone(), entries)
+    }
+    if path.contains("://") && !path.starts_with("file://") {
+        return listing_result(path.clone(), Vec.new())
+    }
+    if path.starts_with("file://") {
+        if clipboard_file_uri_to_path(path.clone()) is .Some(p) {
+            path = p
+        } else {
+            let tail = path[7..].clone()
+            path = percent_decode(tail)
+        }
+    }
+    let des = x_list(path.clone())?
+    let entries: Vec<Entry> = []
+    for de in des {
+        let name = de.name.clone()
+        let full = join_path(path.clone(), name.clone())
+        let got = try { entry_for_path(mut store, full, name)? } catch { BridgeError { .. } => continue }
+        if got.is_hidden && !show_hidden { continue }
+        entries.push(got)
+    }
+    sort_entries(mut entries, sort_by, sort_order, folders_first)
+    listing_result(path.clone(), entries)
+}
+
+pub fn fs_stat(mut store: Store, p: std.json.Value) -> std.json.Value needs { std.os.Libc, std.sys.Fs, std.sys.Env, WinSys } fails { BridgeError } {
+    store.ensure_loaded()
+    let path = vstr(p, "path")
+    if path.is_empty() { fail invalidf("fs.stat requires path") }
+    if path.contains("://") { fail berr(ERR_NOT_FOUND, "no stat for virtual path ${path}") }
+    let e = entry_for_path(mut store, path.clone(), base_name(path))?
+    entry_to_stat_json(e)
+}
+
+pub fn fs_get_metadata(mut store: Store, p: std.json.Value) -> std.json.Value needs { std.sys.Fs, std.sys.Env } {
+    store.ensure_loaded()
+    let path = vstr(p, "path")
+    let emb = store.emblems(path.clone())
+    jobj([
+        ("path", jstr(path.clone())),
+        ("starred", jbool(store.is_starred(path.clone()))),
+        ("emblems", jarr_str(emb)),
+        ("emoji", jstr(store.emoji(path))),
+    ])
+}
+
+pub fn fs_list_trash(mut store: Store) -> std.json.Value needs { std.os.Libc, std.sys.Fs, std.sys.Env, WinSys } {
+    let entries = trash_entries(mut store)
+    let vals: Vec<std.json.Value> = []
+    for e in entries { vals.push(entry_to_json(e)) }
+    jobj([("entries", jlist(vals))])
+}
+
+// ---------- mutations ----------
+
+fn join_name(dir: str, name: str) -> str {
+    if name.is_empty() { return dir.clone() }
+    if is_abs_path(name) { return name.clone() }
+    join_path(dir, name)
+}
+
+pub fn fs_mutate(mut store: Store, p: std.json.Value) -> std.json.Value needs { std.os.Libc, std.sys.Fs, std.sys.Env, std.sys.Clock, NativeSys, WinSys } fails { BridgeError } {
+    store.ensure_loaded()
+    let kind = vstr(p, "kind")
+    let path = vstr(p, "path")
+    let target = vstr(p, "target")
+    let target_name0 = vfirst(p, ["target_name", "targetName"])
+    let target_name = if target_name0.is_empty() { target.clone() } else { target_name0 }
+    let recursive = vbool(p, "recursive", false)
+    let _ = recursive
+    if kind == "mkdir" {
+        let dest = join_name(path, target_name)
+        x_mkdir_all(dest)?
+        return jobj([("ok", jbool(true))])
+    }
+    if kind == "mkfile" {
+        let dest = join_name(path, target_name)
+        if fs_exists(dest.clone()) { fail berr(ERR_ALREADY_EXISTS, "file already exists: ${dest}") }
+        x_mkdir_all(dir_name(dest.clone()))?
+        let f = x_open(dest, .CreateNew)?
+        x_close(f)
+        return jobj([("ok", jbool(true))])
+    }
+    if kind == "rename" {
+        if path.is_empty() || target_name.is_empty() { fail invalidf("rename requires path and target") }
+        let dest = target_name.clone()
+        if !is_abs_path(dest) && !dest.contains("/") && !dest.contains("\\") {
+            dest = join_path(dir_name(path.clone()), target_name)
+        }
+        x_rename(path, dest)?
+        return jobj([("ok", jbool(true))])
+    }
+    if kind == "trash" {
+        trash_path(path)?
+        return jobj([("ok", jbool(true))])
+    }
+    if kind == "restore" {
+        restore_trash_entry(path)?
+        return jobj([("ok", jbool(true))])
+    }
+    if kind == "restore_all" {
+        for e in trash_entries(mut store) {
+            restore_trash_entry(e.path)?
+        }
+        return jobj([("ok", jbool(true))])
+    }
+    if kind == "empty_trash" {
+        empty_trash()?
+        return jobj([("ok", jbool(true))])
+    }
+    if kind == "delete" {
+        remove_recursive(path.clone())?
+        let files_dir = join_path(trash_base_dir(), "files")
+        let prefix = join_path(files_dir.clone(), "")
+        if path_has_prefix(path.clone(), prefix) || same_path(dir_name(path.clone()), files_dir) {
+            let _ = try { std.sys.Fs.remove(trash_info_path(path))? } catch { std.sys.IoError { .. } => () }
+        }
+        return jobj([("ok", jbool(true))])
+    }
+    if kind == "move" || kind == "copy" {
+        if path.is_empty() || target.is_empty() { fail invalidf("${kind} requires path and target") }
+        let dest = ""
+        if !target_name.is_empty() && target_name != target {
+            dest = join_name(target.clone(), target_name)
+        } else if fs_exists(target.clone()) {
+            let st = x_stat(target.clone())?
+            if st.kind == .Dir {
+                dest = join_path(target.clone(), base_name(path.clone()))
+            } else { dest = target.clone() }
+        } else { dest = target.clone() }
+        if kind == "move" {
+            move_path(path, dest)?
+        } else {
+            copy_entry(path, dest)?
+        }
+        return jobj([("ok", jbool(true))])
+    }
+    if kind == "remove" {
+        if path.is_empty() || is_filesystem_root(path) { fail invalidf("remove requires path") }
+        x_remove(path)?
+        return jobj([("ok", jbool(true))])
+    }
+    if kind == "symlink" {
+        fs_mkdir_all(dir_name(path.clone()))
+        let _ = try { std.sys.Fs.remove(path.clone())? } catch { std.sys.IoError { .. } => () }
+        x_symlink(target_name, path)?
+        return jobj([("ok", jbool(true))])
+    }
+    if kind == "hardlink" {
+        fs_mkdir_all(dir_name(path.clone()))
+        let _ = try { std.sys.Fs.remove(path.clone())? } catch { std.sys.IoError { .. } => () }
+        let from = std.path.OsPath.from_str(target_name)
+        let to = std.path.OsPath.from_str(path)
+        try { std.sys.Fs.link_os(from, to)? } catch { e => fail io_to_bridge(e) }
+        return jobj([("ok", jbool(true))])
+    }
+    if kind == "chmod" {
+        let _ = x_stat(path.clone())?
+        let mode = try { std.num.parse_u64(target_name.clone())? } catch { _ => fail invalidf("invalid chmod mode \"${target_name}\"") }
+        // parse octal explicitly (std.num.parse_u64 rejects leading zero? it parses decimal)
+        let oct = 0u32
+        let valid_oct = !target_name.is_empty()
+        for i in 0..target_name.len() {
+            let c = target_name.byte(i)
+            if c < 48u8 || c > 55u8 { valid_oct = false; break }
+            oct = oct * 8u32 + (c - 48u8).to_u32()
+        }
+        if !valid_oct { fail invalidf("invalid chmod mode \"${target_name}\"") }
+        let ok = chmod_tree(path, oct, recursive)
+        if !ok { fail berr(ERR_IO_ERROR, "chmod failed") }
+        return jobj([("ok", jbool(true))])
+    }
+    if kind == "chown" {
+        let _ = x_stat(path.clone())?
+        let owner = vfirst(p, ["owner", "user"])
+        let group = vstr(p, "group")
+        if owner.is_empty() && group.is_empty() {
+            let colon = -1i64
+            for i in 0..target_name.len() {
+                if target_name.byte(i) == 58u8 { colon = i.to_i64(); break }
+            }
+            if colon >= 0i64 {
+                let ci = colon.to_u64()
+                owner = target_name[0..ci].clone()
+                group = target_name[(ci + 1u64)..].clone()
+            } else {
+                owner = target_name.clone()
+            }
+        }
+        let (uid, gid) = resolve_uid_gid(owner.clone(), group.clone())
+        if uid < 0i64 && gid < 0i64 {
+            if owner.is_empty() && group.is_empty() {
+                fail invalidf("chown requires owner and/or group")
+            }
+            fail invalidf("unknown user or group")
+        }
+        let ok = chown_tree(path, uid, gid, recursive)
+        if !ok { fail berr(ERR_IO_ERROR, "chown failed") }
+        return jobj([("ok", jbool(true))])
+    }
+    fail invalidf("unknown fs.mutate kind \"${kind}\"")
+}
+
+// ---------- text/media/hash ----------
+
+pub fn sanitize_utf8_text(data: [u8]) -> str {
+    // Drop invalid bytes, matching backend sanitizeUTF8 closely enough for previews.
+    let out = std.bytes.Bytes.new()
+    let i = 0u64
+    let n = data.len()
+    while i < n {
+        let c = data[i]
+        if c < 128u8 {
+            out.push_byte(c)
+            i += 1u64
+            continue
+        }
+        let need = 0u64
+        if c >= 194u8 && c <= 223u8 { need = 1u64 }
+        else if c >= 224u8 && c <= 239u8 { need = 2u64 }
+        else if c >= 240u8 && c <= 244u8 { need = 3u64 }
+        else { i += 1u64; continue }
+        if i + need >= n { i += 1u64; continue }
+        let valid = true
+        for j in 1u64..=need {
+            if (data[i + j] & 192u8) != 128u8 { valid = false; break }
+        }
+        if !valid { i += 1u64; continue }
+        for j in 0u64..=need { out.push_byte(data[i + j]) }
+        i += need + 1u64
+    }
+    try { out.to_str()? } catch { std.Malformed { .. } => "" }
+}
+
+pub fn fs_read_text(p: std.json.Value) -> std.json.Value needs { std.sys.Fs } fails { BridgeError } {
+    let path = vstr(p, "path")
+    if path.is_empty() { fail invalidf("path is required") }
+    let max_bytes = vi64(p, "maxBytes", 0)
+    if max_bytes == 0i64 {
+        let alt = vf64(p, "max_bytes", 0.0)
+        if alt > 0.0 { max_bytes = alt.to_i64() }
+    }
+    if max_bytes <= 0i64 || max_bytes > 16777216i64 { max_bytes = 262144i64 }
+    let limit = max_bytes.to_u64()
+    let open_res: Result<std.os.Fd, BridgeError> = try { Result.Ok(x_open(path, .Read)?) } catch { e => Result.Err(e) }
+    let fd = match open_res {
+        .Ok(f) => f,
+        .Err(e) => fail e,
+    }
+    let buf = std.bytes.Bytes.with_capacity(limit + 4096u64)
+    let read_failed = false
+    let keep_reading = true
+    while keep_reading && buf.len() <= limit {
+        let read_res: Result<u64, bool> = try { Result.Ok(std.sys.Fs.read_some(fd, mut buf)?) } catch { std.sys.IoError { .. } => Result.Err(true) }
+        match read_res {
+            .Ok(n) => { if n == 0u64 { keep_reading = false } },
+            .Err(_) => { read_failed = true; keep_reading = false },
+        }
+    }
+    x_close(fd)
+    if read_failed { fail berr(ERR_IO_ERROR, "failed to read file") }
+    let bytes_view = buf.view_of()
+    let truncated = bytes_view.len() > limit
+    let view = if truncated { bytes_view[0..limit] } else { bytes_view }
+    let text = sanitize_utf8_text(view)
+    jobj([("text", jstr(text)), ("truncated", jbool(truncated))])
+}
+
+fn xml_plain_text(xml: str) -> str {
+    let out = ""
+    let in_tag = false
+    let start = 0u64
+    let i = 0u64
+    while i < xml.len() {
+        let c = xml.byte(i)
+        if !in_tag && c == 60u8 {
+            let seg = xml[start..i].trim().clone()
+            if !seg.is_empty() {
+                let dec = seg.replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&apos;", "'")
+                if !out.is_empty() { out.push(" ") }
+                out.push(dec)
+            }
+            in_tag = true
+            i += 1u64
+            continue
+        }
+        if in_tag && c == 62u8 {
+            in_tag = false
+            start = i + 1u64
+        }
+        i += 1u64
+    }
+    if !in_tag {
+        let seg = xml[start..xml.len()].trim().clone()
+        if !seg.is_empty() {
+            let dec = seg.replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&apos;", "'")
+            if !out.is_empty() { out.push(" ") }
+            out.push(dec)
+        }
+    }
+    out
+}
+
+fn office_text(path: str) -> Option<str> needs { std.sys.Fs } {
+    let ext = lower(file_ext(path.clone()))
+    if !in_list(ext, ["docx", "docm", "xlsx", "xlsm", "pptx", "pptm", "odt", "ods", "odp", "odg"]) { return .None }
+    let raw = fs_read(path)? 
+    let arc_opt: Option<zip.Archive> = try { Option.Some(zip.Archive.from_bytes(raw.view_of())?) } catch { _ => return .None }
+    if arc_opt is .None { return .None }
+    let arc = arc_opt ?? zip.Archive.new()
+    let names: Vec<str> = []
+    for e in arc.entries() { names.push(lower(e.path.clone())) }
+    let opts = zip.Options.default()
+    let out = ""
+    for name in names {
+        if !name.ends_with(".xml") { continue }
+        if !(name.starts_with("word/") || name.starts_with("ppt/") || name.starts_with("xl/") || name == "content.xml") { continue }
+        let data: Option<Vec<u8>> = try { Option.Some(arc.bytes(name.clone(), opts)?) } catch { _ => Option.None }
+        if data is .Some(d) {
+            let xml = std.text.from_utf8_lossy(d.view_of())
+            let t = xml_plain_text(xml)
+            if !t.is_empty() {
+                if !out.is_empty() { out.push(" ") }
+                out.push(t)
+            }
+        }
+    }
+    .Some(out)
+}
+
+pub fn fs_extract_text(p: std.json.Value) -> std.json.Value needs { std.sys.Fs } fails { BridgeError } {
+    let path = vstr(p, "path")
+    let max_bytes = vi64(p, "maxBytes", 0)
+    if max_bytes == 0i64 {
+        let alt = vf64(p, "max_bytes", 0.0)
+        if alt > 0.0 { max_bytes = alt.to_i64() }
+    }
+    if max_bytes <= 0i64 || max_bytes > 16777216i64 { max_bytes = 262144i64 }
+    if office_text(path.clone()) is .Some(text) {
+        let limit = max_bytes.to_u64()
+        let truncated = text.len() > limit
+        let view: str = if truncated { text[0..limit].clone() } else { text.clone() }
+        return jobj([("text", jstr(sanitize_utf8_text(std.bytes.of_str(view).view_of()))), ("truncated", jbool(truncated))])
+    }
+    fs_read_text(p)?
+}
+
+fn in_list(s: str, items: [str]) -> bool {
+    for x in items {
+        if x == s { return true }
+    }
+    false
+}
+
+pub fn media_kind(path: str) -> str {
+    let ext = file_ext(path)
+    if ext.is_empty() { return "other" }
+    let e = ".${lower(ext)}"
+    if in_list(e.clone(), [".mp4", ".mkv", ".avi", ".mov", ".webm", ".m4v", ".wmv", ".mpg", ".mpeg", ".3gp", ".ts", ".m2ts", ".ogv", ".flv"]) { return "video" }
+    if in_list(e.clone(), [".mp3", ".wav", ".flac", ".ogg", ".oga", ".m4a", ".aac", ".opus", ".aif", ".aiff", ".wma", ".ape"]) { return "audio" }
+    if in_list(e, [".jpg", ".jpeg", ".jfif", ".png", ".gif", ".bmp", ".tif", ".tiff", ".webp", ".svg", ".ico", ".avif", ".heic", ".heif", ".jxl", ".ppm", ".pgm", ".pbm", ".tga", ".jp2", ".dds", ".exr"]) { return "image" }
+    "other"
+}
+
+pub fn fs_probe_media(path: str) -> std.json.Value needs { std.sys.Fs, std.sys.Process, std.sys.Env } {
+    let kind = media_kind(path)
+    let width = 0i64
+    let height = 0i64
+    let duration_ms = 0i64
+    let codec = ""
+    let bitrate = 0i64
+    let title = ""
+    let artist = ""
+    let album = ""
+    if kind == "image" {
+        let data = try { std.sys.Fs.read(path.clone())? } catch { std.sys.IoError { .. } => Vec.new() }
+        if data.len() > 0u64 {
+            let hopt: Option<image.Header> = try { Option.Some(image.inspect(data.view_of(), image.Caps {})?) } catch { _ => Option.None }
+            if hopt is .Some(h) {
+                width = h.w.to_i64()
+                height = h.h.to_i64()
+            }
+        }
+    } else if kind == "video" || kind == "audio" {
+        let tool = env_var("SUCURI_TOOL_FFPROBE") ?? "ffprobe"
+        let r = run_capture(tool, ["-v", "quiet", "-print_format", "json", "-show_format", "-show_streams", path.clone()], "")
+        if r.ok && !r.stdout.is_empty() {
+            let docopt: Option<std.json.Value> = try { Option.Some(std.json.Value.parse(r.stdout)?) } catch { _ => Option.None }
+            if docopt is .Some(doc) {
+                if vobj(doc, "format") is .Some(fmt) {
+                    let dstr = vstr(fmt, "duration")
+                    if !dstr.is_empty() {
+                        let dv = try { std.num.parse_f64(dstr)? } catch { _ => 0.0 }
+                        duration_ms = (dv * 1000.0).to_i64()
+                    }
+                    let br = vstr(fmt, "bit_rate")
+                    if !br.is_empty() {
+                        bitrate = try { std.num.parse_i64(br)? } catch { _ => 0i64 }
+                    }
+                    if vobj(fmt, "tags") is .Some(tags) {
+                        title = vstr(tags, "title")
+                        artist = vstr(tags, "artist")
+                        album = vstr(tags, "album")
+                    }
+                }
+                for st in vlist(doc, "streams") {
+                    let ct = vstr(st, "codec_type")
+                    let cn = vstr(st, "codec_name")
+                    if kind == "video" && ct == "video" {
+                        codec = cn
+                        width = vi64(st, "width", 0)
+                        height = vi64(st, "height", 0)
+                        break
+                    }
+                    if kind == "audio" && ct == "audio" && codec.is_empty() {
+                        codec = cn
+                    }
+                }
+            }
+        }
+    }
+    jobj([
+        ("kind", jstr(kind.clone())),
+        ("width", ji64(width)),
+        ("height", ji64(height)),
+        ("duration_ms", ji64(duration_ms)),
+        ("codec", jstr(codec)),
+        ("bitrate", ji64(bitrate)),
+        ("title", jstr(title)),
+        ("artist", jstr(artist)),
+        ("album", jstr(album)),
+    ])
+}
+
+pub fn compute_hash(path: str, algorithm_in: str) -> std.json.Value needs { std.sys.Fs } {
+    let algorithm = algorithm_in.clone()
+    if algorithm.is_empty() { algorithm = "sha256" }
+    let digest = ""
+    let bytes_read = 0i64
+    if !path.is_empty() {
+        if fs_read(path.clone()) is .Some(data) {
+            bytes_read = data.len().to_i64()
+            let al = lower(algorithm.clone())
+            if al == "md5" {
+                let sum = std.crypto.md5(data.view_of())
+                let hex: Vec<u8> = []
+                hex.push_bytes(sum)
+                digest = std.enc.hex_str(hex.view_of())
+            } else if al == "sha1" {
+                let sum = std.crypto.sha1(data.view_of())
+                let hex: Vec<u8> = []
+                hex.push_bytes(sum)
+                digest = std.enc.hex_str(hex.view_of())
+            } else {
+                algorithm = "sha256"
+                let sum = std.crypto.sha256(data.view_of())
+                let hex: Vec<u8> = []
+                hex.push_bytes(sum)
+                digest = std.enc.hex_str(hex.view_of())
+            }
+        }
+    }
+    jobj([
+        ("digest", jstr(digest)),
+        ("algorithm", jstr(algorithm)),
+        ("bytes_read", ji64(bytes_read)),
+    ])
+}

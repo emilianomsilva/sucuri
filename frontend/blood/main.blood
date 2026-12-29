@@ -1,0 +1,3436 @@
+namespace sucuri_ui
+
+fn toast(mut s: AppState, msg: str) {
+    s.status = msg.clone()
+    s.toasts.push(msg.clone())
+    if s.toasts.len() > 4u64 {
+        let _ = try { s.toasts.remove(0u64)? } catch { std.NotFound { .. } => "" }
+    }
+}
+
+fn new_tab_opts(path: str, show_hidden: bool, view_mode: ViewMode, sort_key: SortKey, sort_asc: bool, folders_first: bool, icon_scale: f32, recent: Vec<str>) -> TabState needs { std.sys.Fs, std.sys.Env } {
+    let items = if path.starts_with("recent://") {
+        list_recent_items(recent)
+    } else {
+        list_dir_sorted_opts(path.clone(), show_hidden, sort_key, sort_asc, folders_first)
+    }
+    TabState {
+        path: path.clone(),
+        history: [],
+        forward: [],
+        items,
+        selected: -1i64,
+        sel_paths: [],
+        filter: "",
+        filter_open: false,
+        editing_addr: false,
+        addr_draft: path.clone(),
+        theme_override: -1i64,
+        swatch_idx: -1i64,
+        tint_pct: 12i64,
+        folder_size_text: "",
+        view_mode,
+        sort_key,
+        sort_asc,
+        icon_scale,
+    }
+}
+
+fn new_tab(path: str, show_hidden: bool, view_mode: ViewMode, sort_key: SortKey, sort_asc: bool, icon_scale: f32, recent: Vec<str>) -> TabState needs { std.sys.Fs, std.sys.Env } {
+    new_tab_opts(path, show_hidden, view_mode, sort_key, sort_asc, true, icon_scale, recent)
+}
+
+fn sync_bookmark_paths(entries: Vec<BookmarkEntry>) -> Vec<str> {
+    let out: Vec<str> = []
+    for i in 0..entries.len() { out.push(entries[i].path.clone()) }
+    out
+}
+
+fn initial_state() -> AppState needs { std.sys.Fs, std.sys.Env, std.sys.Process } {
+    let cfg = load_config()
+    let extra = load_settings_extra()
+    let migrated = migrate_go_settings_if_needed(mut cfg, mut extra)
+    let home = home_dir()
+    let recent = load_recent()
+    let _ = migrate_go_recent(mut recent)
+    let emojis = load_file_emojis()
+    let _ = migrate_go_emojis(mut emojis)
+    let bm_entries = load_bookmarks_labeled()
+    let bm_paths = sync_bookmark_paths(bm_entries.clone())
+    let (ww, wh) = load_go_window_size()
+    let cli_dir = read_cli_start_dir()
+    let def_vm = view_mode_from_u64(cfg.view_mode)
+    let def_sk = sort_key_from_u64(cfg.sort_key)
+    let start_dir = if !cli_dir.is_empty() { cli_dir.clone() } else { home.clone() }
+    let tab0 = new_tab(start_dir.clone(), cfg.show_hidden, def_vm, def_sk, cfg.sort_asc, 1.0, recent.clone())
+    let p0 = PaneState {
+        tabs: [tab0],
+        active_tab: 0u64,
+        theme_override: cfg.pane0_theme,
+        swatch_idx: -1i64,
+        tint_pct: 12i64,
+    }
+    let root_split = SplitNode { is_leaf: true, pane_idx: 0u64, horizontal: false, ratio: 0.5, left: -1i64, right: -1i64 }
+    let s = AppState {
+        theme_idx: cfg.theme_idx % THEME_COUNT,
+        extra,
+        show_hidden: cfg.show_hidden,
+        show_preview: cfg.show_preview,
+        show_sidebar: cfg.show_sidebar,
+        minimal_ribbon: cfg.minimal_ribbon,
+        splits: [root_split],
+        panes: [p0],
+        active_pane: 0u64,
+        drives: list_drives(),
+        view_mode: def_vm,
+        sort_key: def_sk,
+        sort_asc: cfg.sort_asc,
+        ribbon_tab: cfg.ribbon_tab % 4u64,
+        grid_scale: cfg.grid_scale % 3u64,
+        icon_pack: cfg.icon_pack % ICON_PACK_COUNT,
+        sidebar_w: if cfg.sidebar_w < 130i64 { 204i64 } else { cfg.sidebar_w },
+        preview_w: if cfg.preview_w < 180i64 { 280i64 } else { cfg.preview_w },
+        show_col_size: cfg.show_col_size,
+        show_col_mod: cfg.show_col_mod,
+        confirm_delete: cfg.confirm_delete,
+        home_path: home.clone(),
+        bookmarks: bm_paths,
+        bookmark_entries: bm_entries,
+        starred: load_starred(),
+        recent,
+        emojis,
+        expanded_dirs: [],
+        sb_expanded: [],
+        clip_paths: [],
+        undo: [],
+        redo: [],
+        search_hits: [],
+        finder_hits: [],
+        open_with_apps: [],
+        transfers: [],
+        transfer_failures: [],
+        term_output: [],
+        term_pty_send: [],
+        closed_tabs: [],
+        toasts: [],
+        thumb_cache: [],
+        dir_size_cache: [],
+        dir_count_cache: [],
+        stat_cache: [],
+        size_work_stack: [],
+        shortcuts: default_shortcuts(extra.shortcut_profile),
+        scroll_metrics: [],
+        win_title: "Sucuri — ${base_name(start_dir)}",
+        win_title_dirty: true,
+        win_w: ww,
+        win_h: wh,
+    }
+    let (srat, sb_pl, sb_bm, sb_dr, p0sw, p0tp, p1sw, p1tp) = load_ui_extras_state()
+    s.sb_places_open = sb_pl
+    s.sb_bookmarks_open = sb_bm
+    s.sb_drives_open = sb_dr
+    s.panes[0u64].swatch_idx = p0sw
+    s.panes[0u64].tint_pct = p0tp
+    if cli_dir.is_empty() && s.extra.restore_session {
+        let (fsplits, fpanes, ftabs, fap, fsb_pl, fsb_bm, fsb_dr) = load_full_session()
+        if fsplits.len() > 0u64 && fpanes.len() > 0u64 && ftabs.len() > 0u64 {
+            let rebuilt_panes: Vec<PaneState> = []
+            for pi in 0..fpanes.len() {
+                let fp = fpanes[pi]
+                let p_tabs: Vec<TabState> = []
+                for ti in 0..ftabs.len() {
+                    if ftabs[ti].pane_idx == fp.pane_idx {
+                        let ts = ftabs[ti]
+                        let t = new_tab(ts.path.clone(), s.show_hidden, view_mode_from_u64(ts.view_mode), sort_key_from_u64(ts.sort_key), ts.sort_asc, ts.icon_scale, s.recent.clone())
+                        t.theme_override = ts.theme_override
+                        t.swatch_idx = ts.swatch_idx
+                        t.tint_pct = ts.tint_pct
+                        t.history = ts.history.clone()
+                        t.forward = ts.forward.clone()
+                        if ts.selected >= 0i64 && ts.selected.to_u64() < t.items.len() {
+                            t.selected = ts.selected
+                        }
+                        p_tabs.push(t)
+                    }
+                }
+                if p_tabs.len() == 0u64 {
+                    p_tabs.push(new_tab(home.clone(), s.show_hidden, def_vm, def_sk, cfg.sort_asc, 1.0, s.recent.clone()))
+                }
+                let at = if fp.active_tab < p_tabs.len() { fp.active_tab } else { 0u64 }
+                rebuilt_panes.push(PaneState {
+                    tabs: p_tabs,
+                    active_tab: at,
+                    theme_override: fp.theme_override,
+                    swatch_idx: fp.swatch_idx,
+                    tint_pct: fp.tint_pct,
+                })
+            }
+            s.splits = fsplits
+            s.panes = rebuilt_panes
+            s.active_pane = if fap < s.panes.len() { fap } else { 0u64 }
+            compact_splits_and_panes(mut s)
+            s.sb_places_open = fsb_pl
+            s.sb_bookmarks_open = fsb_bm
+            s.sb_drives_open = fsb_dr
+            let act_t = s.panes[s.active_pane].tabs[s.panes[s.active_pane].active_tab].clone()
+            s.view_mode = act_t.view_mode
+            s.sort_key = act_t.sort_key
+            s.sort_asc = act_t.sort_asc
+            s.win_title = "Sucuri — ${base_name(act_t.path)}"
+        } else {
+            let (sp0, sa0, sp1, sa1) = load_rich_session()
+            if sp0.len() > 0u64 {
+                let restored: Vec<TabState> = []
+                for i in 0..sp0.len() {
+                    let sp = sp0[i]
+                    let t = new_tab(sp.path.clone(), s.show_hidden, view_mode_from_u64(sp.view_mode), sort_key_from_u64(sp.sort_key), sp.sort_asc, sp.icon_scale, s.recent.clone())
+                    t.theme_override = sp.theme_override
+                    restored.push(t)
+                }
+                s.panes[0u64].tabs = restored
+                s.panes[0u64].active_tab = if sa0 < s.panes[0u64].tabs.len() { sa0 } else { 0u64 }
+                let act_t = s.panes[0u64].tabs[s.panes[0u64].active_tab].clone()
+                s.view_mode = act_t.view_mode
+                s.win_title = "Sucuri — ${base_name(act_t.path)}"
+            }
+            if sp1.len() > 0u64 {
+                split_active_pane(mut s, cfg.split_horizontal)
+                if s.panes.len() > 1u64 {
+                    let restored1: Vec<TabState> = []
+                    for i in 0..sp1.len() {
+                        let sp = sp1[i]
+                        let t = new_tab(sp.path.clone(), s.show_hidden, view_mode_from_u64(sp.view_mode), sort_key_from_u64(sp.sort_key), sp.sort_asc, sp.icon_scale, s.recent.clone())
+                        t.theme_override = sp.theme_override
+                        restored1.push(t)
+                    }
+                    s.panes[1u64].tabs = restored1
+                    s.panes[1u64].active_tab = if sa1 < s.panes[1u64].tabs.len() { sa1 } else { 0u64 }
+                    s.panes[1u64].theme_override = cfg.pane1_theme
+                    s.panes[1u64].swatch_idx = p1sw
+                    s.panes[1u64].tint_pct = p1tp
+                }
+            }
+            if s.splits.len() > 0u64 && !s.splits[0u64].is_leaf {
+                s.splits[0u64].ratio = srat
+            }
+            s.active_pane = if cfg.active_pane < s.panes.len() { cfg.active_pane } else { 0u64 }
+        }
+    } else if cfg.split {
+        split_active_pane(mut s, cfg.split_horizontal)
+        if s.panes.len() > 1u64 {
+            s.panes[1u64].theme_override = cfg.pane1_theme
+            s.panes[1u64].swatch_idx = p1sw
+            s.panes[1u64].tint_pct = p1tp
+        }
+        s.active_pane = if cfg.active_pane < s.panes.len() { cfg.active_pane } else { 0u64 }
+    }
+    let desk_exists = try { std.sys.Fs.exists(join_path(home, "Desktop/sucuri.desktop"))? } catch { std.sys.IoError { .. } => false }
+    s.extra.desktop_shortcut = desk_exists
+    if migrated {
+        persist_all(s)
+        toast(mut s, "Imported settings, bookmarks & emojis from Go Sucuri")
+    }
+    s
+}
+
+fn persist_all(s: AppState) needs { std.sys.Fs, std.sys.Env } {
+    let p1t = if s.panes.len() > 1u64 { s.panes[1u64].theme_override } else { -1i64 }
+    let cfg = SavedConfig {
+        theme_idx: s.theme_idx,
+        show_hidden: s.show_hidden,
+        show_preview: s.show_preview,
+        show_sidebar: s.show_sidebar,
+        minimal_ribbon: s.minimal_ribbon,
+        split: live_pane_count(s.splits, 0u64) > 1u64,
+        split_horizontal: if s.splits.len() > 0u64 { s.splits[0u64].horizontal } else { false },
+        active_pane: s.active_pane,
+        ribbon_tab: s.ribbon_tab,
+        view_mode: view_mode_to_u64(s.view_mode),
+        sort_key: sort_key_to_u64(s.sort_key),
+        sort_asc: s.sort_asc,
+        grid_scale: s.grid_scale,
+        icon_pack: s.icon_pack,
+        sidebar_w: s.sidebar_w,
+        preview_w: s.preview_w,
+        show_col_size: s.show_col_size,
+        show_col_mod: s.show_col_mod,
+        confirm_delete: s.confirm_delete,
+        pane0_theme: s.panes[0u64].theme_override,
+        pane1_theme: p1t,
+    }
+    save_config(cfg)
+    save_settings_extra(s.extra)
+    save_window_size(s.win_w, s.win_h)
+    if s.extra.restore_session {
+        save_rich_session_full(s)
+    }
+}
+
+fn refresh_pane(mut s: AppState, pane_idx: u64) needs { std.sys.Fs, std.sys.Env } {
+    if pane_idx >= s.panes.len() { return }
+    let ti = s.panes[pane_idx].active_tab
+    let path = s.panes[pane_idx].tabs[ti].path.clone()
+    let sk = s.panes[pane_idx].tabs[ti].sort_key
+    let sa = s.panes[pane_idx].tabs[ti].sort_asc
+    let items = if path.starts_with("recent://") {
+        list_recent_items(s.recent)
+    } else {
+        list_dir_sorted_opts(path, s.show_hidden, sk, sa, s.extra.sort_folders_first)
+    }
+    s.panes[pane_idx].tabs[ti].items = items
+    let n = s.panes[pane_idx].tabs[ti].items.len()
+    if s.panes[pane_idx].tabs[ti].selected >= n.to_i64() {
+        s.panes[pane_idx].tabs[ti].selected = n.to_i64() - 1i64
+    }
+}
+
+fn refresh_all(mut s: AppState) needs { std.sys.Fs, std.sys.Env } {
+    for i in 0..s.panes.len() {
+        refresh_pane(mut s, i)
+    }
+}
+
+fn navigate_active(mut s: AppState, path: str) needs { std.sys.Fs, std.sys.Env } {
+    let pi = s.active_pane
+    let ti = s.panes[pi].active_tab
+    let old = s.panes[pi].tabs[ti].path.clone()
+    if old != path {
+        s.panes[pi].tabs[ti].history.push(old)
+        s.panes[pi].tabs[ti].forward = []
+    }
+    s.panes[pi].tabs[ti].path = path.clone()
+    s.panes[pi].tabs[ti].addr_draft = path.clone()
+    s.panes[pi].tabs[ti].editing_addr = false
+    s.panes[pi].tabs[ti].selected = -1i64
+    s.panes[pi].tabs[ti].sel_paths = []
+    s.panes[pi].tabs[ti].folder_size_text = ""
+    push_recent(mut s.recent, path.clone())
+    save_recent(s.recent)
+    refresh_pane(mut s, pi)
+    let title_part = if path.starts_with("trash://") { "Trash" } else if path.starts_with("starred://") { "Starred" } else if path.starts_with("recent://") { "Recent" } else { base_name(path) }
+    s.win_title = "Sucuri — ${title_part}"
+    s.win_title_dirty = true
+    persist_all(s)
+}
+
+fn find_live_leaf(splits: Vec<SplitNode>, node_idx: u64, pane_idx: u64) -> i64 {
+    if node_idx >= splits.len() { return -1i64 }
+    let n = splits[node_idx]
+    if n.is_leaf {
+        return if n.pane_idx == pane_idx { node_idx.to_i64() } else { -1i64 }
+    }
+    if n.left >= 0i64 {
+        let l = find_live_leaf(splits, n.left.to_u64(), pane_idx)
+        if l >= 0i64 { return l }
+    }
+    if n.right >= 0i64 {
+        return find_live_leaf(splits, n.right.to_u64(), pane_idx)
+    }
+    -1i64
+}
+
+fn find_live_parent(splits: Vec<SplitNode>, node_idx: u64, child_idx: i64) -> (i64, i64) {
+    if node_idx >= splits.len() { return (-1i64, -1i64) }
+    let n = splits[node_idx]
+    if n.is_leaf { return (-1i64, -1i64) }
+    if n.left == child_idx { return (node_idx.to_i64(), n.right) }
+    if n.right == child_idx { return (node_idx.to_i64(), n.left) }
+    if n.left >= 0i64 {
+        let (p, s) = find_live_parent(splits, n.left.to_u64(), child_idx)
+        if p >= 0i64 { return (p, s) }
+    }
+    if n.right >= 0i64 {
+        return find_live_parent(splits, n.right.to_u64(), child_idx)
+    }
+    (-1i64, -1i64)
+}
+
+fn compact_node_rec(
+    old_splits: Vec<SplitNode>,
+    old_panes: Vec<PaneState>,
+    old_idx: u64,
+    old_active: u64,
+    mut new_splits: Vec<SplitNode>,
+    mut new_panes: Vec<PaneState>,
+    mut new_active: u64,
+) -> i64 {
+    if old_idx >= old_splits.len() { return -1i64 }
+    let n = old_splits[old_idx]
+    let out_idx = new_splits.len().to_i64()
+    if n.is_leaf {
+        let new_pi = new_panes.len()
+        if n.pane_idx < old_panes.len() {
+            new_panes.push(old_panes[n.pane_idx].clone())
+        } else if old_panes.len() > 0u64 {
+            new_panes.push(old_panes[0u64].clone())
+        }
+        if n.pane_idx == old_active { new_active = new_pi }
+        new_splits.push(SplitNode { is_leaf: true, pane_idx: new_pi, horizontal: false, ratio: 0.5, left: -1i64, right: -1i64 })
+        return out_idx
+    }
+    new_splits.push(SplitNode { is_leaf: false, pane_idx: 0u64, horizontal: n.horizontal, ratio: n.ratio, left: -1i64, right: -1i64 })
+    let li = if n.left >= 0i64 { compact_node_rec(old_splits, old_panes, n.left.to_u64(), old_active, mut new_splits, mut new_panes, mut new_active) } else { -1i64 }
+    let ri = if n.right >= 0i64 { compact_node_rec(old_splits, old_panes, n.right.to_u64(), old_active, mut new_splits, mut new_panes, mut new_active) } else { -1i64 }
+    new_splits[out_idx.to_u64()].left = li
+    new_splits[out_idx.to_u64()].right = ri
+    out_idx
+}
+
+fn compact_splits_and_panes(mut s: AppState) {
+    if s.splits.len() == 0u64 || s.panes.len() == 0u64 { return }
+    let new_splits: Vec<SplitNode> = []
+    let new_panes: Vec<PaneState> = []
+    let new_active: u64 = 0u64
+    let _ = compact_node_rec(s.splits, s.panes, 0u64, s.active_pane, mut new_splits, mut new_panes, mut new_active)
+    if new_splits.len() > 0u64 && new_panes.len() > 0u64 {
+        s.splits = new_splits
+        s.panes = new_panes
+        s.active_pane = if new_active < s.panes.len() { new_active } else { 0u64 }
+    }
+}
+
+fn split_active_pane(mut s: AppState, horizontal: bool) needs { std.sys.Fs, std.sys.Env } {
+    let cur_pi = s.active_pane
+    let cur_path = s.panes[cur_pi].tabs[s.panes[cur_pi].active_tab].path.clone()
+    let cur_vm = s.panes[cur_pi].tabs[s.panes[cur_pi].active_tab].view_mode
+    let cur_sk = s.panes[cur_pi].tabs[s.panes[cur_pi].active_tab].sort_key
+    let cur_sa = s.panes[cur_pi].tabs[s.panes[cur_pi].active_tab].sort_asc
+    let new_pi = s.panes.len()
+    let new_t = new_tab_opts(cur_path, s.show_hidden, cur_vm, cur_sk, cur_sa, s.extra.sort_folders_first, 1.0, s.recent.clone())
+    let p_th = if s.extra.inherit_color { s.panes[cur_pi].theme_override } else { -1i64 }
+    let p_sw = if s.extra.inherit_color { s.panes[cur_pi].swatch_idx } else { -1i64 }
+    let p_tp = if s.extra.inherit_color { s.panes[cur_pi].tint_pct } else { 12i64 }
+    s.panes.push(PaneState { tabs: [new_t], active_tab: 0u64, theme_override: p_th, swatch_idx: p_sw, tint_pct: p_tp })
+    // ALWAYS search ONLY reachable live leaves from root 0 (never orphaned closed nodes!)
+    let target_node = find_live_leaf(s.splits, 0u64, cur_pi)
+    if target_node >= 0i64 {
+        let li = s.splits.len().to_i64()
+        s.splits.push(SplitNode { is_leaf: true, pane_idx: cur_pi, horizontal: false, ratio: 0.5, left: -1i64, right: -1i64 })
+        let ri = s.splits.len().to_i64()
+        s.splits.push(SplitNode { is_leaf: true, pane_idx: new_pi, horizontal: false, ratio: 0.5, left: -1i64, right: -1i64 })
+        let ti = target_node.to_u64()
+        s.splits[ti].is_leaf = false
+        s.splits[ti].horizontal = horizontal
+        s.splits[ti].ratio = 0.5
+        s.splits[ti].left = li
+        s.splits[ti].right = ri
+    }
+    s.active_pane = new_pi
+}
+
+fn split_live_pane_from(s: AppState, node_idx: u64) -> u64 {
+    if node_idx >= s.splits.len() { return 0u64 }
+    let n = s.splits[node_idx]
+    if n.is_leaf { return n.pane_idx }
+    if n.left >= 0i64 { return split_live_pane_from(s, n.left.to_u64()) }
+    if n.right >= 0i64 { return split_live_pane_from(s, n.right.to_u64()) }
+    0u64
+}
+
+fn close_split_pane(mut s: AppState, pane_idx: u64) {
+    if s.splits.len() <= 1u64 || s.splits[0u64].is_leaf { return }
+    let leaf_i = find_live_leaf(s.splits, 0u64, pane_idx)
+    if leaf_i < 0i64 { return }
+    let (parent_i, sib_i) = find_live_parent(s.splits, 0u64, leaf_i)
+    if parent_i >= 0i64 && sib_i >= 0i64 {
+        let sib = s.splits[sib_i.to_u64()]
+        s.splits[parent_i.to_u64()] = sib
+    }
+    if s.active_pane == pane_idx {
+        let fallback = split_live_pane_from(s, 0u64)
+        s.active_pane = if fallback < s.panes.len() { fallback } else { 0u64 }
+    }
+    compact_splits_and_panes(mut s)
+}
+
+fn update_preview_for(mut s: AppState, path: str, is_dir: bool) needs { std.sys.Fs, std.sys.Env, std.sys.Process } {
+    s.preview_path = path.clone()
+    if path.is_empty() {
+        s.preview_mode = 0u64
+        s.preview_text = ""
+        s.preview_img_path = ""
+        return
+    }
+    if is_dir {
+        s.preview_mode = 3u64
+        let cnt = list_dir_sorted(path.clone(), s.show_hidden, SortKey.Name, true).len()
+        let sz_line = match find_cached_u64(s.dir_size_cache, path.clone()) {
+            .Some(b) => "\nRecursive size: ${format_size_unit(b, s.extra.size_unit_si)}",
+            .None => "",
+        }
+        s.preview_text = "Folder: ${base_name(path.clone())}\nPath: ${path}\nItems: ${cnt}${sz_line}"
+        return
+    }
+    let nm = base_name(path.clone())
+    if is_image_ext(nm.clone()) {
+        s.preview_mode = 1u64
+        s.preview_img_path = path.clone()
+        s.preview_img_dirty = true
+        s.preview_text = ""
+    } else if is_pdf_ext(nm.clone()) {
+        s.preview_mode = 2u64
+        s.pdf_page = 1u64
+        s.pdf_total = pdf_page_count(path.clone())
+        if s.pdf_show_text {
+            s.preview_text = pdf_extract_page_text(path, s.pdf_page)
+        } else {
+            let png = pdf_render_page_png(path, s.pdf_page)
+            s.preview_img_path = png
+            s.preview_img_dirty = true
+        }
+    } else if is_md_ext(nm.clone()) {
+        s.preview_mode = 4u64
+        s.preview_text = read_text_preview(path, 16000u64)
+    } else if is_media_ext(nm) {
+        s.preview_mode = 5u64
+        s.preview_text = media_meta_summary(path)
+    } else {
+        s.preview_mode = 3u64
+        s.preview_text = read_text_preview(path, 16000u64)
+    }
+}
+
+fn selected_targets(s: AppState) -> Vec<str> {
+    let tab = active_tab_ref(s)
+    if tab.sel_paths.len() > 0u64 { return tab.sel_paths.clone() }
+    match selected_fs_item(s) {
+        .Some(it) => [it.path],
+        .None => if !s.ctx_item_path.is_empty() { [s.ctx_item_path.clone()] } else { [] },
+    }
+}
+
+fn shortcut_action_msg(action: str, s: AppState) -> Option<Msg> {
+    let cur_pane = s.active_pane
+    let cur_tab = if cur_pane < s.panes.len() { s.panes[cur_pane].active_tab } else { 0u64 }
+    if action == "nav_up" || action == "nav.up" { return .Some(Msg.GoUp) }
+    if action == "nav_back" || action == "nav.back" { return .Some(Msg.GoBack) }
+    if action == "nav_forward" || action == "nav.forward" { return .Some(Msg.GoForward) }
+    if action == "nav_home" || action == "nav.home" { return .Some(Msg.GoPlace { idx: 0u64 }) }
+    if action == "nav_address" || action == "nav.address" { return .Some(Msg.BeginEditAddress { pane: cur_pane }) }
+    if action == "nav_bookmarkCurrent" || action == "nav.bookmarkCurrent" { return .Some(Msg.AddBookmark) }
+    if action == "nav_filter" || action == "nav.filter" { return .Some(Msg.ToggleFilter { pane: cur_pane }) }
+    if action == "tab_new" || action == "tab.new" { return .Some(Msg.NewTab { pane: cur_pane }) }
+    if action == "tab_close" || action == "tab.close" { return .Some(Msg.CloseTab { pane: cur_pane, tab: cur_tab }) }
+    if action == "tab_next" || action == "tab.next" { return .Some(Msg.NextTab) }
+    if action == "tab_prev" || action == "tab.prev" { return .Some(Msg.PrevTab) }
+    if action == "view_hidden" || action == "view.hidden" { return .Some(Msg.ToggleHidden) }
+    if action == "view_list" || action == "view.list" { return .Some(Msg.SetViewMode { mode: ViewMode.List }) }
+    if action == "view_details" || action == "view.details" { return .Some(Msg.SetViewMode { mode: ViewMode.Details }) }
+    if action == "view_grid" || action == "view.grid" { return .Some(Msg.SetViewMode { mode: ViewMode.Grid }) }
+    if action == "view_columns" || action == "view.columns" { return .Some(Msg.SetViewMode { mode: ViewMode.Columns }) }
+    if action == "view_tree" || action == "view.tree" { return .Some(Msg.SetViewMode { mode: ViewMode.Tree }) }
+    if action == "file_newFolder" || action == "file.newFolder" { return .Some(Msg.OpenNewFolder) }
+    if action == "file_newFile" || action == "file.newFile" { return .Some(Msg.OpenNewFile) }
+    if action == "file_newWindow" || action == "file.newWindow" { return .Some(Msg.WinNewWindow) }
+    if action == "file_selectAll" || action == "file.selectAll" { return .Some(Msg.SelectAll) }
+    if action == "file_rename" || action == "file.rename" { return .Some(Msg.OpenRename) }
+    if action == "file_trash" || action == "file.trash" { return .Some(Msg.TrashOrDelete) }
+    if action == "file_delete" || action == "file.delete" { return .Some(Msg.AskDeletePermanent) }
+    if action == "file_copy" || action == "file.copy" { return .Some(Msg.CopySelected) }
+    if action == "file_cut" || action == "file.cut" { return .Some(Msg.CutSelected) }
+    if action == "file_paste" || action == "file.paste" { return .Some(Msg.PasteHere) }
+    if action == "file_undo" || action == "file.undo" { return .Some(Msg.Undo) }
+    if action == "file_redo" || action == "file.redo" { return .Some(Msg.Redo) }
+    if action == "file_properties" || action == "file.properties" { return .Some(Msg.OpenProperties) }
+    if action == "file_batchRename" || action == "file.batchRename" { return .Some(Msg.OpenBatchRename) }
+    if action == "split_vertical" || action == "split.vertical" { return .Some(Msg.SplitPane { horizontal: false }) }
+    if action == "split_horizontal" || action == "split.horizontal" { return .Some(Msg.SplitPane { horizontal: true }) }
+    if action == "pane_close" || action == "pane.close" { return .Some(Msg.CloseSplitPane { pane: cur_pane }) }
+    if action == "pane_next" || action == "pane.next" { return .Some(Msg.NextPane) }
+    if action == "pane_swap" || action == "pane.swap" { return .Some(Msg.SwapPanes) }
+    if action == "tools_search" || action == "tools.search" { return .Some(Msg.ToggleSearch) }
+    if action == "tools_globalFinder" || action == "tools.globalFinder" { return .Some(Msg.ToggleFinder) }
+    if action == "tools_palette" || action == "tools.palette" { return .Some(Msg.OpenPalette) }
+    if action == "tools_sidebar" || action == "tools.sidebar" { return .Some(Msg.ToggleSidebar) }
+    if action == "tools_terminal" || action == "tools.terminal" { return .Some(Msg.ToggleTerminal) }
+    if action == "tools_settings" || action == "tools.settings" { return .Some(Msg.OpenSettings) }
+    if action == "tools_quicklook" || action == "tools.quicklook" { return .Some(Msg.QuickLook) }
+    if action == "tools_ribbon" || action == "tools.ribbon" { return .Some(Msg.ToggleMinimalRibbon) }
+    if action == "tools_theme" || action == "tools.theme" { return .Some(Msg.CycleTheme) }
+    if action == "app_fullscreen" || action == "app.fullscreen" { return .Some(Msg.WinToggleFullscreen) }
+    if action == "refresh" { return .Some(Msg.Refresh) }
+    if action == "toggle_transfers" { return .Some(Msg.OpenTransfers) }
+    .None
+}
+
+fn apply_custom_bindings(s: AppState, mut v: ui.View<Msg>) {
+    let raw = s.extra.custom_bindings.trim()
+    if raw.is_empty() || raw == "{}" { return }
+    let clean = raw.replace("{", "").replace("}", "").replace("\"", "")
+    for entry in clean.split(",") {
+        let t = entry.trim()
+        if t.is_empty() { continue }
+        let sep = -1i64
+        for i in 0..t.len() {
+            let b = t.byte(i)
+            if b == 58u8 || b == 61u8 { sep = i.to_i64(); break }
+        }
+        if sep <= 0i64 { continue }
+        let act = t[0..sep.to_u64()].clone().trim()
+        let combo = t[(sep.to_u64() + 1u64)..].clone().trim()
+        let (key, mods, ok) = parse_shortcut_combo(combo)
+        if !ok { continue }
+        match shortcut_action_msg(act, s) {
+            .Some(msg) => v.key(key, mods, msg),
+            .None => (),
+        }
+    }
+}
+
+fn register_shortcuts(s: AppState, mut v: ui.View<Msg>) {
+    // pkg/ui maps Linux/Windows physical Ctrl -> mods.cmd (bit 0 = MOD_PRIMARY)!
+    let ctrl = ui.Mods { cmd: true }
+    let ctrl_s = ui.Mods { cmd: true, shift: true }
+    let ctrl_a = ui.Mods { cmd: true, opt: true }
+    let alt = ui.Mods { opt: true }
+    let shift = ui.Mods { shift: true }
+    let none = ui.Mods {}
+    let cur_pane = s.active_pane
+    let cur_tab = if cur_pane < s.panes.len() { s.panes[cur_pane].active_tab } else { 0u64 }
+    let tab = active_tab_ref(s)
+    let typing_bar = tab.editing_addr || tab.filter_open
+    let typing_panel = s.bottom_panel == BottomPanel.Search || s.bottom_panel == BottomPanel.Finder || s.bottom_panel == BottomPanel.Terminal
+    let has_overlay = s.overlay != OverlayKind.None
+    let typing = typing_bar || typing_panel || has_overlay
+
+    // Global Ctrl/F-key shortcuts (safe while typing) — full Go parity + profiles + custom overrides!
+    let is_finder = s.extra.shortcut_profile == 1u64
+    let is_vim = s.extra.shortcut_profile == 2u64
+    v.key(.Char { ch: 108u32 }, ctrl, Msg.BeginEditAddress { pane: cur_pane })
+    v.key(.Char { ch: 116u32 }, ctrl, Msg.NewTab { pane: cur_pane })
+    v.key(.Char { ch: 84u32 }, ctrl_s, Msg.ReopenClosedTab)
+    v.key(.Char { ch: 119u32 }, ctrl, Msg.CloseTab { pane: cur_pane, tab: cur_tab })
+    v.key(.Char { ch: 87u32 }, ctrl_s, Msg.CloseSplitPane { pane: cur_pane })
+    v.key(.Tab, ctrl, Msg.NextTab)
+    v.key(.Tab, ctrl_s, Msg.PrevTab)
+    v.key(.PageDown, ctrl, Msg.NextTab)
+    v.key(.PageUp, ctrl, Msg.PrevTab)
+    v.key(.Char { ch: 102u32 }, ctrl, Msg.ToggleSearch)
+    v.key(.Char { ch: 112u32 }, ctrl, Msg.ToggleFinder)
+    v.key(.Char { ch: 107u32 }, ctrl, Msg.OpenPalette)
+    v.key(.Char { ch: 98u32 }, ctrl, Msg.ToggleSidebar)
+    v.key(.Char { ch: 104u32 }, ctrl, Msg.ToggleHidden)
+    v.key(.Char { ch: 106u32 }, ctrl, Msg.OpenTransfers)
+    v.key(.Char { ch: 100u32 }, ctrl, Msg.AddBookmark)
+    v.key(.Char { ch: 101u32 }, ctrl, Msg.OpenInEditor)
+    v.key(.Char { ch: 110u32 }, ctrl, Msg.WinNewWindow)
+    v.key(.Char { ch: 114u32 }, ctrl, Msg.Refresh)
+    v.key(.Char { ch: 44u32 }, ctrl, Msg.OpenSettings)
+    v.key(.Char { ch: 96u32 }, ctrl, Msg.ToggleTerminal)
+    v.key(.Char { ch: 49u32 }, ctrl, Msg.SetViewMode { mode: ViewMode.List })
+    v.key(.Char { ch: 50u32 }, ctrl, Msg.SetViewMode { mode: ViewMode.Details })
+    v.key(.Char { ch: 51u32 }, ctrl, Msg.SetViewMode { mode: ViewMode.Grid })
+    v.key(.Char { ch: 52u32 }, ctrl, Msg.SetViewMode { mode: ViewMode.Columns })
+    v.key(.Char { ch: 53u32 }, ctrl, Msg.SetViewMode { mode: ViewMode.Tree })
+    v.key(.Char { ch: 61u32 }, ctrl, Msg.ZoomPane { pane: cur_pane, delta: 1i64 })
+    v.key(.Char { ch: 45u32 }, ctrl, Msg.ZoomPane { pane: cur_pane, delta: -1i64 })
+    v.key(.Char { ch: 48u32 }, ctrl, Msg.ZoomReset { pane: cur_pane })
+    v.key(.Char { ch: 78u32 }, ctrl_s, Msg.OpenNewFolder)
+    v.key(.Char { ch: 110u32 }, ctrl_a, Msg.OpenNewFile)
+    v.key(.Char { ch: 70u32 }, ctrl_s, Msg.OpenNewFile)
+    v.key(.Char { ch: 86u32 }, ctrl_s, Msg.SplitPane { horizontal: false })
+    v.key(.Char { ch: 72u32 }, ctrl_s, Msg.SplitPane { horizontal: true })
+    v.key(.Char { ch: 92u32 }, ctrl, Msg.SplitPane { horizontal: false })
+    v.key(.Char { ch: 92u32 }, ctrl_s, Msg.SplitPane { horizontal: true })
+    v.key(.Char { ch: 82u32 }, ctrl_s, Msg.ToggleMinimalRibbon)
+    v.key(.F { n: 1u8 }, ctrl, Msg.ToggleMinimalRibbon)
+    v.key(.Char { ch: 83u32 }, ctrl_s, Msg.SwapPanes)
+    v.key(.Char { ch: 67u32 }, ctrl_s, Msg.CopyPath)
+    v.key(.Char { ch: 68u32 }, ctrl_s, Msg.DuplicateSelected)
+    v.key(.Char { ch: 65u32 }, ctrl_s, Msg.InvertSelection)
+    v.key(.Char { ch: 73u32 }, ctrl_s, Msg.InvertSelection)
+    v.key(.Char { ch: 90u32 }, ctrl_s, Msg.Redo)
+    v.key(.Char { ch: 76u32 }, ctrl_s, Msg.CycleTheme)
+    v.key(.Char { ch: 116u32 }, alt, Msg.CycleTheme)
+    v.key(.Char { ch: 114u32 }, alt, Msg.OpenBatchRename)
+    v.key(.Home, alt, Msg.GoPlace { idx: 0u64 })
+    v.key(.F { n: 4u8 }, none, Msg.OpenTerminalHere)
+    v.key(.F { n: 5u8 }, none, Msg.Refresh)
+    v.key(.F { n: 6u8 }, none, Msg.NextPane)
+    v.key(.F { n: 6u8 }, shift, Msg.PrevPane)
+    v.key(.F { n: 11u8 }, none, Msg.WinToggleFullscreen)
+    v.key(.Left, ctrl_a, Msg.FocusPaneDir { dir: 0i64 })
+    v.key(.Right, ctrl_a, Msg.FocusPaneDir { dir: 1i64 })
+    v.key(.Up, ctrl_a, Msg.FocusPaneDir { dir: 2i64 })
+    v.key(.Down, ctrl_a, Msg.FocusPaneDir { dir: 3i64 })
+    if is_finder {
+        v.key(.Backspace, ctrl, Msg.TrashOrDelete)
+        v.key(.Char { ch: 105u32 }, ctrl, Msg.OpenProperties)
+        v.key(.Up, ctrl, Msg.GoUp)
+    }
+    if is_vim {
+        v.key(.Char { ch: 104u32 }, ctrl_a, Msg.FocusPaneDir { dir: 0i64 })
+        v.key(.Char { ch: 106u32 }, ctrl_a, Msg.FocusPaneDir { dir: 3i64 })
+        v.key(.Char { ch: 107u32 }, ctrl_a, Msg.FocusPaneDir { dir: 2i64 })
+        v.key(.Char { ch: 108u32 }, ctrl_a, Msg.FocusPaneDir { dir: 1i64 })
+    }
+    for ti in 0..9u64 {
+        v.key(.Char { ch: (49u32 + ti.to_u32()) }, alt, Msg.SelectTabIndex { idx: ti })
+    }
+    v.key(.Up, alt, Msg.GoUp)
+    v.key(.Left, alt, Msg.GoBack)
+    v.key(.Right, alt, Msg.GoForward)
+
+    // Contextual Escape & Enter so dialogs/bars submit smoothly instead of being hijacked!
+    if has_overlay {
+        v.key(.Escape, none, Msg.CloseOverlay)
+        if s.overlay == OverlayKind.Settings && s.shortcut_recording >= 0i64 {
+            for fn_n in 1u8..13u8 {
+                let combo = "F${fn_n}"
+                v.key(.F { n: fn_n }, none, Msg.RecordShortcutKey { combo })
+            }
+            for ch in 97u32..123u32 {
+                let letter = try { std.text.from_utf8([ch.to_u8()])? } catch { std.Malformed { .. } => "" }
+                if !letter.is_empty() {
+                    let uc = letter.upper()
+                    v.key(.Char { ch }, ctrl, Msg.RecordShortcutKey { combo: "Ctrl+${uc}" })
+                    v.key(.Char { ch }, alt, Msg.RecordShortcutKey { combo: "Alt+${uc}" })
+                    v.key(.Char { ch: (ch - 32u32) }, ctrl_s, Msg.RecordShortcutKey { combo: "Ctrl+Shift+${uc}" })
+                }
+            }
+            return
+        }
+        if s.overlay == OverlayKind.ConfirmDelete {
+            v.key(.Enter, none, Msg.ConfirmDeletePermanent)
+        } else if s.overlay == OverlayKind.RenameBookmark {
+            v.key(.Enter, none, Msg.RenameBookmarkSubmit)
+        } else if s.overlay == OverlayKind.NewFolder || s.overlay == OverlayKind.NewFile ||
+            s.overlay == OverlayKind.Rename || s.overlay == OverlayKind.BatchRename ||
+            s.overlay == OverlayKind.SelectMatching || s.overlay == OverlayKind.MoveCopy ||
+            s.overlay == OverlayKind.CreateArchive || s.overlay == OverlayKind.ExtractArchive ||
+            s.overlay == OverlayKind.ConnectServer {
+            v.key(.Enter, none, Msg.SubmitDialog)
+        }
+        return
+    }
+    if tab.editing_addr {
+        v.key(.Enter, none, Msg.AddressSubmit)
+        v.key(.Escape, none, Msg.CancelEditAddress)
+        return
+    }
+    if tab.filter_open {
+        v.key(.Escape, none, Msg.ClearFilter)
+        return
+    }
+    if typing_panel {
+        v.key(.Escape, none, Msg.SetBottomPanel { panel: BottomPanel.None })
+        if s.bottom_panel == BottomPanel.Search { v.key(.Enter, none, Msg.RunSearch) }
+        if s.bottom_panel == BottomPanel.Terminal { v.key(.Enter, none, Msg.TermRun) }
+    }
+
+    // File-list shortcuts: pkg/ui automatically yields Copy/Cut/Paste/Undo/Redo/SelectAll/Delete
+    // to any focused text field (`focused_field_claims_key`), so keeping these active even when
+    // Search/Terminal is open at the bottom guarantees Ctrl+C/X/V work whenever a file is focused!
+    v.key(.Char { ch: 99u32 }, ctrl, Msg.CopySelected)
+    v.key(.Char { ch: 120u32 }, ctrl, Msg.CutSelected)
+    v.key(.Char { ch: 118u32 }, ctrl, Msg.PasteHere)
+    v.key(.Char { ch: 122u32 }, ctrl, Msg.Undo)
+    v.key(.Char { ch: 121u32 }, ctrl, Msg.Redo)
+    v.key(.Char { ch: 97u32 }, ctrl, Msg.SelectAll)
+    v.key(.F { n: 2u8 }, none, Msg.OpenRename)
+    v.key(.F { n: 2u8 }, shift, Msg.OpenBatchRename)
+    v.key(.Delete, none, Msg.TrashOrDelete)
+    v.key(.Delete, shift, Msg.AskDeletePermanent)
+    if !typing {
+        v.key(.Char { ch: 47u32 }, none, Msg.ToggleFilter { pane: cur_pane })
+        v.key(.Backspace, none, Msg.GoUp)
+        v.key(.Enter, none, Msg.OpenSelected)
+        v.key(.Enter, alt, Msg.OpenProperties)
+        v.key(.Space, none, Msg.QuickLook)
+        v.key(.Up, none, Msg.MoveSelection { delta: -1i64 })
+        v.key(.Down, none, Msg.MoveSelection { delta: 1i64 })
+        v.key(.Escape, none, Msg.CloseOverlay)
+    }
+    apply_custom_bindings(s, mut v)
+}
+
+fn has_pending_transfers(s: AppState) -> bool {
+    for i in 0..s.transfers.len() {
+        let j = s.transfers[i]
+        if !j.finished && !j.cancelled && !j.failed {
+            if j.dispatched || (!j.paused && j.conflict_path.is_empty()) {
+                return true
+            }
+        }
+    }
+    false
+}
+
+fn find_transfer_idx(s: AppState, job_id: u64) -> i64 {
+    for i in 0..s.transfers.len() {
+        if s.transfers[i].id == job_id { return i.to_i64() }
+    }
+    -1i64
+}
+
+fn drain_transfer_events(mut s: AppState, ev_rx: std.sync.Channel<TransferEvent>) -> bool needs { std.sys.Fs, std.sys.Env } {
+    let any_event = false
+    let need_refresh = false
+    let last_final_dst = ""
+    loop {
+        let res = ev_rx.try_recv()
+        match move res {
+            .Ok(ev) => {
+                any_event = true
+                match move ev {
+                    TransferEvent.Total { id, total } => {
+                        let idx = find_transfer_idx(s, id)
+                        if idx >= 0i64 {
+                            s.transfers[idx.to_u64()].total = total
+                        }
+                    },
+                    TransferEvent.Progress { id, done, total, cur_file, speed_bps } => {
+                        let idx = find_transfer_idx(s, id)
+                        if idx >= 0i64 {
+                            let ui = idx.to_u64()
+                            s.transfers[ui].done = done
+                            if total > 0u64 { s.transfers[ui].total = total }
+                            s.transfers[ui].cur_file = cur_file
+                            s.transfers[ui].speed_bps = speed_bps
+                        }
+                    },
+                    TransferEvent.Done { id, src, final_dst, total, is_move, allow_overwrite } => {
+                        let idx = find_transfer_idx(s, id)
+                        if idx >= 0i64 {
+                            let ui = idx.to_u64()
+                            s.transfers[ui].done = total
+                            if total > s.transfers[ui].total { s.transfers[ui].total = total }
+                            s.transfers[ui].cur_file = ""
+                            s.transfers[ui].speed_bps = 0u64
+                            s.transfers[ui].finished = true
+                        }
+                        if !allow_overwrite {
+                            s.undo.push(UndoItem { kind: if is_move { UndoKind.Move } else { UndoKind.Copy }, src, dst: final_dst.clone(), label: "transfer" })
+                        }
+                        last_final_dst = final_dst.clone()
+                        need_refresh = true
+                        let verb = if is_move { "Moved" } else { "Copied" }
+                        toast(mut s, "${verb} ${base_name(final_dst)}")
+                    },
+                    TransferEvent.Cancelled { id } => {
+                        let idx = find_transfer_idx(s, id)
+                        if idx >= 0i64 {
+                            let ui = idx.to_u64()
+                            s.transfers[ui].cancelled = true
+                            s.transfers[ui].finished = true
+                            s.transfers[ui].cur_file = ""
+                            s.transfers[ui].speed_bps = 0u64
+                        }
+                        need_refresh = true
+                        toast(mut s, "Transfer cancelled")
+                    },
+                    TransferEvent.Failed { id, error } => {
+                        let idx = find_transfer_idx(s, id)
+                        if idx >= 0i64 {
+                            let ui = idx.to_u64()
+                            s.transfers[ui].failed = true
+                            s.transfers[ui].error = error.clone()
+                            s.transfers[ui].cur_file = ""
+                            s.transfers[ui].speed_bps = 0u64
+                            s.transfer_failures.push("${s.transfers[ui].label}: ${error}")
+                        }
+                        s.bottom_panel = BottomPanel.Transfers
+                        toast(mut s, "Transfer failed: ${error}")
+                    },
+                }
+            },
+            .Err(_) => break,
+        }
+    }
+    if need_refresh {
+        refresh_all(mut s)
+        if !last_final_dst.is_empty() && parent_dir(last_final_dst.clone()) == active_dir(s) {
+            let pi = s.active_pane
+            let ti = s.panes[pi].active_tab
+            for k in 0..s.panes[pi].tabs[ti].items.len() {
+                if s.panes[pi].tabs[ti].items[k].path == last_final_dst {
+                    s.panes[pi].tabs[ti].selected = k.to_i64()
+                    s.panes[pi].tabs[ti].sel_paths = [last_final_dst.clone()]
+                    break
+                }
+            }
+        }
+    }
+    any_event
+}
+
+fn dispatch_next_transfer_async(mut s: AppState, cmd_tx: std.sync.Sink<TransferCmd>) -> bool needs { std.sys.Fs, std.sys.Env } {
+    // Only run 1 transfer job at a time on the worker thread so disk I/O isn't thrashed.
+    for i in 0..s.transfers.len() {
+        let j = s.transfers[i]
+        if j.dispatched && !j.finished && !j.cancelled && !j.failed {
+            return true
+        }
+    }
+    for i in 0..s.transfers.len() {
+        if s.transfers[i].finished || s.transfers[i].cancelled || s.transfers[i].failed { continue }
+        if s.transfers[i].dispatched || s.transfers[i].paused { continue }
+        if !s.transfers[i].conflict_path.is_empty() { continue }
+        let id = s.transfers[i].id
+        let src = s.transfers[i].src.clone()
+        let raw_dst = s.transfers[i].dst.clone()
+        let is_move = s.transfers[i].is_move
+        let act = s.transfers[i].conflict_action
+        let exists = try { let _ = std.sys.Fs.lstat(raw_dst.clone())?; true } catch { std.sys.IoError { .. } => false }
+        let final_dst = raw_dst.clone()
+        let allow_overwrite = false
+        if exists {
+            if act == ConflictAction.Ask {
+                s.transfers[i].conflict_path = raw_dst.clone()
+                s.bottom_panel = BottomPanel.Transfers
+                toast(mut s, "Conflict: ${base_name(raw_dst)} already exists")
+                continue
+            } else if act == ConflictAction.Skip {
+                s.transfers[i].done = s.transfers[i].total
+                s.transfers[i].finished = true
+                continue
+            } else if act == ConflictAction.Cancel {
+                s.transfers[i].cancelled = true
+                s.transfers[i].finished = true
+                continue
+            } else if act == ConflictAction.KeepBoth {
+                final_dst = unique_dest_path(raw_dst)
+            } else if act == ConflictAction.Overwrite {
+                allow_overwrite = true
+            }
+        }
+        s.transfers[i].dst = final_dst.clone()
+        s.transfers[i].dispatched = true
+        s.transfers[i].cur_file = base_name(src.clone())
+        let _ = cmd_tx.try_send(TransferCmd.Start {
+            id,
+            src,
+            dst: final_dst,
+            is_move,
+            allow_overwrite,
+            sizer_depth: s.extra.sizer_depth,
+            ignore_dirs: s.extra.ignore_dirs.clone(),
+        })
+        return true
+    }
+    false
+}
+
+fn paste_into_dir(mut s: AppState, dest_dir: str) needs { std.sys.Fs, std.sys.Env, std.sys.Process } {
+    if dest_dir.starts_with("trash://") || dest_dir.starts_with("recent://") || dest_dir.starts_with("starred://") {
+        toast(mut s, "Cannot paste into this virtual folder")
+        return
+    }
+    let srcs = s.clip_paths.clone()
+    let is_cut = s.clip_cut
+    if srcs.len() == 0u64 {
+        let (os_paths, os_cut) = try_read_os_file_clipboard()
+        srcs = os_paths
+        is_cut = os_cut
+    }
+    if srcs.len() == 0u64 {
+        toast(mut s, "Clipboard empty")
+        return
+    }
+    enqueue_transfer_jobs(mut s, srcs, dest_dir, is_cut, 0u64)
+    if is_cut { s.clip_paths = []; s.clip_cut = false }
+}
+
+fn enqueue_transfer_jobs(mut s: AppState, srcs: Vec<str>, dest_dir: str, is_move: bool, policy_override: u64) needs { std.sys.Fs, std.sys.Env } {
+    if dest_dir.starts_with("trash://") || dest_dir.starts_with("recent://") || dest_dir.starts_with("starred://") {
+        toast(mut s, "Cannot transfer into virtual folder")
+        return
+    }
+    // Prune completed/cancelled jobs when no transfers are currently active or awaiting conflict resolution.
+    let any_active = false
+    for ti in 0..s.transfers.len() {
+        let j = s.transfers[ti]
+        if !j.finished && !j.cancelled && !j.failed { any_active = true; break }
+    }
+    if !any_active { s.transfers = [] }
+
+    let pol = if policy_override > 0u64 { policy_override } else { s.extra.conflict_policy }
+    let def_act = if pol == 1u64 { ConflictAction.Skip }
+        else if pol == 2u64 { ConflictAction.Overwrite }
+        else if pol == 3u64 { ConflictAction.KeepBoth }
+        else { ConflictAction.Ask }
+    let queued = 0u64
+    let skipped_same = 0u64
+    for i in 0..srcs.len() {
+        let src = srcs[i].clone()
+        if is_same_or_descendant(src.clone(), dest_dir.clone()) {
+            toast(mut s, "Cannot transfer folder into itself")
+            continue
+        }
+        let same_parent = parent_dir(src.clone()) == dest_dir
+        if same_parent && is_move {
+            skipped_same += 1u64
+            continue
+        }
+        let raw_dst = join_path(dest_dir.clone(), base_name(src.clone()))
+        // Standard file-manager UX: pasting a Copy into the SAME folder auto-duplicates ("name (1)")
+        // instead of deadlocking on ConflictAction.Ask or failing "Source and destination are identical"!
+        let dst = if same_parent && !is_move { unique_dest_path(raw_dst) } else { raw_dst }
+        let job_act = if same_parent && !is_move { ConflictAction.KeepBoth } else { def_act }
+        let st_opt: Option<std.sys.Stat> = try { .Some(std.sys.Fs.lstat(src.clone())?) } catch { std.sys.IoError { .. } => .None }
+        let is_dir_src = false
+        // NEVER recursively walk folders on the UI thread! Background transfer worker scans total bytes.
+        let total: u64 = match st_opt {
+            .Some(st) => {
+                if st.kind == .Dir { is_dir_src = true; 0u64 } else { st.len }
+            },
+            .None => 0u64,
+        }
+        let show_panel_for_big = is_dir_src || total >= 1048576u64
+        let verb = if is_move { "Move" } else { "Copy" }
+        let jid = s.transfer_seq
+        s.transfer_seq += 1u64
+        s.transfers.push(TransferJob {
+            id: jid,
+            label: "${verb}: ${base_name(src.clone())}",
+            src,
+            dst,
+            is_move,
+            total,
+            done: 0u64,
+            paused: false,
+            cancelled: false,
+            failed: false,
+            finished: false,
+            dispatched: false,
+            cur_file: "",
+            speed_bps: 0u64,
+            error: "",
+            conflict_path: "",
+            conflict_action: job_act,
+        })
+        if show_panel_for_big {
+            s.bottom_panel = BottomPanel.Transfers
+        }
+        queued += 1u64
+    }
+    if queued > 0u64 {
+        if queued > 1u64 {
+            s.bottom_panel = BottomPanel.Transfers
+            toast(mut s, "Queued ${queued} transfer(s)")
+        }
+    } else if skipped_same > 0u64 {
+        toast(mut s, "Item is already in this folder")
+    }
+}
+
+fn process_transfer_step(mut s: AppState) -> bool needs { std.sys.Fs, std.sys.Env, std.sys.Process } {
+    let any_more = false
+    for i in 0..s.transfers.len() {
+        if s.transfers[i].finished || s.transfers[i].cancelled || s.transfers[i].failed { continue }
+        if s.transfers[i].paused { continue }
+        if !s.transfers[i].conflict_path.is_empty() { continue }
+        let src = s.transfers[i].src.clone()
+        let raw_dst = s.transfers[i].dst.clone()
+        let is_move = s.transfers[i].is_move
+        let act = s.transfers[i].conflict_action
+        let exists = try { let _ = std.sys.Fs.lstat(raw_dst.clone())?; true } catch { std.sys.IoError { .. } => false }
+        let final_dst = raw_dst.clone()
+        let allow_overwrite = false
+        if exists {
+            if act == ConflictAction.Ask {
+                s.transfers[i].conflict_path = raw_dst.clone()
+                s.bottom_panel = BottomPanel.Transfers
+                toast(mut s, "Conflict: ${base_name(raw_dst)} already exists")
+                any_more = true
+                break
+            } else if act == ConflictAction.Skip {
+                s.transfers[i].done = s.transfers[i].total
+                s.transfers[i].finished = true
+                any_more = true
+                break
+            } else if act == ConflictAction.Cancel {
+                s.transfers[i].cancelled = true
+                any_more = true
+                break
+            } else if act == ConflictAction.KeepBoth {
+                final_dst = unique_dest_path(raw_dst)
+            } else if act == ConflictAction.Overwrite {
+                allow_overwrite = true
+            }
+        }
+        let r = if is_move {
+            move_entry_safe(src.clone(), final_dst.clone(), allow_overwrite)
+        } else {
+            copy_entry_safe(src.clone(), final_dst.clone(), allow_overwrite)
+        }
+        match r {
+            .Ok(_) => {
+                s.transfers[i].done = s.transfers[i].total
+                s.transfers[i].finished = true
+                if !allow_overwrite {
+                    s.undo.push(UndoItem { kind: if is_move { UndoKind.Move } else { UndoKind.Copy }, src, dst: final_dst.clone(), label: "transfer" })
+                }
+                refresh_all(mut s)
+                // Highlight the pasted item in the active pane if it landed here.
+                if parent_dir(final_dst.clone()) == active_dir(s) {
+                    let pi = s.active_pane
+                    let ti = s.panes[pi].active_tab
+                    for k in 0..s.panes[pi].tabs[ti].items.len() {
+                        if s.panes[pi].tabs[ti].items[k].path == final_dst {
+                            s.panes[pi].tabs[ti].selected = k.to_i64()
+                            s.panes[pi].tabs[ti].sel_paths = [final_dst.clone()]
+                            break
+                        }
+                    }
+                }
+                let verb = if is_move { "Moved" } else { "Copied" }
+                toast(mut s, "${verb} ${base_name(final_dst)}")
+            },
+            .Err(err) => {
+                s.transfers[i].failed = true
+                s.transfers[i].error = err.clone()
+                s.transfer_failures.push("${s.transfers[i].label}: ${err}")
+                s.bottom_panel = BottomPanel.Transfers
+                toast(mut s, "Transfer failed: ${err}")
+            },
+        }
+        any_more = true
+        break
+    }
+    any_more
+}
+
+fn search_in_configured_roots(s: AppState, query: str, by_name: bool, by_content: bool, type_idx: u64, recursive: bool, limit: u64) -> Vec<FsItem> needs { std.sys.Fs } {
+    let raw = s.extra.search_roots.trim()
+    if raw.is_empty() {
+        return search_advanced_opts(active_dir(s), query, by_name, by_content, type_idx, recursive, limit, s.extra.ignore_dirs.clone())
+    }
+    let out: Vec<FsItem> = []
+    for part in raw.split(",") {
+        let root = part.trim()
+        if root.is_empty() || out.len() >= limit { continue }
+        let hits = search_advanced_opts(root, query.clone(), by_name, by_content, type_idx, recursive, limit - out.len(), s.extra.ignore_dirs.clone())
+        for i in 0..hits.len() { out.push(hits[i].clone()) }
+    }
+    out
+}
+
+fn draw(s: AppState, mut v: ui.View<Msg>) needs { std.sys.Fs, std.sys.Env } {
+    let pal = apply_accent(palette_at(s.theme_idx), s.extra.accent_rgb)
+    let op_alpha = std.num.min<f32>(1.0, std.num.max<f32>(0.6, s.extra.opacity_pct.to_f32() / 100.0))
+    pal.bg_base = pal.bg_base.with_alpha(op_alpha)
+    pal.bg_surface = pal.bg_surface.with_alpha(op_alpha)
+    let root_st = v.style(ui.Style { bg: .Some(pal.bg_base) })
+    register_shortcuts(s, mut v)
+    let tip = ""
+
+    v.stack("root", ui.Box { w: .Fill, h: .Fill, style: root_st }, |mut v| {
+        v.col("shell", ui.Box { w: .Fill, h: .Fill }, |mut v| {
+            draw_app_bar_and_ribbon(s, pal, mut v, mut tip)
+            v.row("workspace", ui.Box { w: .Fill, h: .Fill }, |mut v| {
+                if s.show_sidebar && !s.extra.sidebar_right {
+                    draw_sidebar_panel(s, pal, mut v)
+                }
+                v.col("center", ui.Box { w: .Fill, h: .Fill }, |mut v| {
+                    draw_split_tree(s, 0u64, mut v)
+                    draw_bottom_panel(s, pal, mut v)
+                })
+                if s.show_preview {
+                    draw_preview_panel(s, pal, mut v)
+                }
+                if s.show_sidebar && s.extra.sidebar_right {
+                    draw_sidebar_panel(s, pal, mut v)
+                }
+            })
+        })
+        // Marquee / rubber-band selection overlay
+        if s.marquee_active {
+            let x0 = std.num.min<f32>(s.marquee_x0, s.marquee_x1)
+            let y0 = std.num.min<f32>(s.marquee_y0, s.marquee_y1)
+            let mw = std.num.max<f32>(2.0, std.num.max<f32>(s.marquee_x0, s.marquee_x1) - x0)
+            let mh = std.num.max<f32>(2.0, std.num.max<f32>(s.marquee_y0, s.marquee_y1) - y0)
+            let mq_wrap = v.style(ui.Style { overlay: true, blocks_input: false, pad: ui.Insets { left: x0, top: y0, right: 0.0, bottom: 0.0, specified: true } })
+            let mq_rect = v.style(ui.Style { bg: .Some(pal.accent.with_alpha(0.16)), border_w: 1.0, border: .Some(pal.accent.with_alpha(0.8)), radius: 2.0 })
+            v.col("mq_w", ui.Box { w: .Fill, h: .Fill, style: mq_wrap }, |mut v| {
+                v.rect("mq_r", ui.Box { w: .Fixed { pt: mw }, h: .Fixed { pt: mh }, style: mq_rect })
+            })
+        }
+        // Drag Ghost floating overlay (only visible after 6px drag threshold!)
+        if s.drag_active && !s.drag_src.is_empty() {
+            let dg_wrap = v.style(ui.Style { overlay: true, blocks_input: false, pad: ui.Insets { left: s.drag_x + 12.0, top: s.drag_y + 12.0, right: 0.0, bottom: 0.0, specified: true } })
+            let dg_card = v.style(ui.Style { bg: .Some(pal.accent), radius: 6.0, pad: ui.Insets.xy(8.0, 4.0), shadow_blur: 10.0, shadow_alpha: 0.3 })
+            let dg_txt = v.style(ui.Style { color: .Some(pal.accent_fg), font: ui.Font { size_pt: 11.5 } })
+            v.col("dg", ui.Box { w: .Fill, h: .Fill, style: dg_wrap }, |mut v| {
+                v.row("dgc", ui.Box { w: .Hug, h: .Hug, gap: 6.0, style: dg_card }, |mut v| {
+                    v.text("dgb", "Move", dg_txt)
+                    v.text("dgl", s.drag_label, dg_txt)
+                })
+            })
+        }
+        draw_overlay(s, pal, mut v)
+        tooltip_pill(tip, pal, mut v)
+        toast_corner(s.toasts, pal, Msg.DismissToast, mut v)
+    })
+}
+
+fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { std.sys.Fs, std.sys.Env, std.sys.Process } {
+    match move msg {
+        Msg.Noop | Msg.Tick => (),
+        Msg.CycleTheme => { s.theme_idx = (s.theme_idx + 1u64) % THEME_COUNT; persist_all(s); toast(mut s, "Theme: ${palette_at(s.theme_idx).name}") },
+        Msg.SelectTheme { idx } => { s.theme_idx = idx % THEME_COUNT; persist_all(s); toast(mut s, "Theme: ${palette_at(s.theme_idx).name}") },
+        Msg.SetLang { lang } => { s.extra.lang = lang; persist_all(s); toast(mut s, "Language: ${lang_code(lang)}") },
+        Msg.SetCustomAccent { rgb } => { s.extra.accent_rgb = rgb; persist_all(s) },
+        Msg.SetDensity { idx } => { s.extra.density = idx; persist_all(s) },
+        Msg.ToggleAppIconLight => { s.extra.app_icon_light = !s.extra.app_icon_light; persist_all(s) },
+        Msg.ToggleTypicalIcons => { s.extra.typical_icons = !s.extra.typical_icons; persist_all(s) },
+        Msg.SetTerminalTheme { idx } => { s.extra.terminal_theme = idx; persist_all(s) },
+        Msg.SetFontFamily { text } => { s.extra.font_family = text; s.fonts_dirty = true; persist_all(s) },
+        Msg.SetMonoFont { text } => { s.extra.mono_font = text; s.fonts_dirty = true; persist_all(s) },
+        Msg.SetFontSize { sz } => { s.extra.font_size = sz.to_u64(); persist_all(s) },
+        Msg.SetOpacity { pct } => { s.extra.opacity_pct = pct.to_u64(); persist_all(s) },
+        Msg.ToggleThumbs => { s.extra.show_thumbs = !s.extra.show_thumbs; if !s.extra.show_thumbs { s.thumb_cache = [] }; persist_all(s) },
+        Msg.ToggleReduceMotion => { s.extra.reduce_motion = !s.extra.reduce_motion; persist_all(s) },
+        Msg.ToggleRestoreSession => { s.extra.restore_session = !s.extra.restore_session; persist_all(s) },
+        Msg.ToggleSidebarRight => { s.extra.sidebar_right = !s.extra.sidebar_right; persist_all(s) },
+        Msg.ToggleSidebarTree => {
+            s.extra.sidebar_tree = !s.extra.sidebar_tree
+            if s.extra.sidebar_tree && s.sb_expanded.len() == 0u64 && !s.home_path.is_empty() {
+                s.sb_expanded.push(s.home_path.clone())
+            }
+            persist_all(s)
+        },
+        Msg.ToggleDesktopShortcut => {
+            s.extra.desktop_shortcut = !s.extra.desktop_shortcut
+            let desk = join_path(s.home_path, "Desktop/sucuri.desktop")
+            if s.extra.desktop_shortcut {
+                let src = join_path(s.home_path, ".local/share/applications/sucuri.desktop")
+                let data = try { std.sys.Fs.read_text(src)? } catch { _ => "" }
+                if !data.is_empty() {
+                    let _ = try { std.sys.write_text(desk.clone(), data)? } catch { std.sys.IoError { .. } => () }
+                    let _ = run_capture_any("chmod", ["+x", desk.clone()], "")
+                    let _ = run_capture_any("gio", ["set", desk, "metadata::trusted", "true"], "")
+                    toast(mut s, "Desktop shortcut created")
+                }
+            } else {
+                let _ = try { std.sys.Fs.remove(desk)? } catch { std.sys.IoError { .. } => () }
+                toast(mut s, "Desktop shortcut removed")
+            }
+            persist_all(s)
+        },
+        Msg.ToggleSingleClick => { s.extra.single_click = !s.extra.single_click; persist_all(s) },
+        Msg.SetDefaultView { idx } => {
+            s.extra.default_view = idx
+            let vm = view_mode_from_u64(idx)
+            s.view_mode = vm
+            let pi = s.active_pane
+            let ti = s.panes[pi].active_tab
+            s.panes[pi].tabs[ti].view_mode = vm
+            persist_all(s)
+        },
+        Msg.ToggleFolderCounts => { s.extra.folder_counts = !s.extra.folder_counts; persist_all(s) },
+        Msg.ToggleFolderSizes => {
+            s.extra.folder_sizes = !s.extra.folder_sizes
+            s.size_work_root = ""
+            s.size_work_stack = []
+            s.size_work_acc = 0u64
+            if s.extra.folder_sizes {
+                s.dir_size_cache = []
+                toast(mut s, "Recursive folder sizes enabled")
+            } else {
+                toast(mut s, "Recursive folder sizes disabled")
+            }
+            persist_all(s)
+        },
+        Msg.ToggleRibbonCollapsed => { s.extra.ribbon_collapsed = !s.extra.ribbon_collapsed; persist_all(s) },
+        Msg.ToggleRibbonDensity => { s.extra.ribbon_classic = !s.extra.ribbon_classic; persist_all(s) },
+        Msg.ToggleCtrlWheelZoom => { s.extra.ctrl_wheel_zoom = !s.extra.ctrl_wheel_zoom; persist_all(s) },
+        Msg.ToggleInheritColor => { s.extra.inherit_color = !s.extra.inherit_color; persist_all(s) },
+        Msg.ToggleShowSystem => { s.extra.show_system = !s.extra.show_system; persist_all(s) },
+        Msg.ToggleUseTrash => { s.extra.use_trash = !s.extra.use_trash; persist_all(s) },
+        Msg.ToggleConfirmDelete => { s.confirm_delete = !s.confirm_delete; persist_all(s) },
+        Msg.ToggleSortFoldersFirst => { s.extra.sort_folders_first = !s.extra.sort_folders_first; persist_all(s); refresh_all(mut s) },
+        Msg.ToggleDndHover => { s.extra.dnd_hover = !s.extra.dnd_hover; persist_all(s) },
+        Msg.ToggleMouseExtra => { s.extra.mouse_extra = !s.extra.mouse_extra; persist_all(s) },
+        Msg.ToggleDefaultManager => {
+            s.extra.default_manager = !s.extra.default_manager
+            if s.extra.default_manager {
+                let _ = run_capture_any("xdg-mime", ["default", "sucuri.desktop", "inode/directory"], "")
+                toast(mut s, "Sucuri set as default file manager")
+            } else {
+                let _ = run_capture_any("xdg-mime", ["default", "org.gnome.Nautilus.desktop", "inode/directory"], "")
+                toast(mut s, "Default file manager restored")
+            }
+            persist_all(s)
+        },
+        Msg.SetConflictPolicy { idx } => { s.extra.conflict_policy = idx; persist_all(s) },
+        Msg.ToggleSizeUnit => { s.extra.size_unit_si = !s.extra.size_unit_si; persist_all(s) },
+        Msg.SetDateFormat { idx } => { s.extra.date_format = idx; persist_all(s) },
+        Msg.SetDefaultComp { idx } => { s.extra.default_comp = idx; persist_all(s) },
+        Msg.SetSizeMode { idx } => { s.extra.size_mode = idx; s.size_work_root = ""; s.size_work_stack = []; persist_all(s) },
+        Msg.SetSizerDepth { idx } => { s.extra.sizer_depth = idx; s.dir_size_cache = []; s.size_work_root = ""; s.size_work_stack = []; persist_all(s) },
+        Msg.SetSizerWorkers { val } => { s.extra.sizer_workers = val.to_u64(); persist_all(s) },
+        Msg.SetTransferLimit { val } => { s.extra.transfer_limit_mb = val.to_u64(); persist_all(s) },
+        Msg.SetThumbCache { val } => { s.extra.thumb_cache_mb = val.to_u64(); persist_all(s) },
+        Msg.ToggleSearchIndex => { s.extra.search_index = !s.extra.search_index; persist_all(s) },
+        Msg.SetSearchRoots { text } => { s.extra.search_roots = text; persist_all(s) },
+        Msg.SetIgnoreDirs { text } => { s.extra.ignore_dirs = text; persist_all(s) },
+        Msg.SetShortcutProfile { idx } => { s.extra.shortcut_profile = idx; s.shortcuts = default_shortcuts(idx); persist_all(s) },
+        Msg.SetExtTerminal { text } => { s.extra.ext_terminal = text; persist_all(s) },
+        Msg.SetExtEditor { text } => { s.extra.ext_editor = text; persist_all(s) },
+        Msg.SetCustomBindings { text } => { s.extra.custom_bindings = text; persist_all(s) },
+        Msg.ClearCustomBindings => { s.extra.custom_bindings = "{}"; s.shortcuts = default_shortcuts(s.extra.shortcut_profile); persist_all(s); toast(mut s, "Custom bindings cleared") },
+        Msg.StartRecordShortcut { idx } => { s.shortcut_recording = if s.shortcut_recording == idx.to_i64() { -1i64 } else { idx.to_i64() } },
+        Msg.SetViewMode { mode } => {
+            s.view_mode = mode
+            let pi = s.active_pane
+            let ti = s.panes[pi].active_tab
+            s.panes[pi].tabs[ti].view_mode = mode
+            persist_all(s)
+        },
+        Msg.SortBy { key } => {
+            let pi = s.active_pane
+            let ti = s.panes[pi].active_tab
+            if s.panes[pi].tabs[ti].sort_key == key {
+                s.panes[pi].tabs[ti].sort_asc = !s.panes[pi].tabs[ti].sort_asc
+            } else {
+                s.panes[pi].tabs[ti].sort_key = key
+                s.panes[pi].tabs[ti].sort_asc = true
+            }
+            s.sort_key = s.panes[pi].tabs[ti].sort_key
+            s.sort_asc = s.panes[pi].tabs[ti].sort_asc
+            refresh_pane(mut s, pi)
+            persist_all(s)
+        },
+        Msg.ToggleHidden => { s.show_hidden = !s.show_hidden; refresh_all(mut s); persist_all(s) },
+        Msg.TogglePreview => { s.show_preview = !s.show_preview; persist_all(s) },
+        Msg.ToggleSidebar => { s.show_sidebar = !s.show_sidebar; persist_all(s) },
+        Msg.ToggleMinimalRibbon => { s.minimal_ribbon = !s.minimal_ribbon; persist_all(s) },
+        Msg.SetRibbonTab { idx } => { s.ribbon_tab = idx % 4u64; s.extra.ribbon_collapsed = false; persist_all(s) },
+        Msg.SelectIconPack { idx } => { s.icon_pack = idx % ICON_PACK_COUNT; s.icons_dirty = true; persist_all(s); toast(mut s, "Icons: ${icon_pack_label(s.icon_pack)}") },
+        Msg.SetBottomPanel { panel } => { s.bottom_panel = panel },
+        Msg.ToggleSearch => { s.bottom_panel = if s.bottom_panel == BottomPanel.Search { BottomPanel.None } else { BottomPanel.Search } },
+        Msg.ToggleFinder => {
+            s.bottom_panel = if s.bottom_panel == BottomPanel.Finder { BottomPanel.None } else { BottomPanel.Finder }
+            if s.bottom_panel == BottomPanel.Finder {
+                s.finder_hits = search_in_configured_roots(s, s.finder_query.clone(), true, false, 0u64, true, 30u64)
+            }
+        },
+        Msg.ToggleTerminal => {
+            s.bottom_panel = if s.bottom_panel == BottomPanel.Terminal { BottomPanel.None } else { BottomPanel.Terminal }
+            if s.bottom_panel == BottomPanel.Terminal { s.term_poll_ticks = 30u64 }
+        },
+        Msg.OpenTransfers => { s.bottom_panel = if s.bottom_panel == BottomPanel.Transfers { BottomPanel.None } else { BottomPanel.Transfers } },
+        Msg.SearchQueryChanged { text } => { s.search_query = text },
+        Msg.ToggleSearchNames => { s.search_names = !s.search_names },
+        Msg.ToggleSearchContent => { s.search_content = !s.search_content },
+        Msg.ToggleSearchRecursive => { s.search_recursive = !s.search_recursive },
+        Msg.CycleSearchType => { s.search_type = (s.search_type + 1u64) % 8u64 },
+        Msg.RunSearch => {
+            s.search_hits = search_in_configured_roots(s, s.search_query.clone(), s.search_names, s.search_content, s.search_type, s.search_recursive, 120u64)
+            toast(mut s, "${s.search_hits.len()} results")
+        },
+        Msg.ClickSearchHit { idx } => {
+            if idx < s.search_hits.len() {
+                let h = s.search_hits[idx]
+                if h.is_dir { navigate_active(mut s, h.path) } else { navigate_active(mut s, parent_dir(h.path.clone())); update_preview_for(mut s, h.path, false) }
+            }
+        },
+        Msg.FinderQueryChanged { text } => {
+            s.finder_query = text.clone()
+            s.finder_hits = search_in_configured_roots(s, text, true, false, 0u64, true, 40u64)
+        },
+        Msg.ClickFinderHit { idx } => {
+            if idx < s.finder_hits.len() {
+                let h = s.finder_hits[idx]
+                if h.is_dir { navigate_active(mut s, h.path) } else { navigate_active(mut s, parent_dir(h.path.clone())); update_preview_for(mut s, h.path, false) }
+                s.bottom_panel = BottomPanel.None
+            }
+        },
+        Msg.SplitPane { horizontal } => { split_active_pane(mut s, horizontal); persist_all(s) },
+        Msg.CloseSplitPane { pane } => {
+            if live_pane_count(s.splits, 0u64) <= 1u64 {
+                toast(mut s, "Cannot close the only pane")
+                return
+            }
+            close_split_pane(mut s, pane); persist_all(s)
+        },
+        Msg.SwapPanes => {
+            if s.panes.len() < 2u64 {
+                toast(mut s, "Split the view first to swap panes")
+                return
+            }
+            let a = s.active_pane
+            let b = (a + 1u64) % s.panes.len()
+            let tmp = s.panes[a].clone()
+            let other = s.panes[b].clone()
+            s.panes[a] = other
+            s.panes[b] = tmp
+            persist_all(s)
+            toast(mut s, "Panes swapped")
+        },
+        Msg.NextPane => { if s.panes.len() > 1u64 { s.active_pane = (s.active_pane + 1u64) % s.panes.len(); persist_all(s) } },
+        Msg.PrevPane => {
+            let n = s.panes.len()
+            if n > 1u64 { s.active_pane = (s.active_pane + n - 1u64) % n; persist_all(s) }
+        },
+        Msg.FocusPaneDir { dir } => {
+            let n = s.panes.len()
+            if n > 1u64 {
+                if dir == 0i64 || dir == 2i64 { s.active_pane = 0u64 } else { s.active_pane = n - 1u64 }
+                persist_all(s)
+            }
+        },
+        Msg.FocusPane { pane } => { if pane < s.panes.len() { s.active_pane = pane; persist_all(s) } },
+        Msg.ResizeSplitStart { node_idx } => {
+            if node_idx < s.splits.len() {
+                s.drag_split_node = node_idx
+                s.drag_split_start_r = s.splits[node_idx].ratio
+            }
+        },
+        Msg.ResizeSplit { node_idx, delta_px, span_px } => {
+            if node_idx < s.splits.len() && span_px > 20.0 {
+                let nr = s.drag_split_start_r + delta_px / span_px
+                s.splits[node_idx].ratio = std.num.min<f32>(0.85, std.num.max<f32>(0.15, nr))
+            }
+        },
+        Msg.ResizeSplitEnd => { persist_all(s) },
+        Msg.OpenPaneTheme { pane } => { s.appearance_pane = pane; s.overlay = OverlayKind.PaneTheme },
+        Msg.SetPaneThemeTarget { is_tab } => { s.appearance_is_tab = is_tab },
+        Msg.SetPaneTheme { idx } => {
+            let pi = s.appearance_pane
+            if pi < s.panes.len() {
+                if s.appearance_is_tab {
+                    let ti = s.panes[pi].active_tab
+                    s.panes[pi].tabs[ti].theme_override = idx
+                    if idx < 0i64 { s.panes[pi].tabs[ti].swatch_idx = -1i64 }
+                } else {
+                    s.panes[pi].theme_override = idx
+                    if idx < 0i64 { s.panes[pi].swatch_idx = -1i64 }
+                }
+                persist_all(s)
+            }
+        },
+        Msg.SetPaneSwatch { idx } => {
+            let pi = s.appearance_pane
+            if pi < s.panes.len() {
+                if s.appearance_is_tab {
+                    let ti = s.panes[pi].active_tab
+                    s.panes[pi].tabs[ti].swatch_idx = idx
+                } else {
+                    s.panes[pi].swatch_idx = idx
+                }
+                persist_all(s)
+            }
+        },
+        Msg.SetPaneTint { val } => {
+            let pi = s.appearance_pane
+            if pi < s.panes.len() {
+                if s.appearance_is_tab {
+                    let ti = s.panes[pi].active_tab
+                    s.panes[pi].tabs[ti].tint_pct = val.to_i64()
+                } else {
+                    s.panes[pi].tint_pct = val.to_i64()
+                }
+                persist_all(s)
+            }
+        },
+        Msg.GoPlace { idx } => {
+            let p = if idx == 0u64 { s.home_path.clone() }
+                else if idx == 1u64 { join_path(s.home_path, "Desktop") }
+                else if idx == 2u64 { join_path(s.home_path, "Documents") }
+                else if idx == 3u64 { join_path(s.home_path, "Downloads") }
+                else if idx == 4u64 { join_path(s.home_path, "Pictures") }
+                else if idx == 5u64 { join_path(s.home_path, "Music") }
+                else if idx == 6u64 { join_path(s.home_path, "Videos") }
+                else if idx == 7u64 { "recent://" }
+                else if idx == 8u64 { "starred://" }
+                else { "trash://" }
+            navigate_active(mut s, p)
+        },
+        Msg.GoPath { path } => { navigate_active(mut s, path) },
+        Msg.GoBookmark { idx } => {
+            s.overlay = OverlayKind.None
+            if idx < s.bookmark_entries.len() { navigate_active(mut s, s.bookmark_entries[idx].path.clone()); persist_all(s) }
+        },
+        Msg.OpenBookmarkMenu { idx, x, y } => {
+            if idx < s.bookmark_entries.len() {
+                s.bm_edit_idx = idx
+                s.ctx_x = x
+                s.ctx_y = y
+                s.overlay = OverlayKind.BookmarkMenu
+            }
+        },
+        Msg.OpenBookmarkInNewTab { idx } => {
+            s.overlay = OverlayKind.None
+            if idx < s.bookmark_entries.len() {
+                let p = s.bookmark_entries[idx].path.clone()
+                let pi = s.active_pane
+                s.panes[pi].tabs.push(new_tab(p, s.show_hidden, s.view_mode, s.sort_key, s.sort_asc, 1.0, s.recent.clone()))
+                s.panes[pi].active_tab = s.panes[pi].tabs.len() - 1u64
+                persist_all(s)
+            }
+        },
+        Msg.AddBookmark => {
+            let cur = active_dir(s)
+            if bookmark_index_of(s.bookmark_entries, cur.clone()) < 0i64 {
+                s.bookmark_entries.push(BookmarkEntry { path: cur.clone(), label: bookmark_label_from_path(cur) })
+                s.bookmarks = sync_bookmark_paths(s.bookmark_entries.clone())
+                save_bookmarks_labeled(s.bookmark_entries.clone())
+                toast(mut s, "Bookmarked")
+            } else {
+                toast(mut s, "Already bookmarked")
+            }
+        },
+        Msg.AddSelectedBookmark => {
+            match selected_fs_item(s) {
+                .Some(it) => {
+                    if bookmark_index_of(s.bookmark_entries, it.path.clone()) < 0i64 {
+                        s.bookmark_entries.push(BookmarkEntry { path: it.path.clone(), label: bookmark_label_from_path(it.path) })
+                        s.bookmarks = sync_bookmark_paths(s.bookmark_entries.clone())
+                        save_bookmarks_labeled(s.bookmark_entries.clone())
+                    }
+                },
+                .None => (),
+            }
+        },
+        Msg.RemoveBookmark { idx } => {
+            s.overlay = OverlayKind.None
+            if idx < s.bookmark_entries.len() {
+                let _ = try { s.bookmark_entries.remove(idx)? } catch { std.NotFound { .. } => BookmarkEntry { path: "", label: "" } }
+                s.bookmarks = sync_bookmark_paths(s.bookmark_entries.clone())
+                save_bookmarks_labeled(s.bookmark_entries.clone())
+                toast(mut s, "Bookmark removed")
+            }
+        },
+        Msg.MoveBookmark { idx, delta } => {
+            s.overlay = OverlayKind.None
+            let n = s.bookmark_entries.len()
+            let dst = idx.to_i64() + delta
+            if idx < n && dst >= 0i64 && dst < n.to_i64() {
+                let di = dst.to_u64()
+                let tmp = s.bookmark_entries[idx].clone()
+                s.bookmark_entries[idx] = s.bookmark_entries[di].clone()
+                s.bookmark_entries[di] = tmp
+                s.bookmarks = sync_bookmark_paths(s.bookmark_entries.clone())
+                save_bookmarks_labeled(s.bookmark_entries.clone())
+            }
+        },
+        Msg.OpenRenameBookmark { idx } => {
+            if idx < s.bookmark_entries.len() {
+                s.bm_edit_idx = idx
+                s.dialog_text = s.bookmark_entries[idx].label.clone()
+                s.overlay = OverlayKind.RenameBookmark
+            }
+        },
+        Msg.RenameBookmarkSubmit => {
+            if s.bm_edit_idx < s.bookmark_entries.len() {
+                let nl = s.dialog_text.trim()
+                if !nl.is_empty() {
+                    s.bookmark_entries[s.bm_edit_idx].label = nl
+                    save_bookmarks_labeled(s.bookmark_entries.clone())
+                    toast(mut s, "Bookmark renamed")
+                }
+            }
+            s.overlay = OverlayKind.None
+        },
+        Msg.ClearBookmarks => {
+            s.bookmark_entries = []
+            s.bookmarks = []
+            save_bookmarks_labeled(s.bookmark_entries.clone())
+            toast(mut s, "Bookmarks cleared")
+        },
+        Msg.ToggleStarSelected => {
+            match selected_fs_item(s) {
+                .Some(it) => {
+                    let found: i64 = -1i64
+                    for i in 0..s.starred.len() { if s.starred[i] == it.path { found = i.to_i64(); break } }
+                    if found >= 0i64 { let _ = try { s.starred.remove(found.to_u64())? } catch { std.NotFound { .. } => "" } } else { s.starred.push(it.path) }
+                    save_starred(s.starred); toast(mut s, "Star updated")
+                },
+                .None => (),
+            }
+        },
+        Msg.ClearStarred => { s.starred = []; save_starred(s.starred); toast(mut s, "Starred cleared") },
+        Msg.ToggleSbSection { idx } => {
+            if idx == 0u64 { s.sb_places_open = !s.sb_places_open }
+            else if idx == 1u64 { s.sb_bookmarks_open = !s.sb_bookmarks_open }
+            else if idx == 2u64 { s.sb_folders_open = !s.sb_folders_open }
+            else { s.sb_drives_open = !s.sb_drives_open; if s.sb_drives_open { s.drives = list_drives() } }
+            persist_all(s)
+        },
+        Msg.ToggleSbTreeDir { path } => {
+            let found: i64 = -1i64
+            for i in 0..s.sb_expanded.len() { if s.sb_expanded[i] == path { found = i.to_i64(); break } }
+            if found >= 0i64 { let _ = try { s.sb_expanded.remove(found.to_u64())? } catch { std.NotFound { .. } => "" } } else { s.sb_expanded.push(path) }
+        },
+        Msg.UnmountDrive { path } => {
+            match unmount_drive(path) {
+                .Ok(_) => { s.drives = list_drives(); toast(mut s, "Drive unmounted") },
+                .Err(e) => toast(mut s, e),
+            }
+        },
+        Msg.EjectDrive { dev } => {
+            match eject_drive(dev) {
+                .Ok(_) => { s.drives = list_drives(); toast(mut s, "Drive ejected") },
+                .Err(e) => toast(mut s, e),
+            }
+        },
+        Msg.GoUp => { navigate_active(mut s, parent_dir(active_dir(s))) },
+        Msg.GoBack => {
+            let pi = s.active_pane
+            let ti = s.panes[pi].active_tab
+            if s.panes[pi].tabs[ti].history.len() > 0u64 {
+                let prev = try { s.panes[pi].tabs[ti].history.pop()? } catch { std.NotFound { .. } => return }
+                let cur = s.panes[pi].tabs[ti].path.clone()
+                s.panes[pi].tabs[ti].forward.push(cur)
+                s.panes[pi].tabs[ti].path = prev.clone()
+                s.panes[pi].tabs[ti].addr_draft = prev
+                refresh_pane(mut s, pi)
+                persist_all(s)
+            }
+        },
+        Msg.GoForward => {
+            let pi = s.active_pane
+            let ti = s.panes[pi].active_tab
+            if s.panes[pi].tabs[ti].forward.len() > 0u64 {
+                let nxt = try { s.panes[pi].tabs[ti].forward.pop()? } catch { std.NotFound { .. } => return }
+                let cur = s.panes[pi].tabs[ti].path.clone()
+                s.panes[pi].tabs[ti].history.push(cur)
+                s.panes[pi].tabs[ti].path = nxt.clone()
+                s.panes[pi].tabs[ti].addr_draft = nxt
+                refresh_pane(mut s, pi)
+                persist_all(s)
+            }
+        },
+        Msg.Refresh => { refresh_all(mut s); s.drives = list_drives(); toast(mut s, "Refreshed") },
+        Msg.BeginEditAddress { pane } => {
+            let pi = if pane < s.panes.len() { pane } else { s.active_pane }
+            s.active_pane = pi
+            let ti = s.panes[pi].active_tab
+            s.panes[pi].tabs[ti].addr_draft = s.panes[pi].tabs[ti].path.clone()
+            s.panes[pi].tabs[ti].editing_addr = true
+            s.panes[pi].tabs[ti].filter_open = false
+        },
+        Msg.AddressChanged { text } => {
+            let pi = s.active_pane
+            let ti = s.panes[pi].active_tab
+            s.panes[pi].tabs[ti].addr_draft = text
+        },
+        Msg.AddressSubmit => {
+            let pi = s.active_pane
+            let ti = s.panes[pi].active_tab
+            let dst = s.panes[pi].tabs[ti].addr_draft.trim()
+            s.panes[pi].tabs[ti].editing_addr = false
+            if !dst.is_empty() { navigate_active(mut s, dst) }
+        },
+        Msg.CancelEditAddress => {
+            let pi = s.active_pane
+            let ti = s.panes[pi].active_tab
+            s.panes[pi].tabs[ti].editing_addr = false
+        },
+        Msg.ToggleFilter { pane } => {
+            let pi = if pane < s.panes.len() { pane } else { s.active_pane }
+            s.active_pane = pi
+            let ti = s.panes[pi].active_tab
+            s.panes[pi].tabs[ti].filter_open = !s.panes[pi].tabs[ti].filter_open
+            s.panes[pi].tabs[ti].editing_addr = false
+        },
+        Msg.FilterChanged { text } => {
+            let pi = s.active_pane
+            let ti = s.panes[pi].active_tab
+            s.panes[pi].tabs[ti].filter = text
+        },
+        Msg.ClearFilter => {
+            let pi = s.active_pane
+            let ti = s.panes[pi].active_tab
+            s.panes[pi].tabs[ti].filter = ""
+            s.panes[pi].tabs[ti].filter_open = false
+        },
+        Msg.NewTab { pane } => {
+            let pi = if pane < s.panes.len() { pane } else { s.active_pane }
+            let path = s.panes[pi].tabs[s.panes[pi].active_tab].path.clone()
+            let t = new_tab_opts(path, s.show_hidden, view_mode_from_u64(s.extra.default_view), s.sort_key, s.sort_asc, s.extra.sort_folders_first, 1.0, s.recent.clone())
+            if s.extra.inherit_color {
+                t.swatch_idx = s.panes[pi].swatch_idx
+                t.tint_pct = s.panes[pi].tint_pct
+                t.theme_override = s.panes[pi].theme_override
+            }
+            s.panes[pi].tabs.push(t)
+            s.panes[pi].active_tab = s.panes[pi].tabs.len() - 1u64
+            persist_all(s)
+        },
+        Msg.DuplicateTab { pane } => {
+            let pi = if pane < s.panes.len() { pane } else { s.active_pane }
+            let path = s.panes[pi].tabs[s.panes[pi].active_tab].path.clone()
+            let cur_t = s.panes[pi].tabs[s.panes[pi].active_tab]
+            let t = new_tab_opts(path, s.show_hidden, cur_t.view_mode, cur_t.sort_key, cur_t.sort_asc, s.extra.sort_folders_first, cur_t.icon_scale, s.recent.clone())
+            s.panes[pi].tabs.push(t)
+            s.panes[pi].active_tab = s.panes[pi].tabs.len() - 1u64
+            persist_all(s)
+        },
+        Msg.SelectTab { pane, tab } => {
+            if pane < s.panes.len() && tab < s.panes[pane].tabs.len() {
+                s.active_pane = pane
+                s.panes[pane].active_tab = tab
+                s.view_mode = s.panes[pane].tabs[tab].view_mode
+                s.sort_key = s.panes[pane].tabs[tab].sort_key
+                s.sort_asc = s.panes[pane].tabs[tab].sort_asc
+                persist_all(s)
+            }
+        },
+        Msg.SelectTabIndex { idx } => {
+            let pi = s.active_pane
+            if idx < s.panes[pi].tabs.len() { s.panes[pi].active_tab = idx; persist_all(s) }
+        },
+        Msg.NextTab => {
+            let pi = s.active_pane
+            if s.panes[pi].tabs.len() > 1u64 {
+                s.panes[pi].active_tab = (s.panes[pi].active_tab + 1u64) % s.panes[pi].tabs.len()
+                persist_all(s)
+            }
+        },
+        Msg.PrevTab => {
+            let pi = s.active_pane
+            let n = s.panes[pi].tabs.len()
+            if n > 1u64 {
+                s.panes[pi].active_tab = (s.panes[pi].active_tab + n - 1u64) % n
+                persist_all(s)
+            }
+        },
+        Msg.ReopenClosedTab => {
+            if s.closed_tabs.len() == 0u64 { toast(mut s, "No closed tabs to reopen"); return }
+            let p = try { s.closed_tabs.pop()? } catch { std.NotFound { .. } => return }
+            let pi = s.active_pane
+            s.panes[pi].tabs.push(new_tab_opts(p.clone(), s.show_hidden, view_mode_from_u64(s.extra.default_view), s.sort_key, s.sort_asc, s.extra.sort_folders_first, 1.0, s.recent.clone()))
+            s.panes[pi].active_tab = s.panes[pi].tabs.len() - 1u64
+            persist_all(s)
+            toast(mut s, "Reopened ${base_name(p)}")
+        },
+        Msg.CloseTab { pane, tab } => {
+            let pi = if pane < s.panes.len() { pane } else { s.active_pane }
+            if s.panes[pi].tabs.len() <= 1u64 {
+                toast(mut s, "Cannot close the last tab")
+                return
+            }
+            let ti = if tab < s.panes[pi].tabs.len() { tab } else { s.panes[pi].active_tab }
+            let old_path = s.panes[pi].tabs[ti].path.clone()
+            s.closed_tabs.push(old_path)
+            if s.closed_tabs.len() > 16u64 {
+                let _ = try { s.closed_tabs.remove(0u64)? } catch { std.NotFound { .. } => "" }
+            }
+            let _ = try { s.panes[pi].tabs.remove(ti)? } catch { std.NotFound { .. } => return }
+            if s.panes[pi].active_tab >= s.panes[pi].tabs.len() {
+                s.panes[pi].active_tab = s.panes[pi].tabs.len() - 1u64
+            }
+            persist_all(s)
+        },
+        Msg.ReorderTab { pane, idx, delta } => {
+            if pane < s.panes.len() {
+                let n = s.panes[pane].tabs.len()
+                let dst = idx.to_i64() + delta
+                if idx < n && dst >= 0i64 && dst < n.to_i64() {
+                    let di = dst.to_u64()
+                    let tmp = s.panes[pane].tabs[idx].clone()
+                    s.panes[pane].tabs[idx] = s.panes[pane].tabs[di].clone()
+                    s.panes[pane].tabs[di] = tmp
+                    if s.panes[pane].active_tab == idx { s.panes[pane].active_tab = di }
+                    else if s.panes[pane].active_tab == di { s.panes[pane].active_tab = idx }
+                    persist_all(s)
+                }
+            }
+        },
+        Msg.ClearRecent => {
+            s.recent = []
+            save_recent(s.recent)
+            refresh_all(mut s)
+            toast(mut s, "Recent history cleared")
+        },
+        Msg.PointerDownItem { pane, idx, ctrl, shift, dbl, x, y } => {
+            s.active_pane = pane
+            let ti = s.panes[pane].active_tab
+            if idx >= s.panes[pane].tabs[ti].items.len() { return }
+            let it = s.panes[pane].tabs[ti].items[idx].clone()
+            if ctrl {
+                let found: i64 = -1i64
+                for i in 0..s.panes[pane].tabs[ti].sel_paths.len() {
+                    if s.panes[pane].tabs[ti].sel_paths[i] == it.path { found = i.to_i64(); break }
+                }
+                if found >= 0i64 { let _ = try { s.panes[pane].tabs[ti].sel_paths.remove(found.to_u64())? } catch { std.NotFound { .. } => "" } }
+                else { s.panes[pane].tabs[ti].sel_paths.push(it.path.clone()) }
+                s.panes[pane].tabs[ti].selected = idx.to_i64()
+                s.drag_armed = false
+            } else if shift && s.panes[pane].tabs[ti].selected >= 0i64 {
+                let a = s.panes[pane].tabs[ti].selected.to_u64()
+                let lo = if a < idx { a } else { idx }
+                let hi = if a > idx { a } else { idx }
+                let sp: Vec<str> = []
+                for k in lo..hi + 1u64 { sp.push(s.panes[pane].tabs[ti].items[k].path.clone()) }
+                s.panes[pane].tabs[ti].sel_paths = sp
+                s.panes[pane].tabs[ti].selected = idx.to_i64()
+                s.drag_armed = false
+            } else {
+                s.panes[pane].tabs[ti].selected = idx.to_i64()
+                s.panes[pane].tabs[ti].sel_paths = [it.path.clone()]
+                update_preview_for(mut s, it.path.clone(), it.is_dir)
+                if dbl || s.extra.single_click {
+                    s.drag_armed = false
+                    s.drag_active = false
+                    s.drag_src = ""
+                    if it.is_dir { navigate_active(mut s, it.path) }
+                    else { let _ = open_external(it.path) }
+                } else {
+                    s.drag_armed = true
+                    s.drag_active = false
+                    s.drag_src = it.path.clone()
+                    s.drag_label = it.name.clone()
+                    s.drag_start_x = x
+                    s.drag_start_y = y
+                    s.drag_x = x
+                    s.drag_y = y
+                }
+            }
+        },
+        Msg.ClickItem { pane, idx, ctrl, shift, dbl } => {
+            s.active_pane = pane
+            let ti = s.panes[pane].active_tab
+            if idx >= s.panes[pane].tabs[ti].items.len() { return }
+            let it = s.panes[pane].tabs[ti].items[idx].clone()
+            if ctrl {
+                let found: i64 = -1i64
+                for i in 0..s.panes[pane].tabs[ti].sel_paths.len() {
+                    if s.panes[pane].tabs[ti].sel_paths[i] == it.path { found = i.to_i64(); break }
+                }
+                if found >= 0i64 { let _ = try { s.panes[pane].tabs[ti].sel_paths.remove(found.to_u64())? } catch { std.NotFound { .. } => "" } }
+                else { s.panes[pane].tabs[ti].sel_paths.push(it.path.clone()) }
+                s.panes[pane].tabs[ti].selected = idx.to_i64()
+            } else if shift && s.panes[pane].tabs[ti].selected >= 0i64 {
+                let a = s.panes[pane].tabs[ti].selected.to_u64()
+                let lo = if a < idx { a } else { idx }
+                let hi = if a > idx { a } else { idx }
+                let sp: Vec<str> = []
+                for k in lo..hi + 1u64 { sp.push(s.panes[pane].tabs[ti].items[k].path.clone()) }
+                s.panes[pane].tabs[ti].sel_paths = sp
+                s.panes[pane].tabs[ti].selected = idx.to_i64()
+            } else {
+                s.panes[pane].tabs[ti].selected = idx.to_i64()
+                s.panes[pane].tabs[ti].sel_paths = [it.path.clone()]
+                update_preview_for(mut s, it.path.clone(), it.is_dir)
+                if dbl || s.extra.single_click {
+                    if it.is_dir { navigate_active(mut s, it.path) }
+                    else { let _ = open_external(it.path) }
+                }
+            }
+        },
+        Msg.RightClickItem { pane, idx, x, y } => {
+            s.active_pane = pane
+            let ti = s.panes[pane].active_tab
+            if idx < s.panes[pane].tabs[ti].items.len() {
+                let p = s.panes[pane].tabs[ti].items[idx].path.clone()
+                s.panes[pane].tabs[ti].selected = idx.to_i64()
+                if !is_path_in_list(s.panes[pane].tabs[ti].sel_paths.clone(), p.clone()) {
+                    s.panes[pane].tabs[ti].sel_paths = [p.clone()]
+                }
+                s.ctx_item_path = p
+            }
+            s.ctx_x = x
+            s.ctx_y = y
+            s.overlay = OverlayKind.ContextMenu
+        },
+        Msg.RightClickBg { pane, x, y } => {
+            s.active_pane = pane
+            s.ctx_item_path = ""
+            s.ctx_x = x
+            s.ctx_y = y
+            s.overlay = OverlayKind.ContextMenu
+        },
+        Msg.MoveSelection { delta } => {
+            let pi = s.active_pane
+            let ti = s.panes[pi].active_tab
+            let n = s.panes[pi].tabs[ti].items.len()
+            if n == 0u64 { return }
+            let next = s.panes[pi].tabs[ti].selected + delta
+            if next < 0i64 { next = 0i64 }
+            if next >= n.to_i64() { next = n.to_i64() - 1i64 }
+            s.panes[pi].tabs[ti].selected = next
+            let it = s.panes[pi].tabs[ti].items[next.to_u64()].clone()
+            s.panes[pi].tabs[ti].sel_paths = [it.path.clone()]
+            update_preview_for(mut s, it.path, it.is_dir)
+        },
+        Msg.SelectAll => {
+            let pi = s.active_pane
+            let ti = s.panes[pi].active_tab
+            let sp: Vec<str> = []
+            for i in 0..s.panes[pi].tabs[ti].items.len() { sp.push(s.panes[pi].tabs[ti].items[i].path.clone()) }
+            s.panes[pi].tabs[ti].sel_paths = sp
+            toast(mut s, "Selected ${s.panes[pi].tabs[ti].sel_paths.len()} items")
+        },
+        Msg.InvertSelection => {
+            let pi = s.active_pane
+            let ti = s.panes[pi].active_tab
+            let tab = s.panes[pi].tabs[ti]
+            let prev_sel = tab.sel_paths.clone()
+            let prev_idx = tab.selected
+            let sp: Vec<str> = []
+            let vis = visible_item_indices(tab, s.extra.show_system)
+            for vi in 0..vis.len() {
+                let idx = vis[vi]
+                let p = tab.items[idx].path.clone()
+                let was_sel = (prev_sel.len() > 0u64 && is_path_in_list(prev_sel.clone(), p.clone())) ||
+                    (prev_sel.len() == 0u64 && prev_idx == idx.to_i64())
+                if !was_sel { sp.push(p) }
+            }
+            s.panes[pi].tabs[ti].selected = -1i64
+            s.panes[pi].tabs[ti].sel_paths = sp
+            toast(mut s, "Inverted: ${s.panes[pi].tabs[ti].sel_paths.len()} selected")
+        },
+        Msg.OpenSelected => {
+            s.overlay = OverlayKind.None
+            match selected_fs_item(s) {
+                .Some(it) => { if it.is_dir { navigate_active(mut s, it.path) } else { let _ = open_external(it.path) } },
+                .None => (),
+            }
+        },
+        Msg.OpenExternal => {
+            s.overlay = OverlayKind.None
+            let p = if !s.ctx_item_path.is_empty() { s.ctx_item_path.clone() } else { s.preview_path.clone() }
+            if !p.is_empty() { let _ = open_external(p) }
+        },
+        Msg.OpenPath { path } => {
+            if !path.is_empty() { let _ = open_external(path) }
+        },
+        Msg.OpenInNewTab => {
+            s.overlay = OverlayKind.None
+            match selected_fs_item(s) {
+                .Some(it) => {
+                    let dst = if it.is_dir { it.path } else { parent_dir(it.path) }
+                    let pi = s.active_pane
+                    s.panes[pi].tabs.push(new_tab(dst, s.show_hidden, s.view_mode, s.sort_key, s.sort_asc, 1.0, s.recent.clone()))
+                    s.panes[pi].active_tab = s.panes[pi].tabs.len() - 1u64
+                },
+                .None => (),
+            }
+        },
+        Msg.OpenInNewWindow => { s.overlay = OverlayKind.None; s.open_new_win = true },
+        Msg.OpenTerminalHere => {
+            s.overlay = OverlayKind.None
+            if !open_terminal_here_custom(active_dir(s), s.extra.ext_terminal.clone()) {
+                toast(mut s, "Could not launch terminal emulator")
+            }
+        },
+        Msg.OpenInEditor => {
+            s.overlay = OverlayKind.None
+            match selected_fs_item(s) {
+                .Some(it) => { let _ = open_in_editor_custom(it.path, s.extra.ext_editor.clone()) },
+                .None => toast(mut s, "Select a file to open in editor"),
+            }
+        },
+        Msg.CopySelected => {
+            s.overlay = OverlayKind.None
+            let t = selected_targets(s)
+            if t.len() > 0u64 {
+                s.clip_paths = t.clone(); s.clip_cut = false
+                let joined = ""
+                for i in 0..t.len() {
+                    if i > 0u64 { joined.push("\n") }
+                    joined.push(t[i].clone())
+                }
+                let wrote_uri = try_write_os_file_clipboard(t.clone(), false)
+                s.os_clip_write = joined.clone()
+                s.os_clip_last_written = joined.clone()
+                // Only write plain-text via WindowHost if wl-copy/xclip did not take ownership,
+                // otherwise WindowHost.clipboard_write would clobber x-special/gnome-copied-files!
+                s.os_clip_pending = !wrote_uri
+                toast(mut s, "Copied ${t.len()} item(s)")
+            } else {
+                toast(mut s, "Select a file or folder to copy")
+            }
+        },
+        Msg.CutSelected => {
+            s.overlay = OverlayKind.None
+            let t = selected_targets(s)
+            if t.len() > 0u64 {
+                s.clip_paths = t.clone(); s.clip_cut = true
+                let joined = ""
+                for i in 0..t.len() {
+                    if i > 0u64 { joined.push("\n") }
+                    joined.push(t[i].clone())
+                }
+                let wrote_uri = try_write_os_file_clipboard(t.clone(), true)
+                s.os_clip_write = joined.clone()
+                s.os_clip_last_written = joined.clone()
+                s.os_clip_pending = !wrote_uri
+                toast(mut s, "Cut ${t.len()} item(s)")
+            } else {
+                toast(mut s, "Select a file or folder to cut")
+            }
+        },
+        Msg.CopyPath => {
+            s.overlay = OverlayKind.None
+            let t = selected_targets(s)
+            let txt = if t.len() > 0u64 { t[0u64].clone() } else { active_dir(s) }
+            s.os_clip_write = txt.clone(); s.os_clip_last_written = txt.clone(); s.os_clip_pending = true
+            let _ = try_write_os_clipboard(txt)
+            toast(mut s, "Path copied")
+        },
+        Msg.PasteHere => {
+            s.overlay = OverlayKind.None
+            paste_into_dir(mut s, active_dir(s))
+        },
+        Msg.PasteIntoSelected => {
+            s.overlay = OverlayKind.None
+            let target_dir = if !s.ctx_item_path.is_empty() {
+                s.ctx_item_path.clone()
+            } else {
+                match selected_fs_item(s) {
+                    .Some(it) => if it.is_dir { it.path } else { active_dir(s) },
+                    .None => active_dir(s),
+                }
+            }
+            let is_dir_ok = try { let st = std.sys.Fs.lstat(target_dir.clone())?; st.kind == .Dir } catch { std.sys.IoError { .. } => false }
+            paste_into_dir(mut s, if is_dir_ok { target_dir } else { active_dir(s) })
+        },
+        Msg.CalcSelectedSize => {
+            let target = match selected_fs_item(s) {
+                .Some(it) => it.path,
+                .None => active_dir(s),
+            }
+            let st_opt: Option<std.sys.Stat> = try { .Some(std.sys.Fs.lstat(target.clone())?) } catch { std.sys.IoError { .. } => .None }
+            match st_opt {
+                .Some(st) => {
+                    if st.kind == .Dir {
+                        s.size_work_root = target.clone()
+                        s.size_work_stack = [(target.clone(), 0u64)]
+                        s.size_work_acc = 0u64
+                        s.size_work_status = true
+                        let pi = s.active_pane
+                        let ti = s.panes[pi].active_tab
+                        s.panes[pi].tabs[ti].folder_size_text = "${base_name(target)}: calculating…"
+                    } else {
+                        let formatted = format_size_unit(st.len, s.extra.size_unit_si)
+                        let pi = s.active_pane
+                        let ti = s.panes[pi].active_tab
+                        s.panes[pi].tabs[ti].folder_size_text = "${base_name(target)}: ${formatted}"
+                        toast(mut s, "Size: ${formatted}")
+                    }
+                },
+                .None => (),
+            }
+        },
+        Msg.DuplicateSelected => {
+            s.overlay = OverlayKind.None
+            match selected_fs_item(s) {
+                .Some(it) => {
+                    let dst = unique_dest_path(it.path.clone())
+                    match copy_entry(it.path.clone(), dst.clone()) {
+                        .Ok(_) => { s.undo.push(UndoItem { kind: UndoKind.Copy, src: it.path, dst, label: "duplicate" }); refresh_all(mut s); toast(mut s, "Duplicated") },
+                        .Err(e) => toast(mut s, e),
+                    }
+                },
+                .None => (),
+            }
+        },
+        Msg.Undo => {
+            if s.undo.len() == 0u64 { toast(mut s, "Nothing to undo"); return }
+            let u = try { s.undo.pop()? } catch { std.NotFound { .. } => return }
+            let res: Result<(), str> = match u.kind {
+                UndoKind.Copy | UndoKind.Create => {
+                    if u.dst != u.src { delete_entry(u.dst.clone()) } else { .Err("Unsafe undo skipped") }
+                },
+                UndoKind.Move | UndoKind.Rename => {
+                    let src_exists = try { let _ = std.sys.Fs.lstat(u.src.clone())?; true } catch { std.sys.IoError { .. } => false }
+                    if src_exists { .Err("Undo blocked: original path already exists") } else { move_entry(u.dst.clone(), u.src.clone()) }
+                },
+            }
+            match res {
+                .Ok(_) => { s.redo.push(u); refresh_all(mut s); toast(mut s, "Undone") },
+                .Err(e) => toast(mut s, e),
+            }
+        },
+        Msg.Redo => {
+            if s.redo.len() == 0u64 { toast(mut s, "Nothing to redo"); return }
+            let u = try { s.redo.pop()? } catch { std.NotFound { .. } => return }
+            let res: Result<(), str> = match u.kind {
+                UndoKind.Copy => copy_entry(u.src.clone(), u.dst.clone()),
+                UndoKind.Create => match create_file(parent_dir(u.dst.clone()), base_name(u.dst.clone())) { .Ok(_) => .Ok(()), .Err(e) => .Err(e) },
+                UndoKind.Move | UndoKind.Rename => move_entry(u.src.clone(), u.dst.clone()),
+            }
+            match res {
+                .Ok(_) => { s.undo.push(u); refresh_all(mut s); toast(mut s, "Redone") },
+                .Err(e) => toast(mut s, e),
+            }
+        },
+        Msg.TrashOrDelete => {
+            s.overlay = OverlayKind.None
+            if active_dir(s).starts_with("trash://") || !s.extra.use_trash {
+                if s.confirm_delete {
+                    s.overlay = OverlayKind.ConfirmDelete
+                } else {
+                    let t = selected_targets(s)
+                    for i in 0..t.len() { let _ = delete_entry(t[i]) }
+                    refresh_all(mut s); toast(mut s, "Deleted ${t.len()} item(s)")
+                }
+                return
+            }
+            let t = selected_targets(s)
+            for i in 0..t.len() { let _ = trash_entry(t[i]) }
+            refresh_all(mut s); toast(mut s, "Moved ${t.len()} item(s) to Trash")
+        },
+        Msg.AskDeletePermanent => {
+            if selected_targets(s).len() == 0u64 {
+                toast(mut s, "Select an item to delete")
+                return
+            }
+            s.overlay = OverlayKind.ConfirmDelete
+        },
+        Msg.ConfirmDeletePermanent => {
+            s.overlay = OverlayKind.None
+            let t = selected_targets(s)
+            for i in 0..t.len() { let _ = delete_entry(t[i]) }
+            refresh_all(mut s); toast(mut s, "Deleted ${t.len()} item(s)")
+        },
+        Msg.RestoreSelected => {
+            s.overlay = OverlayKind.None
+            let t = selected_targets(s)
+            for i in 0..t.len() { let _ = restore_trash_entry(t[i]) }
+            refresh_all(mut s); toast(mut s, "Restored ${t.len()} item(s)")
+        },
+        Msg.RestoreAllTrash => { let n = restore_all_trash(); refresh_all(mut s); toast(mut s, "Restored ${n} item(s)") },
+        Msg.EmptyTrash => { let _ = empty_trash(); refresh_all(mut s); toast(mut s, "Trash emptied") },
+        Msg.CreateSymlink => {
+            s.overlay = OverlayKind.None
+            match selected_fs_item(s) {
+                .Some(it) => {
+                    let lp = unique_dest_path("${it.path}.link")
+                    match create_symlink(it.path, lp) { .Ok(_) => { refresh_all(mut s); toast(mut s, "Symlink created") }, .Err(e) => toast(mut s, e) }
+                },
+                .None => (),
+            }
+        },
+        Msg.CreateHardlink => {
+            s.overlay = OverlayKind.None
+            match selected_fs_item(s) {
+                .Some(it) => {
+                    let lp = unique_dest_path("${it.path}.hardlink")
+                    match create_hardlink(it.path, lp) { .Ok(_) => { refresh_all(mut s); toast(mut s, "Hard link created") }, .Err(e) => toast(mut s, e) }
+                },
+                .None => (),
+            }
+        },
+        Msg.SetWallpaper => {
+            s.overlay = OverlayKind.None
+            match selected_fs_item(s) {
+                .Some(it) => { match set_wallpaper(it.path) { .Ok(_) => toast(mut s, "Wallpaper updated"), .Err(e) => toast(mut s, e) } },
+                .None => (),
+            }
+        },
+        Msg.ToggleTreeDir { path } => {
+            let found: i64 = -1i64
+            for i in 0..s.expanded_dirs.len() { if s.expanded_dirs[i] == path { found = i.to_i64(); break } }
+            if found >= 0i64 { let _ = try { s.expanded_dirs.remove(found.to_u64())? } catch { std.NotFound { .. } => "" } } else { s.expanded_dirs.push(path) }
+        },
+        Msg.SelectColumnDir { path } => { s.col_selected_dir = path },
+        Msg.OpenNewFolder => { s.dialog_text = "New Folder"; s.overlay = OverlayKind.NewFolder },
+        Msg.OpenNewFile => { s.dialog_text = "untitled.txt"; s.overlay = OverlayKind.NewFile },
+        Msg.OpenRename => {
+            match selected_fs_item(s) {
+                .Some(it) => { s.dialog_text = it.name; s.overlay = OverlayKind.Rename },
+                .None => toast(mut s, "Select an item to rename"),
+            }
+        },
+        Msg.OpenBatchRename => { s.batch_pattern = ""; s.batch_find = ""; s.batch_repl = ""; s.overlay = OverlayKind.BatchRename },
+        Msg.OpenProperties => {
+            let p = match selected_fs_item(s) { .Some(it) => it.path, .None => if !s.ctx_item_path.is_empty() { s.ctx_item_path.clone() } else { active_dir(s) } }
+            let ds = read_detailed_stat(p.clone())
+            s.props_mode = ds.mode_octal
+            s.props_owner = ds.owner.clone()
+            s.props_group = ds.group.clone()
+            s.props_emoji = get_file_emoji(s.emojis, p)
+            s.props_stat = ds
+            s.overlay = OverlayKind.Properties
+        },
+        Msg.OpenEmojiPicker { from_props } => { s.emoji_from_props = from_props; s.emoji_search = ""; s.overlay = OverlayKind.EmojiPicker },
+        Msg.OpenOpenWith => { s.open_with_apps = scan_open_with_apps(); s.open_with_sel = 0u64; s.overlay = OverlayKind.OpenWith },
+        Msg.OpenMoveCopy { is_move } => { s.move_copy_is_move = is_move; s.dialog_text = active_dir(s); s.overlay = OverlayKind.MoveCopy },
+        Msg.OpenSelectMatching => { s.dialog_text = "*.png"; s.overlay = OverlayKind.SelectMatching },
+        Msg.OpenRunProgram => {
+            match selected_fs_item(s) { .Some(it) => { s.dialog_text = it.path; s.overlay = OverlayKind.RunProgram }, .None => () }
+        },
+        Msg.OpenConnectServer => { s.dialog_text = ""; s.dialog_text2 = ""; s.dialog_text3 = "/"; s.overlay = OverlayKind.ConnectServer },
+        Msg.OpenCreateArchive => {
+            let def = match selected_fs_item(s) { .Some(it) => it.name, .None => "archive" }
+            s.dialog_text = def; s.dialog_text2 = ""; s.dialog_text3 = ""; s.archive_fmt_idx = s.extra.default_comp; s.overlay = OverlayKind.CreateArchive
+        },
+        Msg.OpenExtractArchive => { s.dialog_text = active_dir(s); s.dialog_text2 = ""; s.overlay = OverlayKind.ExtractArchive },
+        Msg.OpenColumnChooser => { s.overlay = OverlayKind.ColumnChooser },
+        Msg.OpenSettings => { s.overlay = OverlayKind.Settings },
+        Msg.SetSettingsPage { page } => { s.settings_page = page },
+        Msg.ResetSettings => { s.extra = SettingsExtra {}; s.theme_idx = 0u64; s.icon_pack = 0u64; s.icons_dirty = true; persist_all(s); toast(mut s, "Defaults restored") },
+        Msg.OpenPalette => { s.palette_query = ""; s.overlay = OverlayKind.CommandPalette },
+        Msg.ComputeHash => {
+            match selected_fs_item(s) {
+                .Some(it) => { s.hash_text = compute_sha256(it.path); s.overlay = OverlayKind.HashResult },
+                .None => toast(mut s, "Select a file to compute SHA-256"),
+            }
+        },
+        Msg.CopyHash => {
+            s.os_clip_write = s.hash_text.clone(); s.os_clip_pending = true
+            let _ = try_write_os_clipboard(s.hash_text.clone()); toast(mut s, "Hash copied")
+        },
+        Msg.QuickLook => { s.show_preview = true; match selected_fs_item(s) { .Some(it) => update_preview_for(mut s, it.path, it.is_dir), .None => () } },
+        Msg.DialogInputChanged { text } => { s.dialog_text = text },
+        Msg.DialogInput2Changed { text } => { s.dialog_text2 = text },
+        Msg.DialogInput3Changed { text } => { s.dialog_text3 = text },
+        Msg.DialogInput4Changed { text } => { s.dialog_text4 = text },
+        Msg.DialogToggleFlag => { s.dialog_flag = !s.dialog_flag },
+        Msg.DialogSetIdx { idx } => { s.dialog_idx = idx },
+        Msg.PaletteQueryChanged { text } => { s.palette_query = text },
+        Msg.BatchPatternChanged { text } => { s.batch_pattern = text },
+        Msg.BatchFindChanged { text } => { s.batch_find = text },
+        Msg.BatchReplaceChanged { text } => { s.batch_repl = text },
+        Msg.BatchToggleRegex => { s.batch_regex = !s.batch_regex },
+        Msg.ArchiveFmtSet { idx } => { s.archive_fmt_idx = idx },
+        Msg.ServerSchemeSet { idx } => {
+            s.server_scheme = idx
+            s.server_port = if idx == 0u64 { "22" } else if idx == 1u64 { "445" } else if idx == 2u64 { "21" } else { "443" }
+        },
+        Msg.ServerPortChanged { text } => { s.server_port = text },
+        Msg.EmojiSearchChanged { text } => { s.emoji_search = text },
+        Msg.EmojiCatSet { idx } => { s.emoji_cat = idx },
+        Msg.PickEmoji { emoji } => {
+            s.props_emoji = emoji.clone()
+            set_file_emoji(mut s.emojis, s.props_stat.path.clone(), emoji)
+            save_file_emojis(s.emojis)
+            if s.emoji_from_props { s.overlay = OverlayKind.Properties } else { s.overlay = OverlayKind.None }
+            toast(mut s, "Emoji applied")
+        },
+        Msg.PropsToggleBit { bit } => { s.props_mode = s.props_mode ^ bit },
+        Msg.PropsOwnerChanged { text } => { s.props_owner = text },
+        Msg.PropsGroupChanged { text } => { s.props_group = text },
+        Msg.PropsEmojiChanged { text } => { s.props_emoji = text },
+        Msg.PropsApplyEmoji => {
+            set_file_emoji(mut s.emojis, s.props_stat.path.clone(), s.props_emoji.clone())
+            save_file_emojis(s.emojis); toast(mut s, "Emoji updated")
+        },
+        Msg.PropsClearEmoji => {
+            s.props_emoji = ""
+            set_file_emoji(mut s.emojis, s.props_stat.path.clone(), "")
+            save_file_emojis(s.emojis); toast(mut s, "Emoji cleared")
+        },
+        Msg.PropsApplyPerms => {
+            match apply_chmod(s.props_stat.path.clone(), s.props_mode) {
+                .Ok(_) => toast(mut s, "Permissions updated"),
+                .Err(e) => toast(mut s, e),
+            }
+        },
+        Msg.PropsApplyOwner => {
+            match apply_chown(s.props_stat.path.clone(), s.props_owner.clone(), s.props_group.clone()) {
+                .Ok(_) => toast(mut s, "Owner/group updated"),
+                .Err(e) => toast(mut s, e),
+            }
+        },
+        Msg.OpenWithSelect { idx } => { s.open_with_sel = idx },
+        Msg.OpenWithToggleAlways => { s.open_with_always = !s.open_with_always },
+        Msg.OpenWithLaunch => {
+            if s.open_with_sel < s.open_with_apps.len() {
+                match selected_fs_item(s) {
+                    .Some(it) => { let _ = launch_with_app(s.open_with_apps[s.open_with_sel].exec_cmd, it.path) },
+                    .None => (),
+                }
+            }
+            s.overlay = OverlayKind.None
+        },
+        Msg.MoveCopySetConflict { idx } => { s.move_copy_conflict = idx },
+        Msg.MoveCopySetDest { path } => { s.dialog_text = path },
+        Msg.RunProgramMode { mode } => {
+            let p = s.dialog_text.clone()
+            s.overlay = OverlayKind.None
+            if mode == 0u64 { update_preview_for(mut s, p, false); s.show_preview = true }
+            else if mode == 1u64 { let _ = open_terminal_here(parent_dir(p)) }
+            else { let _ = spawn_detached(p, [], "") }
+        },
+        Msg.ToggleColumn { idx } => {
+            if idx == 0u64 { s.show_col_size = !s.show_col_size }
+            else if idx == 1u64 { s.show_col_mod = !s.show_col_mod }
+            else if idx == 2u64 { s.extra.col_type = !s.extra.col_type }
+            else if idx == 3u64 { s.extra.col_created = !s.extra.col_created }
+            else if idx == 4u64 { s.extra.col_accessed = !s.extra.col_accessed }
+            else if idx == 5u64 { s.extra.col_owner = !s.extra.col_owner }
+            else if idx == 6u64 { s.extra.col_group = !s.extra.col_group }
+            else { s.extra.col_perms = !s.extra.col_perms }
+            persist_all(s)
+        },
+        Msg.MoveColumnOrder { idx, delta } => {
+            let order = parse_col_order(s.extra.col_order.clone())
+            let pos: i64 = -1i64
+            for i in 0..order.len() {
+                if order[i] == idx { pos = i.to_i64(); break }
+            }
+            if pos >= 0i64 {
+                let dst = pos + delta
+                if dst >= 0i64 && dst < order.len().to_i64() {
+                    let pi = pos.to_u64()
+                    let di = dst.to_u64()
+                    let tmp = order[pi]
+                    order[pi] = order[di]
+                    order[di] = tmp
+                    s.extra.col_order = format_col_order(order)
+                    persist_all(s)
+                }
+            }
+        },
+        Msg.ResetColumns => {
+            s.show_col_size = true; s.show_col_mod = true; s.extra.col_type = true
+            s.extra.col_created = false; s.extra.col_accessed = false; s.extra.col_owner = false
+            s.extra.col_group = false; s.extra.col_perms = false; s.extra.grid_cap1 = 0u64; s.extra.grid_cap2 = 0u64
+            s.extra.col_order = "0,1,2,3,4,5,6,7"
+            persist_all(s)
+        },
+        Msg.SetGridCap { slot, idx } => {
+            if slot == 0u64 { s.extra.grid_cap1 = idx } else { s.extra.grid_cap2 = idx }
+            persist_all(s)
+        },
+        Msg.SubmitDialog => {
+            let ov = s.overlay
+            s.overlay = OverlayKind.None
+            if ov == OverlayKind.NewFolder {
+                match create_folder(active_dir(s), s.dialog_text.trim()) { .Ok(p) => { refresh_all(mut s); toast(mut s, "Created ${base_name(p)}") }, .Err(e) => toast(mut s, e) }
+            } else if ov == OverlayKind.NewFile {
+                match create_file(active_dir(s), s.dialog_text.trim()) { .Ok(p) => { refresh_all(mut s); toast(mut s, "Created ${base_name(p)}") }, .Err(e) => toast(mut s, e) }
+            } else if ov == OverlayKind.Rename {
+                match selected_fs_item(s) {
+                    .Some(it) => { match rename_entry(it.path, s.dialog_text.trim()) { .Ok(_) => { refresh_all(mut s); toast(mut s, "Renamed") }, .Err(e) => toast(mut s, e) } },
+                    .None => (),
+                }
+            } else if ov == OverlayKind.BatchRename {
+                let tab = active_tab_ref(s)
+                let cnt = 0u64
+                for i in 0..tab.items.len() {
+                    let it = tab.items[i]
+                    let nn = batch_format_name(s.batch_pattern, s.batch_find, s.batch_repl, it.name.clone(), i)
+                    if nn != it.name && !nn.is_empty() {
+                        if rename_entry(it.path, nn) is .Ok(_) { cnt += 1u64 }
+                    }
+                }
+                refresh_all(mut s); toast(mut s, "Renamed ${cnt} item(s)")
+            } else if ov == OverlayKind.SelectMatching {
+                let pat = s.dialog_text.trim()
+                let pi = s.active_pane
+                let ti = s.panes[pi].active_tab
+                let sp: Vec<str> = []
+                for i in 0..s.panes[pi].tabs[ti].items.len() {
+                    if glob_match(pat.clone(), s.panes[pi].tabs[ti].items[i].name.clone()) {
+                        sp.push(s.panes[pi].tabs[ti].items[i].path.clone())
+                    }
+                }
+                s.panes[pi].tabs[ti].sel_paths = sp
+                toast(mut s, "Selected ${s.panes[pi].tabs[ti].sel_paths.len()} matching")
+            } else if ov == OverlayKind.MoveCopy {
+                let dst_dir = s.dialog_text.trim()
+                let t = selected_targets(s)
+                enqueue_transfer_jobs(mut s, t, dst_dir, s.move_copy_is_move, s.move_copy_conflict)
+            } else if ov == OverlayKind.CreateArchive {
+                match selected_fs_item(s) {
+                    .Some(it) => {
+                        let fmt = archive_fmt_name(s.archive_fmt_idx)
+                        match create_archive_full(it.path, active_dir(s), s.dialog_text.trim(), fmt, s.dialog_text2.clone()) {
+                            .Ok(p) => { refresh_all(mut s); toast(mut s, "Archive created: ${base_name(p)}") },
+                            .Err(e) => toast(mut s, e),
+                        }
+                    },
+                    .None => (),
+                }
+            } else if ov == OverlayKind.ExtractArchive {
+                match selected_fs_item(s) {
+                    .Some(it) => {
+                        match extract_archive_with_pass(it.path, s.dialog_text.trim(), s.dialog_text2.clone()) {
+                            .Ok(_) => { refresh_all(mut s); toast(mut s, "Archive extracted") },
+                            .Err(e) => toast(mut s, e),
+                        }
+                    },
+                    .None => (),
+                }
+            } else if ov == OverlayKind.ConnectServer {
+                let sch = if s.server_scheme == 0u64 { "sftp" } else if s.server_scheme == 1u64 { "smb" } else if s.server_scheme == 2u64 { "ftp" } else { "davs" }
+                let host = s.dialog_text.trim()
+                if !host.is_empty() {
+                    let user_p = if s.dialog_text2.trim().is_empty() { "" } else { "${s.dialog_text2.trim()}@" }
+                    let uri = "${sch}://${user_p}${host}:${s.server_port.trim()}${s.dialog_text3.trim()}"
+                    let _ = spawn_detached("gio", ["mount", uri.clone()], "")
+                    toast(mut s, "Connecting to ${uri}")
+                }
+            }
+        },
+        Msg.CloseOverlay => { s.overlay = OverlayKind.None; s.shortcut_recording = -1i64; persist_all(s) },
+        Msg.PreviewZoom { delta } => {
+            let nz = s.preview_zoom.to_i64() + delta
+            if nz < 25i64 { nz = 25i64 }
+            if nz > 400i64 { nz = 400i64 }
+            s.preview_zoom = nz.to_u64()
+        },
+        Msg.PreviewZoomFit => { s.preview_zoom = 100u64 },
+        Msg.PdfPageStep { delta } => {
+            let np = s.pdf_page.to_i64() + delta
+            if np < 1i64 { np = 1i64 }
+            if np > s.pdf_total.to_i64() { np = s.pdf_total.to_i64() }
+            s.pdf_page = np.to_u64()
+            update_preview_for(mut s, s.preview_path.clone(), false)
+        },
+        Msg.PdfToggleText => {
+            s.pdf_show_text = !s.pdf_show_text
+            if s.preview_mode == 2u64 {
+                if s.pdf_show_text { s.preview_text = pdf_extract_page_text(s.preview_path.clone(), s.pdf_page) }
+                else { s.preview_img_path = pdf_render_page_png(s.preview_path.clone(), s.pdf_page); s.preview_img_dirty = true }
+            }
+        },
+        Msg.TransferPauseAll => {
+            s.transfer_paused_all = true
+            for i in 0..s.transfers.len() {
+                if !s.transfers[i].finished && !s.transfers[i].cancelled && !s.transfers[i].failed {
+                    s.transfers[i].paused = true
+                }
+            }
+        },
+        Msg.TransferResumeAll => {
+            s.transfer_paused_all = false
+            for i in 0..s.transfers.len() {
+                s.transfers[i].paused = false
+            }
+        },
+        Msg.TransferCancelAll => {
+            s.transfer_paused_all = false
+            s.transfer_cancel_gen += 1u64
+            for i in 0..s.transfers.len() {
+                if !s.transfers[i].finished && !s.transfers[i].failed {
+                    s.transfers[i].cancelled = true
+                    if !s.transfers[i].dispatched { s.transfers[i].finished = true }
+                }
+            }
+        },
+        Msg.ClearTransfers => {
+            let keep: Vec<TransferJob> = []
+            for i in 0..s.transfers.len() {
+                if s.transfers[i].dispatched && !s.transfers[i].finished && !s.transfers[i].cancelled && !s.transfers[i].failed {
+                    keep.push(s.transfers[i].clone())
+                }
+            }
+            s.transfers = keep
+            s.transfer_failures = []
+        },
+        Msg.TransferResolve { job_id, action } => {
+            for i in 0..s.transfers.len() {
+                if s.transfers[i].id == job_id || (s.transfer_apply_all && !s.transfers[i].conflict_path.is_empty()) {
+                    s.transfers[i].conflict_path = ""
+                    s.transfers[i].conflict_action = action
+                    if action == ConflictAction.Cancel {
+                        s.transfers[i].cancelled = true
+                    }
+                }
+            }
+        },
+        Msg.TransferToggleApplyAll => { s.transfer_apply_all = !s.transfer_apply_all },
+        Msg.TermCmdChanged { text } => { s.term_cmd = text },
+        Msg.TermRun => {
+            let cmd = s.term_cmd.trim()
+            if cmd.is_empty() { return }
+            s.term_cmd = ""
+            if cmd == "clear" { s.term_output = []; return }
+            if cmd == "cd" || cmd.starts_with("cd ") {
+                let raw_arg = if cmd == "cd" { s.home_path.clone() } else { cmd[3u64..].clone().trim() }
+                let target = if raw_arg == "~" { s.home_path.clone() }
+                    else if raw_arg.starts_with("~/") { join_path(s.home_path.clone(), raw_arg[2u64..].clone()) }
+                    else if raw_arg.starts_with("/") { raw_arg }
+                    else if raw_arg == ".." { parent_dir(active_dir(s)) }
+                    else { join_path(active_dir(s), raw_arg) }
+                let ok = try { let st = std.sys.Fs.lstat(target.clone())?; st.kind == .Dir } catch { std.sys.IoError { .. } => false }
+                if ok {
+                    navigate_active(mut s, target.clone())
+                    if s.term_pty_active {
+                        s.term_pty_send.push("cd \"${target}\"\n")
+                    } else {
+                        s.term_output.push(target)
+                    }
+                } else {
+                    s.term_output.push("cd: no such directory: ${raw_arg}")
+                }
+                return
+            }
+            if s.term_pty_active {
+                s.term_pty_send.push("${cmd}\n")
+                s.term_poll_ticks = 30u64
+                return
+            }
+            s.term_output.push("$ ${cmd}")
+            let out = run_shell_capture(cmd, active_dir(s))
+            for line in out.split("\n") {
+                if s.term_output.len() > 200u64 { let _ = try { s.term_output.remove(0u64)? } catch { std.NotFound { .. } => "" } }
+                s.term_output.push(line.clone())
+            }
+        },
+        Msg.TermClear => { s.term_output = [] },
+        Msg.TermSendCtrlC => { s.term_pty_ctrl_c = true; s.term_poll_ticks = 20u64 },
+        Msg.TermRestart => { s.term_pty_restart = true; s.term_output = []; s.term_poll_ticks = 30u64 },
+        Msg.ScrollTo { key, y } => {
+            s.pending_scroll_key = key
+            s.pending_scroll_y = y
+            s.pending_scroll_abs = true
+            s.pending_scroll_dirty = true
+        },
+        Msg.ScrollBy { key, dy } => {
+            s.pending_scroll_key = key
+            s.pending_scroll_dy = dy
+            s.pending_scroll_abs = false
+            s.pending_scroll_dirty = true
+        },
+        Msg.ScrollDragStart { key, jump, y } => {
+            s.drag_scroll_key = key
+            s.drag_scroll_start_y = y
+            if jump {
+                s.drag_scroll_sync = false
+                s.pending_scroll_key = key
+                s.pending_scroll_y = y
+                s.pending_scroll_abs = true
+                s.pending_scroll_dirty = true
+            } else {
+                s.drag_scroll_sync = true
+            }
+        },
+        Msg.ScrollDragMove { key, y_delta } => {
+            if s.drag_scroll_key == key {
+                s.pending_scroll_key = key
+                s.pending_scroll_y = s.drag_scroll_start_y + y_delta
+                s.pending_scroll_abs = true
+                s.pending_scroll_dirty = true
+            }
+        },
+        Msg.ScrollDragEnd => {
+            s.drag_scroll_key = 0u64
+            s.drag_scroll_sync = false
+        },
+        Msg.ResizeSidebarStart => { s.drag_sb_start_w = s.sidebar_w },
+        Msg.ResizeSidebar { dx } => {
+            let base = if s.drag_sb_start_w > 0i64 { s.drag_sb_start_w } else { s.sidebar_w }
+            let nw = base + dx
+            if nw < 140i64 { nw = 140i64 }
+            if nw > 420i64 { nw = 420i64 }
+            s.sidebar_w = nw
+        },
+        Msg.ResizeSidebarEnd => { s.drag_sb_start_w = 0i64; persist_all(s) },
+        Msg.ResizePreviewStart => { s.drag_pv_start_w = s.preview_w },
+        Msg.ResizePreview { dx } => {
+            let base = if s.drag_pv_start_w > 0i64 { s.drag_pv_start_w } else { s.preview_w }
+            let nw = base - dx
+            if nw < 180i64 { nw = 180i64 }
+            if nw > 560i64 { nw = 560i64 }
+            s.preview_w = nw
+        },
+        Msg.ResizePreviewEnd => { s.drag_pv_start_w = 0i64; persist_all(s) },
+        Msg.DragStartItem { path, label } => { s.drag_src = path; s.drag_label = label; s.drag_active = true },
+        Msg.DragMove { x, y } => {
+            s.drag_x = x
+            s.drag_y = y
+            if s.drag_armed && !s.drag_active {
+                let dx = x - s.drag_start_x
+                let dy = y - s.drag_start_y
+                if dx > 6.0 || dx < -6.0 || dy > 6.0 || dy < -6.0 {
+                    s.drag_active = true
+                }
+            }
+        },
+        Msg.DragFinish => {
+            s.drag_armed = false
+            s.drag_active = false
+            s.drag_src = ""
+            s.drag_label = ""
+        },
+        Msg.DragDropOnDir { dest_dir } => {
+            if !s.drag_src.is_empty() && !is_same_or_descendant(s.drag_src.clone(), dest_dir.clone()) && parent_dir(s.drag_src.clone()) != dest_dir {
+                let srcs: Vec<str> = [s.drag_src.clone()]
+                enqueue_transfer_jobs(mut s, srcs, dest_dir, true, 0u64)
+            }
+            s.drag_armed = false; s.drag_active = false; s.drag_src = ""; s.drag_label = ""; s.drag_hover_dir = ""; s.drag_hover_ticks = 0u64
+        },
+        Msg.DragDropOnPane { pane } => {
+            if !s.drag_src.is_empty() && pane < s.panes.len() {
+                let dest_dir = s.panes[pane].tabs[s.panes[pane].active_tab].path.clone()
+                if !is_same_or_descendant(s.drag_src.clone(), dest_dir.clone()) && parent_dir(s.drag_src.clone()) != dest_dir {
+                    let srcs: Vec<str> = [s.drag_src.clone()]
+                    enqueue_transfer_jobs(mut s, srcs, dest_dir, true, 0u64)
+                }
+            }
+            s.drag_armed = false; s.drag_active = false; s.drag_src = ""; s.drag_label = ""; s.drag_hover_dir = ""; s.drag_hover_ticks = 0u64
+        },
+        Msg.DragHoverDir { dir } => {
+            if s.extra.dnd_hover && s.drag_active {
+                if s.drag_hover_dir == dir {
+                    s.drag_hover_ticks += 1u64
+                    if s.drag_hover_ticks >= 18u64 {
+                        navigate_active(mut s, dir)
+                        s.drag_hover_dir = ""
+                        s.drag_hover_ticks = 0u64
+                    }
+                } else {
+                    s.drag_hover_dir = dir
+                    s.drag_hover_ticks = 0u64
+                }
+            }
+        },
+        Msg.DragHoverClear => { s.drag_hover_dir = ""; s.drag_hover_ticks = 0u64 },
+        Msg.DragCancel => { s.drag_armed = false; s.drag_active = false; s.drag_src = ""; s.drag_label = ""; s.drag_hover_dir = ""; s.drag_hover_ticks = 0u64 },
+        Msg.MarqueeStart { pane, x, y } => {
+            s.active_pane = pane
+            s.marquee_active = true
+            s.marquee_pane = pane
+            s.marquee_x0 = x
+            s.marquee_y0 = y
+            s.marquee_x1 = x
+            s.marquee_y1 = y
+        },
+        Msg.MarqueeMove { x, y } => {
+            if s.marquee_active {
+                s.marquee_x1 = x
+                s.marquee_y1 = y
+            }
+        },
+        Msg.MarqueeEnd => {
+            s.marquee_active = false
+        },
+        Msg.GridScale { delta } => {
+            let n = s.grid_scale.to_i64() + delta
+            if n < 0i64 { n = 0i64 }
+            if n > 2i64 { n = 2i64 }
+            s.grid_scale = n.to_u64()
+            let pi = s.active_pane
+            let ti = s.panes[pi].active_tab
+            let sc = if n == 0i64 { 0.80 } else if n == 2i64 { 1.45 } else { 1.0 }
+            s.panes[pi].tabs[ti].icon_scale = sc
+            persist_all(s)
+        },
+        Msg.ZoomPane { pane, delta } => {
+            let pi = if pane < s.panes.len() { pane } else { s.active_pane }
+            let ti = s.panes[pi].active_tab
+            let cur = s.panes[pi].tabs[ti].icon_scale
+            let next = cur + (delta.to_f32() * 0.15)
+            if next < 0.65 { next = 0.65 }
+            if next > 2.50 { next = 2.50 }
+            s.panes[pi].tabs[ti].icon_scale = next
+            s.status = "Zoom: ${(next * 100.0).to_u64()}%"
+            persist_all(s)
+        },
+        Msg.ZoomReset { pane } => {
+            let pi = if pane < s.panes.len() { pane } else { s.active_pane }
+            let ti = s.panes[pi].active_tab
+            s.panes[pi].tabs[ti].icon_scale = 1.0
+            s.status = "Zoom: 100%"
+            persist_all(s)
+        },
+        Msg.RecordShortcutKey { combo } => {
+            if s.shortcut_recording >= 0i64 {
+                let idx = s.shortcut_recording.to_u64()
+                if idx < s.shortcuts.len() && !combo.is_empty() {
+                    let act = s.shortcuts[idx].action.clone()
+                    s.shortcuts[idx].keys = combo.clone()
+                    let cur = s.extra.custom_bindings.trim().replace("{", "").replace("}", "")
+                    if cur.is_empty() {
+                        s.extra.custom_bindings = "${act}=${combo}"
+                    } else {
+                        s.extra.custom_bindings = "${cur},${act}=${combo}"
+                    }
+                    toast(mut s, "Bound ${s.shortcuts[idx].label} -> ${combo}")
+                }
+                s.shortcut_recording = -1i64
+                persist_all(s)
+            }
+        },
+        Msg.DismissToast => { if s.toasts.len() > 0u64 { let _ = try { s.toasts.remove(0u64)? } catch { std.NotFound { .. } => "" } } },
+        Msg.WinToggleFullscreen => { cmds.fullscreen() },
+        Msg.WinNewWindow => { s.open_new_win = true },
+        Msg.WinClose => {
+            s.quitting = true
+            s.size_work_root = ""
+            s.size_work_stack = []
+            cmds.quit()
+        },
+        Msg.QuickCopyTo { dest } => {
+            let t = selected_targets(s)
+            for i in 0..t.len() { let _ = copy_entry(t[i], unique_dest_path(join_path(dest.clone(), base_name(t[i].clone())))) }
+            refresh_all(mut s); toast(mut s, "Copied")
+        },
+        Msg.QuickMoveTo { dest } => {
+            let t = selected_targets(s)
+            for i in 0..t.len() { let _ = move_entry(t[i], unique_dest_path(join_path(dest.clone(), base_name(t[i].clone())))) }
+            refresh_all(mut s); toast(mut s, "Moved")
+        },
+        Msg.SetHoverTip { text } => { s.hover_tip = text },
+    }
+}
+
+fn apply_pending_scroll(mut s: AppState, mut sc: ui.Scene<Msg>) {
+    if !s.pending_scroll_dirty || s.pending_scroll_key == 0u64 { return }
+    s.pending_scroll_dirty = false
+    let id = ui.Id { bits: s.pending_scroll_key }
+    match sc.scroll_range_of(id) {
+        .Some(sr) => {
+            let now = sc.now_ns
+            let cur = sc.scroll_of(id)
+            let dy = if s.pending_scroll_abs { s.pending_scroll_y - cur } else { s.pending_scroll_dy }
+            let _ = sc.eph.scroll_by(id, dy, sr.most, now)
+            sc.invalidate()
+        },
+        .None => (),
+    }
+}
+
+fn scroll_metrics_changed(prev: Vec<ScrollMetric>, sc: ui.Scene<Msg>) -> bool {
+    let list = sc.routing.displayed.scrolls
+    if list.len() != prev.len() { return true }
+    for i in 0..list.len() {
+        let sr = list[i]
+        let y = sc.scroll_of(ui.Id { bits: sr.key })
+        let diff_y = y - prev[i].y
+        if diff_y > 0.5 || diff_y < -0.5 { return true }
+        let diff_h = sr.height - prev[i].height
+        if diff_h > 0.5 || diff_h < -0.5 { return true }
+        let diff_m = sr.most - prev[i].most
+        if diff_m > 0.5 || diff_m < -0.5 { return true }
+    }
+    false
+}
+
+fn collect_scroll_metrics(sc: ui.Scene<Msg>) -> Vec<ScrollMetric> {
+    let out: Vec<ScrollMetric> = []
+    let list = sc.routing.displayed.scrolls
+    for i in 0..list.len() {
+        let sr = list[i]
+        let y = sc.scroll_of(ui.Id { bits: sr.key })
+        out.push(ScrollMetric { key: sr.key, y, height: sr.height, most: sr.most })
+    }
+    out
+}
+
+pub const APP_VERSION: str = "0.1.0"
+
+pub fn main() -> u8 needs { std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Stdio } {
+    let argv = std.os.args()
+    for i in 0..argv.len() {
+        let a = argv[i].clone()
+        if a == "--version" || a == "-v" {
+            let _ = try { std.sys.Stdio.write_out("sucuri ${APP_VERSION} (Blood native UI)\n")? } catch { std.sys.IoError { .. } => () }
+            return 0u8
+        }
+        if a == "--help" || a == "-h" {
+            let _ = try { std.sys.Stdio.write_out("Sucuri File Manager ${APP_VERSION}\nUsage: sucuri [PATH] [--version] [--help]\n")? } catch { std.sys.IoError { .. } => () }
+            return 0u8
+        }
+    }
+    provide { ui.WindowHost, pty.PtySys, std.os.Libc, std.tasks.PoolTasks, std.sys.Clock.Live } {
+        if std.sys.Env.var("SUCURI_SHOT_DIR") is .Some(shot_dir) {
+            if !shot_dir.is_empty() {
+                let sh = ui.Window.open(1280.0, 820.0, "Sucuri", .Dark, .Headless { scale: .Retina2x })
+                if !sh.is_open() { return 2u8 }
+                defer sh.close()
+                let lp = find_ui_font_path("Lucide.ttf")
+                if !lp.is_empty() { let _ = sh.font(LUCIDE_FACE, lp, 0u8) }
+                let mp = find_ui_font_path("DejaVuSansMono.ttf")
+                if !mp.is_empty() { let _ = sh.font(MONO_FACE, mp, 0u8) }
+                let bp = find_ui_font_path("DejaVuSans-Bold.ttf")
+                if !bp.is_empty() { let _ = sh.font(SANS_BOLD_FACE, bp, 0u8) }
+                let _ = sh.font(SYMBOL_FACE, "/usr/share/fonts/truetype/noto/NotoSansSymbols2-Regular.ttf", 0u8)
+                let s = initial_state()
+                if std.sys.Env.var("SUCURI_SHOT_DEMO") is .Some(dm) && !dm.is_empty() {
+                    s.icon_pack = 10u64
+                    s.extra.sidebar_tree = true
+                    if !is_path_in_list(s.sb_expanded, s.home_path.clone()) {
+                        s.sb_expanded.push(s.home_path.clone())
+                    }
+                    let pi = s.active_pane
+                    let ti = s.panes[pi].active_tab
+                    s.panes[pi].tabs[ti].view_mode = ViewMode.Grid
+                    s.panes[pi].tabs[ti].icon_scale = 1.15
+                    s.view_mode = ViewMode.Grid
+                    s.panes[pi].tabs[ti].path = s.home_path.clone()
+                    refresh_pane(mut s, pi)
+                }
+                s.icons = load_icon_atlas_pack(mut sh, s.icon_pack)
+                s.show_preview = true
+                s.show_sidebar = true
+                s.minimal_ribbon = false
+                s.overlay = OverlayKind.None
+                let sc0 = ui.Scene.new<Msg>(1280.0, 820.0)
+                sc0.invalidate()
+                let fk0 = sc0.step_host_with(s, mut sh, |st, mut v| { draw(st, mut v) })
+                let _ = sh.flush_sync(sc0.slab.v.decl.bytes.view_of(), fk0, false)
+                let _ = sh.screenshot("${shot_dir}/main.png")
+                return 0u8
+            }
+        }
+        let r = ui.app.Runner.open<ui.app.Main, Msg>()
+        defer r.close()
+        let s = initial_state()
+        let term_pty: Option<pty.Pty> = .None
+        defer {
+            if move term_pty is .Some(p) {
+                pty_shutdown(move p)
+            }
+        }
+        let cmd_ch = std.sync.Channel.unbounded<TransferCmd>()
+        let ev_ch = std.sync.Channel.unbounded<TransferEvent>()
+        let cmd_tx = cmd_ch.sink()
+        let ev_tx = ev_ch.sink()
+        let tr_paused = std.sync.Shared.new_atomic<bool>(false)
+        let tr_cancel_all = std.sync.Shared.new_atomic<bool>(false)
+        let tr_cancel_job = std.sync.Shared.new_atomic<u64>(0u64)
+        let seen_cancel_gen: u64 = 0u64
+        let fonts_loaded = false
+        let opened = false
+        let clean = true
+        let exit_code: u8 = 0u8
+        defer { if !clean { r.abort_turn() } }
+
+        scope {
+            let wt = fork {
+                let pw = tr_paused.share()
+                let caw = tr_cancel_all.share()
+                let cjw = tr_cancel_job.share()
+                transfer_worker_loop(cmd_ch, ev_tx, move pw, move caw, move cjw)
+            }
+            while !r.should_exit() {
+                clean = false
+                r.sh.clear()
+                // Open window with literal "Sucuri" on first turn so Wayland app_id is permanently "sucuri"
+                // (matching StartupWMClass=sucuri in sucuri.desktop for Ubuntu dock icon!).
+                let open_t = if !opened { "Sucuri" } else { s.win_title.clone() }
+                r.sh.window(ui.app.MAIN, open_t, s.win_w, s.win_h)
+                r.reconcile_windows()
+                if !opened {
+                    if !r.is_open(ui.app.MAIN) { clean = true; exit_code = 2u8; break }
+                    opened = true
+                }
+                let pump = r.begin_pre_shell()
+                let quit_now = false
+                loop {
+                    match move pump {
+                        .Done => {
+                            if r.is_post_route() { break }
+                            if r.check_quit_after_step() { persist_all(s); clean = true; quit_now = true; break }
+                            let qp = r.maybe_queue_quit()
+                            if !(qp is .Done) {
+                                pump = move qp
+                                continue
+                            }
+                            r.reconcile_wakes()
+                            r.begin_post_route()
+                            pump = r.poll_and_begin_route()
+                        }
+                        .Draw { slot } => {
+                            let leased = r.take_slot(slot)
+                            if move leased is .Some(lw) {
+                                defer r.restore_slot(slot, move lw)
+                                if !fonts_loaded || s.fonts_dirty {
+                                    if !fonts_loaded {
+                                        let lp = find_ui_font_path("Lucide.ttf")
+                                        if !lp.is_empty() { let _ = lw.sh.font(LUCIDE_FACE, lp, 0u8) }
+                                        let bp = find_ui_font_path("DejaVuSans-Bold.ttf")
+                                        if !bp.is_empty() { let _ = lw.sh.font(SANS_BOLD_FACE, bp, 0u8) }
+                                        let _ = lw.sh.font(SYMBOL_FACE, "/usr/share/fonts/truetype/noto/NotoSansSymbols2-Regular.ttf", 0u8)
+                                    }
+                                    let custom_ui_f = resolve_font_path(s.extra.font_family.clone())
+                                    if !custom_ui_f.is_empty() {
+                                        let _ = lw.sh.font(ui.FACE_REGULAR, custom_ui_f, 0u8)
+                                    }
+                                    let custom_mono_f = resolve_font_path(s.extra.mono_font.clone())
+                                    if !custom_mono_f.is_empty() {
+                                        let _ = lw.sh.font(MONO_FACE, custom_mono_f, 0u8)
+                                    } else if !fonts_loaded {
+                                        let mp = find_ui_font_path("DejaVuSansMono.ttf")
+                                        if !mp.is_empty() { let _ = lw.sh.font(MONO_FACE, mp, 0u8) }
+                                    }
+                                    fonts_loaded = true
+                                    s.fonts_dirty = false
+                                }
+                                let live_vp = lw.session.scene.vp()
+                                if live_vp.w >= 640.0 && live_vp.h >= 480.0 {
+                                    s.win_w = live_vp.w
+                                    s.win_h = live_vp.h
+                                }
+                                if !s.icons.loaded || s.icons_dirty {
+                                    s.icons = load_icon_atlas_pack(mut lw.sh, s.icon_pack)
+                                    s.icons_dirty = false
+                                }
+                                if s.preview_img_dirty && !s.preview_img_path.is_empty() {
+                                    let (id, w, h) = load_image_preview(mut lw.sh, s.preview_img_path.clone())
+                                    s.preview_img_id = id
+                                    s.preview_img_w = w
+                                    s.preview_img_h = h
+                                    s.preview_img_dirty = false
+                                }
+                                if s.quitting {
+                                    draw(s, mut lw.session.scene.draft)
+                                    pump = r.after_draw()
+                                    continue
+                                }
+                                if s.extra.show_thumbs {
+                                    let cur_tab_th = active_tab_ref(s)
+                                    if cur_tab_th.view_mode == ViewMode.Grid {
+                                        let loaded_this = 0u64
+                                        let more = false
+                                        let max_thumbs = std.num.max<u64>(32u64, s.extra.thumb_cache_mb * 2u64)
+                                        for ti in 0..cur_tab_th.items.len() {
+                                            let it = cur_tab_th.items[ti]
+                                            if it.is_dir || !is_image_ext(it.name.clone()) { continue }
+                                            if find_thumb(s.thumb_cache, it.path.clone()) is .Some(_) { continue }
+                                            if loaded_this >= 2u64 { more = true; break }
+                                            if s.thumb_cache.len() >= max_thumbs {
+                                                let _ = try { s.thumb_cache.remove(0u64)? } catch { std.NotFound { .. } => ThumbEntry { path: "", id: ui.ImageId { raw: 0u32 }, w: 0u64, h: 0u64 } }
+                                            }
+                                            let (tid, tw, th) = load_image_thumb(mut lw.sh, it.path.clone(), 160u64)
+                                            if tid.raw != 0u32 {
+                                                s.thumb_cache.push(ThumbEntry { path: it.path.clone(), id: tid, w: tw, h: th })
+                                            } else {
+                                                s.thumb_cache.push(ThumbEntry { path: it.path.clone(), id: ui.ImageId { raw: 0u32 }, w: 0u64, h: 0u64 })
+                                            }
+                                            loaded_this += 1u64
+                                        }
+                                        if more { r.invalidate(ui.app.MAIN) }
+                                    }
+                                }
+                                // Incremental non-blocking recursive folder sizer (works in ALL view modes, < 2ms/frame!)
+                                if s.size_work_stack.len() > 0u64 {
+                                    let budget = std.num.max<u64>(160u64, s.extra.sizer_workers * 120u64)
+                                    let done = folder_size_step(mut s.size_work_stack, s.extra.sizer_depth, s.extra.ignore_dirs.clone(), budget, mut s.size_work_acc)
+                                    if done {
+                                        let root_done = s.size_work_root.clone()
+                                        let total_b = s.size_work_acc
+                                        let is_st = s.size_work_status
+                                        s.size_work_root = ""
+                                        s.size_work_acc = 0u64
+                                        s.size_work_status = false
+                                        if !root_done.is_empty() {
+                                            s.dir_size_cache.push((root_done.clone(), total_b))
+                                            if s.dir_size_cache.len() > 512u64 {
+                                                let _ = try { s.dir_size_cache.remove(0u64)? } catch { std.NotFound { .. } => ("", 0u64) }
+                                            }
+                                            if is_st {
+                                                let pi = s.active_pane
+                                                let ti = s.panes[pi].active_tab
+                                                let fm = format_size_unit(total_b, s.extra.size_unit_si)
+                                                s.panes[pi].tabs[ti].folder_size_text = "${base_name(root_done)}: ${fm}"
+                                                toast(mut s, "Size: ${fm}")
+                                            }
+                                        }
+                                    }
+                                    r.invalidate(ui.app.MAIN)
+                                } else if s.extra.folder_sizes {
+                                    // Queue next uncached directory in active tab (any view mode!)
+                                    let cur_tab_sz = active_tab_ref(s)
+                                    for di in 0..cur_tab_sz.items.len() {
+                                        let it = cur_tab_sz.items[di]
+                                        if !it.is_dir { continue }
+                                        if find_cached_u64(s.dir_size_cache, it.path.clone()) is .Some(_) { continue }
+                                        s.size_work_root = it.path.clone()
+                                        s.size_work_stack = [(it.path.clone(), 0u64)]
+                                        s.size_work_acc = 0u64
+                                        s.size_work_status = false
+                                        r.invalidate(ui.app.MAIN)
+                                        break
+                                    }
+                                } else if s.extra.folder_counts {
+                                    let cur_tab_sz = active_tab_ref(s)
+                                    let cnt_n = 0u64
+                                    let more_sz = false
+                                    for di in 0..cur_tab_sz.items.len() {
+                                        let it = cur_tab_sz.items[di]
+                                        if !it.is_dir { continue }
+                                        if find_cached_u64(s.dir_count_cache, it.path.clone()) is .Some(_) { continue }
+                                        if cnt_n >= 4u64 { more_sz = true; break }
+                                        s.dir_count_cache.push((it.path.clone(), dir_child_count(it.path.clone())))
+                                        cnt_n += 1u64
+                                    }
+                                    if more_sz { r.invalidate(ui.app.MAIN) }
+                                }
+                                // Lazy POSIX stat_cache loader (only when Created/Accessed/Owner/Group/Perms column is visible)
+                                if s.extra.col_created || s.extra.col_accessed || s.extra.col_owner || s.extra.col_group || s.extra.col_perms {
+                                    let cur_tab_st = active_tab_ref(s)
+                                    if cur_tab_st.view_mode == ViewMode.Details {
+                                        let loaded_st = 0u64
+                                        let more_st = false
+                                        for si in 0..cur_tab_st.items.len() {
+                                            let it = cur_tab_st.items[si]
+                                            if find_detailed_stat(s.stat_cache, it.path.clone()) is .Some(_) { continue }
+                                            if loaded_st >= 3u64 { more_st = true; break }
+                                            if s.stat_cache.len() >= 400u64 {
+                                                let _ = try { s.stat_cache.remove(0u64)? } catch { std.NotFound { .. } => read_detailed_stat(it.path.clone()) }
+                                            }
+                                            s.stat_cache.push(read_detailed_stat(it.path.clone()))
+                                            loaded_st += 1u64
+                                        }
+                                        if more_st { r.invalidate(ui.app.MAIN) }
+                                    }
+                                }
+                                // Non-blocking background Transfer Queue (runs on dedicated OS thread via PoolTasks!)
+                                tr_paused.with(|a| a.store(s.transfer_paused_all, .Release))
+                                if s.transfer_cancel_gen != seen_cancel_gen {
+                                    seen_cancel_gen = s.transfer_cancel_gen
+                                    for ti in 0..s.transfers.len() {
+                                        if s.transfers[ti].dispatched && !s.transfers[ti].finished && !s.transfers[ti].failed {
+                                            tr_cancel_job.with(|a| a.store(s.transfers[ti].id, .Release))
+                                        }
+                                    }
+                                }
+                                let _ = drain_transfer_events(mut s, ev_ch)
+                                if dispatch_next_transfer_async(mut s, cmd_tx) || has_pending_transfers(s) {
+                                    r.invalidate(ui.app.MAIN)
+                                }
+                                // Live interactive PTY terminal lifecycle
+                                if s.term_pty_restart {
+                                    s.term_pty_restart = false
+                                    let old_p = move term_pty
+                                    term_pty = .None
+                                    if move old_p is .Some(op) { pty_shutdown(move op) }
+                                    s.term_pty_active = false
+                                }
+                                if s.bottom_panel == BottomPanel.Terminal {
+                                    match move term_pty {
+                                        .None => {
+                                            let spawned = pty_spawn_shell(active_dir(s))
+                                            s.term_pty_active = spawned is .Some(_)
+                                            s.term_poll_ticks = 30u64
+                                            term_pty = move spawned
+                                            r.invalidate(ui.app.MAIN)
+                                        },
+                                        .Some(p) => {
+                                            s.term_pty_active = true
+                                            if s.term_pty_ctrl_c {
+                                                s.term_pty_ctrl_c = false
+                                                let _ = pty_send_ctrl_c(mut p)
+                                            }
+                                            if s.term_pty_send.len() > 0u64 {
+                                                let cmds_q = s.term_pty_send.clone()
+                                                s.term_pty_send = []
+                                                for qi in 0..cmds_q.len() {
+                                                    let _ = pty_write_str(mut p, cmds_q[qi].clone())
+                                                }
+                                            }
+                                            let wait_ms = if s.term_poll_ticks > 0u64 { 8i64 } else { 1i64 }
+                                            if pty_poll_lines_ms(mut p, mut s.term_output, wait_ms) {
+                                                s.term_poll_ticks = 12u64
+                                                r.invalidate(ui.app.MAIN)
+                                            } else if s.term_poll_ticks > 0u64 {
+                                                s.term_poll_ticks -= 1u64
+                                                r.invalidate(ui.app.MAIN)
+                                            }
+                                            term_pty = .Some(move p)
+                                        },
+                                    }
+                                }
+                                if s.os_clip_pending {
+                                    let _ = lw.sh.clipboard_write(s.os_clip_write.clone())
+                                    s.os_clip_pending = false
+                                }
+                                if s.win_title_dirty {
+                                    let _ = lw.sh.set_title(s.win_title.clone())
+                                    s.win_title_dirty = false
+                                }
+                                if s.open_new_win {
+                                    s.open_new_win = false
+                                    let _ = spawn_detached("/proc/self/exe", [active_dir(s)], active_dir(s))
+                                }
+                                apply_pending_scroll(mut s, mut lw.session.scene)
+                                s.scroll_metrics = collect_scroll_metrics(lw.session.scene)
+                                draw(s, mut lw.session.scene.draft)
+                            }
+                            pump = r.after_draw()
+                        }
+                        .On { slot, msg } => {
+                            // Sync native Wayland/X11 host clipboard before PasteHere / PasteIntoSelected so
+                            // copying files in Nautilus or another Sucuri window works even without wl-paste/xclip!
+                            if msg is Msg.PasteHere | Msg.PasteIntoSelected {
+                                if slot is .Some(sl_clip) {
+                                    let leased_clip = r.take_slot(sl_clip)
+                                    if move leased_clip is .Some(lw_clip) {
+                                        let host_raw = lw_clip.sh.clipboard_read()
+                                        r.restore_slot(sl_clip, move lw_clip)
+                                        if host_raw is .Some(ht) {
+                                            if !ht.trim().is_empty() && ht != s.os_clip_last_written {
+                                                let (ext_paths, ext_cut) = parse_clipboard_file_paths(ht.clone())
+                                                if ext_paths.len() > 0u64 {
+                                                    s.clip_paths = ext_paths
+                                                    s.clip_cut = ext_cut
+                                                    s.os_clip_last_written = ht
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            let sink = r.begin_on_any(slot)
+                            on(mut s, move msg, mut sink)
+                            pump = r.end_on_any(slot, move sink)
+                            if s.quitting {
+                                persist_all(s)
+                                clean = true
+                                quit_now = true
+                                break
+                            }
+                            if has_pending_transfers(s) {
+                                r.invalidate(ui.app.MAIN)
+                            }
+                            if s.pending_scroll_dirty || s.drag_scroll_sync {
+                                if move slot is .Some(sl) {
+                                    let leased = r.take_slot(sl)
+                                    if move leased is .Some(lw) {
+                                        defer r.restore_slot(sl, move lw)
+                                        if s.drag_scroll_sync && s.drag_scroll_key != 0u64 {
+                                            s.drag_scroll_start_y = lw.session.scene.scroll_of(ui.Id { bits: s.drag_scroll_key })
+                                            s.drag_scroll_sync = false
+                                        }
+                                        if s.pending_scroll_dirty {
+                                            apply_pending_scroll(mut s, mut lw.session.scene)
+                                            s.scroll_metrics = collect_scroll_metrics(lw.session.scene)
+                                            r.invalidate(ui.app.MAIN)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        .ShellChange { .. } => {
+                            pump = .Done
+                        }
+                    }
+                }
+                if quit_now { break }
+                // Keep scrollbar thumbs synced after pure mouse-wheel scroll (.Paint frames skip .Draw).
+                let main_slot = r.find_slot(ui.app.MAIN)
+                if move main_slot is .Some(ms) {
+                    let leased = r.take_slot(ms)
+                    if move leased is .Some(lw) {
+                        defer r.restore_slot(ms, move lw)
+                        if scroll_metrics_changed(s.scroll_metrics, lw.session.scene) {
+                            s.scroll_metrics = collect_scroll_metrics(lw.session.scene)
+                            lw.session.scene.invalidate()
+                            r.invalidate(ui.app.MAIN)
+                        }
+                    }
+                }
+                clean = true
+            }
+            // Instant cooperative shutdown: cancel any in-flight chunked copy (cleans .sucuri-tmp) & join worker!
+            tr_cancel_all.with(|a| a.store(true, .Release))
+            tr_paused.with(|a| a.store(false, .Release))
+            let _ = cmd_tx.try_send(TransferCmd.Shutdown)
+            std.sync.Sink.close(cmd_tx)
+            std.sync.Sink.release(move cmd_tx)
+            let _ = std.tasks.Task.join_ok(move wt)
+        }
+        std.sync.Channel.release(move cmd_ch)
+        std.sync.Sink.release(move ev_tx)
+        std.sync.Channel.release(move ev_ch)
+        std.sync.Shared.release_atomic(move tr_paused)
+        std.sync.Shared.release_atomic(move tr_cancel_all)
+        std.sync.Shared.release_atomic(move tr_cancel_job)
+        exit_code
+    }
+}
+
+test "split compaction and pane width fractions are exact" {
+    let p0 = PaneState {
+        tabs: [TabState { path: "/tmp", history: [], forward: [], items: [], sel_paths: [] }],
+        active_tab: 0u64, theme_override: -1i64, swatch_idx: -1i64, tint_pct: 12i64,
+    }
+    let p1 = PaneState {
+        tabs: [TabState { path: "/var", history: [], forward: [], items: [], sel_paths: [] }],
+        active_tab: 0u64, theme_override: -1i64, swatch_idx: -1i64, tint_pct: 12i64,
+    }
+    let p2 = PaneState {
+        tabs: [TabState { path: "/home", history: [], forward: [], items: [], sel_paths: [] }],
+        active_tab: 0u64, theme_override: -1i64, swatch_idx: -1i64, tint_pct: 12i64,
+    }
+    // Root is a single leaf(0) with orphaned panes 1 and 2 (exact regression from blood_session_v3.txt!)
+    let s = AppState {
+        splits: [
+            SplitNode { is_leaf: true, pane_idx: 0u64, horizontal: false, ratio: 0.5, left: -1i64, right: -1i64 },
+            SplitNode { is_leaf: true, pane_idx: 1u64, horizontal: false, ratio: 0.5, left: -1i64, right: -1i64 },
+            SplitNode { is_leaf: true, pane_idx: 2u64, horizontal: false, ratio: 0.5, left: -1i64, right: -1i64 },
+        ],
+        panes: [p0, p1, p2], active_pane: 0u64,
+        drives: [], expanded_dirs: [], sb_expanded: [], bookmarks: [], bookmark_entries: [],
+        starred: [], recent: [], emojis: [], clip_paths: [], undo: [], redo: [],
+        search_hits: [], finder_hits: [], open_with_apps: [], transfers: [], transfer_failures: [],
+        term_output: [], term_pty_send: [], closed_tabs: [], toasts: [], thumb_cache: [],
+        dir_size_cache: [], dir_count_cache: [], stat_cache: [], size_work_stack: [],
+        shortcuts: [], scroll_metrics: [],
+    }
+    compact_splits_and_panes(mut s)
+    assert(s.splits.len() == 1u64)
+    assert(s.panes.len() == 1u64)
+    assert(live_pane_count(s.splits, 0u64) == 1u64)
+    let f0 = pane_width_fraction(s.splits, 0u64, 0u64)
+    assert(f0 > 0.99 && f0 < 1.01)
+}
+
+test "Ctrl+Mouse Wheel zooms Grid icons over both cards and background (Linux MOD_PRIMARY = mods.cmd)" {
+    provide { std.sys.Host, ui.WindowHost } {
+        let p0 = PaneState {
+            tabs: [TabState {
+                path: "/tmp",
+                history: [],
+                forward: [],
+                items: [
+                    FsItem { name: "Alpha", path: "/tmp/Alpha", is_dir: true, is_symlink: false, size: 0u64, modified_s: 0i64, original_path: "" },
+                    FsItem { name: "note.txt", path: "/tmp/note.txt", is_dir: false, is_symlink: false, size: 128u64, modified_s: 0i64, original_path: "" },
+                ],
+                selected: -1i64,
+                sel_paths: [],
+                view_mode: ViewMode.Grid,
+                sort_key: SortKey.Name,
+                sort_asc: true,
+                icon_scale: 1.0,
+            }],
+            active_tab: 0u64, theme_override: -1i64, swatch_idx: -1i64, tint_pct: 12i64,
+        }
+        let s = AppState {
+            splits: [SplitNode { is_leaf: true, pane_idx: 0u64, horizontal: false, ratio: 0.5, left: -1i64, right: -1i64 }],
+            panes: [p0], active_pane: 0u64,
+            show_sidebar: false, show_preview: false, minimal_ribbon: true,
+            drives: [], expanded_dirs: [], sb_expanded: [], bookmarks: [], bookmark_entries: [],
+            starred: [], recent: [], emojis: [], clip_paths: [], undo: [], redo: [],
+            search_hits: [], finder_hits: [], open_with_apps: [], transfers: [], transfer_failures: [],
+            term_output: [], term_pty_send: [], closed_tabs: [], toasts: [], thumb_cache: [],
+            dir_size_cache: [], dir_count_cache: [], stat_cache: [], size_work_stack: [],
+            shortcuts: [], scroll_metrics: [],
+        }
+        let sh = ui.Window.headless(ui.tokens.Theme.Dark)
+        defer sh.close()
+        let text = ui.OutlineText {}
+        let sc = ui.Scene.open<Msg>(2048u64, 900.0, 600.0)
+        sc.prefer(ui.MotionPref.Instant)
+        let _ = sc.step_with(s, mut sh, text, |st, mut v| { draw(st, mut v) })
+        // Exact Linux Wayland wire events: EV_MOVE over Grid card, then EV_SCROLL with MOD_PRIMARY (1u32 = Ctrl) + wheel UP (+24.0 * 16)
+        let evs: Vec<ui.engine.HostEvent> = [
+            ui.engine.HostEvent { kind: ui.engine.EV_MOVE, mods: 0u32, a: 50 * 16, b: 140 * 16, t_ns: 1000u64 },
+            ui.engine.HostEvent { kind: ui.engine.EV_SCROLL, mods: 1u32, a: 0, b: 24 * 16, t_ns: 2000u64 },
+            ui.engine.HostEvent { kind: ui.engine.EV_MOVE, mods: 0u32, a: 700 * 16, b: 450 * 16, t_ns: 3000u64 },
+            ui.engine.HostEvent { kind: ui.engine.EV_SCROLL, mods: 1u32, a: 0, b: -24 * 16, t_ns: 4000u64 },
+            ui.engine.HostEvent { kind: ui.engine.EV_KEY, mods: 1u32, a: 97, b: 0, t_ns: 5000u64 },
+        ]
+        let saw_zoom_in = false
+        let saw_zoom_out = false
+        let saw_select_all = false
+        for ei in 0..evs.len() {
+            let (rd, pump) = ui.engine.RouteDriver.begin_dispatch(sh, evs[ei], mut sc)
+            loop {
+                match move pump {
+                    .Done => break,
+                    .Draw => {
+                        draw(s, mut sc.draft)
+                        let (nrd, np) = ui.engine.RouteDriver.after_route_draw(move rd, sh, mut sc)
+                        rd = move nrd
+                        pump = move np
+                    },
+                    .On { msg } => {
+                        match msg {
+                            Msg.ZoomPane { delta, .. } => {
+                                if delta > 0i64 { saw_zoom_in = true } else if delta < 0i64 { saw_zoom_out = true }
+                            },
+                            Msg.SelectAll => { saw_select_all = true },
+                            _ => (),
+                        }
+                        let sink = ui.dispatch_prepare(mut sc)
+                        ui.dispatch_enqueue(mut sc, move sink)
+                        ui.start_refresh_draft(mut sc)
+                        pump = .Draw
+                    },
+                }
+            }
+        }
+        assert(saw_zoom_in)
+        assert(saw_zoom_out)
+        assert(saw_select_all)
+    }
+}
+
+test "Copy, Cut, and Paste work end-to-end via Ctrl+C/X/V and real filesystem" {
+    provide { std.sys.Host, ui.WindowHost } {
+        let root = "/tmp/sucuri_clip_e2e_test"
+        let _ = try { std.sys.Fs.remove_tree(root.clone())? } catch { std.sys.IoError { .. } => () }
+        defer { let _ = try { std.sys.Fs.remove_tree(root.clone())? } catch { std.sys.IoError { .. } => () } }
+        let src_dir = "${root}/src"
+        let dst_dir = "${root}/dst"
+        let sub_dir = "${src_dir}/SubFolder"
+        let _ = try { std.sys.Fs.make_dir_all(sub_dir.clone())? } catch { std.sys.IoError { .. } => assert(false) }
+        let _ = try { std.sys.Fs.make_dir_all(dst_dir.clone())? } catch { std.sys.IoError { .. } => assert(false) }
+        let f1 = "${src_dir}/hello.txt"
+        let f2 = "${sub_dir}/inner.txt"
+        let _ = try { std.sys.write_text(f1.clone(), "Hello Sucuri!")? } catch { std.sys.IoError { .. } => assert(false) }
+        let _ = try { std.sys.write_text(f2.clone(), "Nested!")? } catch { std.sys.IoError { .. } => assert(false) }
+
+        let items0 = list_dir_sorted_opts(src_dir.clone(), false, SortKey.Name, true, true)
+        let f1_idx = 0u64
+        for i in 0..items0.len() { if items0[i].path == f1 { f1_idx = i; break } }
+        let p0 = PaneState {
+            tabs: [TabState {
+                path: src_dir.clone(),
+                history: [], forward: [],
+                items: items0,
+                selected: f1_idx.to_i64(),
+                sel_paths: [f1.clone()],
+                view_mode: ViewMode.Grid,
+                sort_key: SortKey.Name,
+                sort_asc: true,
+                icon_scale: 1.0,
+            }],
+            active_tab: 0u64, theme_override: -1i64, swatch_idx: -1i64, tint_pct: 12i64,
+        }
+        // Keep conflict_policy = 0 (Ask) AND Terminal panel open to verify neither blocks Ctrl+C/X/V!
+        let s = AppState {
+            splits: [SplitNode { is_leaf: true, pane_idx: 0u64, horizontal: false, ratio: 0.5, left: -1i64, right: -1i64 }],
+            panes: [p0], active_pane: 0u64,
+            extra: SettingsExtra { conflict_policy: 0u64 },
+            bottom_panel: BottomPanel.Terminal,
+            show_sidebar: false, show_preview: false, minimal_ribbon: true,
+            drives: [], expanded_dirs: [], sb_expanded: [], bookmarks: [], bookmark_entries: [],
+            starred: [], recent: [], emojis: [], clip_paths: [], undo: [], redo: [],
+            search_hits: [], finder_hits: [], open_with_apps: [], transfers: [], transfer_failures: [],
+            term_output: [], term_pty_send: [], closed_tabs: [], toasts: [], thumb_cache: [],
+            dir_size_cache: [], dir_count_cache: [], stat_cache: [], size_work_stack: [],
+            shortcuts: [], scroll_metrics: [],
+        }
+        let sh = ui.Window.headless(ui.tokens.Theme.Dark)
+        defer sh.close()
+        let text = ui.OutlineText {}
+        let sc = ui.Scene.open<Msg>(2048u64, 900.0, 600.0)
+        sc.prefer(ui.MotionPref.Instant)
+        let _ = sc.step_with(s, mut sh, text, |st, mut v| { draw(st, mut v) })
+
+        // 1. Wire-level Ctrl+C then Ctrl+V in SAME folder (auto-duplicates to "hello (1).txt")
+        let ev_copy = ui.engine.HostEvent { kind: ui.engine.EV_KEY, mods: 1u32, a: 99, b: 0, t_ns: 1000u64 }
+        let ev_paste = ui.engine.HostEvent { kind: ui.engine.EV_KEY, mods: 1u32, a: 118, b: 0, t_ns: 2000u64 }
+        let saw_copy = false
+        let saw_paste = false
+        for ev in [ev_copy, ev_paste] {
+            let (rd, pump) = ui.engine.RouteDriver.begin_dispatch(sh, ev, mut sc)
+            loop {
+                match move pump {
+                    .Done => break,
+                    .Draw => {
+                        draw(s, mut sc.draft)
+                        let (nrd, np) = ui.engine.RouteDriver.after_route_draw(move rd, sh, mut sc)
+                        rd = move nrd
+                        pump = move np
+                    },
+                    .On { msg } => {
+                        if msg is Msg.CopySelected { saw_copy = true }
+                        if msg is Msg.PasteHere { saw_paste = true }
+                        let sink = ui.dispatch_prepare(mut sc)
+                        on(mut s, move msg, mut sink)
+                        ui.dispatch_enqueue(mut sc, move sink)
+                        ui.start_refresh_draft(mut sc)
+                        pump = .Draw
+                    },
+                }
+            }
+        }
+        assert(saw_copy)
+        assert(saw_paste)
+        assert(has_pending_transfers(s))
+        let _ = process_transfer_step(mut s)
+        let dup_path = "${src_dir}/hello (1).txt"
+        let dup_txt = try { std.sys.Fs.read_text(dup_path.clone())? } catch { _ => "" }
+        assert(dup_txt == "Hello Sucuri!")
+
+        // 2. Cross-folder Copy of directory SubFolder -> dst_dir
+        s.panes[0u64].tabs[0u64].sel_paths = [sub_dir.clone()]
+        let sk1 = ui.dispatch_prepare(mut sc)
+        on(mut s, Msg.CopySelected, mut sk1)
+        ui.dispatch_enqueue(mut sc, move sk1)
+        s.panes[0u64].tabs[0u64].path = dst_dir.clone()
+        let sk2 = ui.dispatch_prepare(mut sc)
+        on(mut s, Msg.PasteHere, mut sk2)
+        ui.dispatch_enqueue(mut sc, move sk2)
+        let _ = process_transfer_step(mut s)
+        let moved_inner = try { std.sys.Fs.read_text("${dst_dir}/SubFolder/inner.txt")? } catch { _ => "" }
+        assert(moved_inner == "Nested!")
+        let orig_inner = try { std.sys.Fs.read_text(f2)? } catch { _ => "" }
+        assert(orig_inner == "Nested!")
+
+        // 3. Cross-folder Cut/Move of hello (1).txt -> dst_dir
+        s.panes[0u64].tabs[0u64].path = src_dir.clone()
+        s.panes[0u64].tabs[0u64].sel_paths = [dup_path.clone()]
+        let sk3 = ui.dispatch_prepare(mut sc)
+        on(mut s, Msg.CutSelected, mut sk3)
+        ui.dispatch_enqueue(mut sc, move sk3)
+        assert(s.clip_cut)
+        s.panes[0u64].tabs[0u64].path = dst_dir.clone()
+        let sk4 = ui.dispatch_prepare(mut sc)
+        on(mut s, Msg.PasteHere, mut sk4)
+        ui.dispatch_enqueue(mut sc, move sk4)
+        let _ = process_transfer_step(mut s)
+        let dst_moved = try { std.sys.Fs.read_text("${dst_dir}/hello (1).txt")? } catch { _ => "" }
+        assert(dst_moved == "Hello Sucuri!")
+        let src_gone = try { let _ = std.sys.Fs.lstat(dup_path)?; false } catch { std.sys.IoError { .. } => true }
+        assert(src_gone)
+
+        // 4. External OS clipboard parsing (Nautilus plain path & x-special/gnome-copied-files)
+        let (ep1, ec1) = parse_clipboard_file_paths("cut\nfile://${f1}\n")
+        assert(ep1.len() == 1u64 && ep1[0u64] == f1 && ec1)
+        let (ep2, ec2) = parse_clipboard_file_paths("${f1}\n")
+        assert(ep2.len() == 1u64 && ep2[0u64] == f1 && !ec2)
+    }
+}
+
+test "Double-click empty tab strip opens new tab and UTF-8 Grid label splits cleanly" {
+    provide { std.sys.Host, ui.WindowHost } {
+        let (l1, l2) = split_grid_label_lines("Certidão de Atribuições 2026.pdf", 14u64)
+        assert(!l1.is_empty() && !l2.is_empty())
+        let (s1, s2) = split_grid_label_lines("Notes", 14u64)
+        assert(s1 == "Notes" && s2.is_empty())
+
+        let p0 = PaneState {
+            tabs: [TabState {
+                path: "/tmp", history: [], forward: [], items: [], sel_paths: [],
+                view_mode: ViewMode.Grid, sort_key: SortKey.Name, sort_asc: true, icon_scale: 1.0,
+            }],
+            active_tab: 0u64, theme_override: -1i64, swatch_idx: -1i64, tint_pct: 12i64,
+        }
+        let s = AppState {
+            splits: [SplitNode { is_leaf: true, pane_idx: 0u64, horizontal: false, ratio: 0.5, left: -1i64, right: -1i64 }],
+            panes: [p0], active_pane: 0u64,
+            show_sidebar: false, show_preview: false, minimal_ribbon: true,
+            drives: [], expanded_dirs: [], sb_expanded: [], bookmarks: [], bookmark_entries: [],
+            starred: [], recent: [], emojis: [], clip_paths: [], undo: [], redo: [],
+            search_hits: [], finder_hits: [], open_with_apps: [], transfers: [], transfer_failures: [],
+            term_output: [], term_pty_send: [], closed_tabs: [], toasts: [], thumb_cache: [],
+            dir_size_cache: [], dir_count_cache: [], stat_cache: [], size_work_stack: [],
+            shortcuts: [], scroll_metrics: [],
+        }
+        let sh = ui.Window.headless(ui.tokens.Theme.Dark)
+        defer sh.close()
+        let text = ui.OutlineText {}
+        let sc = ui.Scene.open<Msg>(2048u64, 900.0, 600.0)
+        sc.prefer(ui.MotionPref.Instant)
+        let _ = sc.step_with(s, mut sh, text, |st, mut v| { draw(st, mut v) })
+
+        // App bar = 40px + 1px divider = 41px; tab bar = 41..71px (center y=56px).
+        // Empty space right of single "tmp" tab is around x=450px!
+        let evs: Vec<ui.engine.HostEvent> = [
+            ui.engine.HostEvent { kind: ui.engine.EV_MOVE, mods: 0u32, a: 450 * 16, b: 56 * 16, t_ns: 10000000u64 },
+            ui.engine.HostEvent { kind: ui.engine.EV_DOWN, mods: 0u32, a: 450 * 16, b: 56 * 16, t_ns: 20000000u64 },
+            ui.engine.HostEvent { kind: ui.engine.EV_UP, mods: 0u32, a: 450 * 16, b: 56 * 16, t_ns: 30000000u64 },
+            ui.engine.HostEvent { kind: ui.engine.EV_DOWN, mods: 0u32, a: 450 * 16, b: 56 * 16, t_ns: 120000000u64 },
+            ui.engine.HostEvent { kind: ui.engine.EV_UP, mods: 0u32, a: 450 * 16, b: 56 * 16, t_ns: 130000000u64 },
+        ]
+        let saw_new_tab = false
+        for ei in 0..evs.len() {
+            let (rd, pump) = ui.engine.RouteDriver.begin_dispatch(sh, evs[ei], mut sc)
+            loop {
+                match move pump {
+                    .Done => break,
+                    .Draw => {
+                        draw(s, mut sc.draft)
+                        let (nrd, np) = ui.engine.RouteDriver.after_route_draw(move rd, sh, mut sc)
+                        rd = move nrd
+                        pump = move np
+                    },
+                    .On { msg } => {
+                        if msg is Msg.NewTab { pane: 0u64 } { saw_new_tab = true }
+                        let sink = ui.dispatch_prepare(mut sc)
+                        ui.dispatch_enqueue(mut sc, move sink)
+                        ui.start_refresh_draft(mut sc)
+                        pump = .Draw
+                    },
+                }
+            }
+        }
+        assert(saw_new_tab)
+    }
+}

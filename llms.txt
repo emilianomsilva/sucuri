@@ -1,0 +1,40 @@
+Sucuri — Go + C/LVGL frontend with maintained Blood (default) and Go compatibility backend sidecars (multi-pane file navigator).
+Backends live under backend/blood/ and backend/go/; UI remains Go + C/LVGL.
+Legacy Qt 6 + Goose implementation is archived separately:
+https://github.com/emilianomsilva/ugly-ducling
+
+Build (Linux):
+  scripts/build_backends.sh
+  LVGL_SOURCE_DIR=/path/to/lvgl cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+  cmake --build build --target sucuri_app
+  ./build/sucuri [PATH]
+Tests: ctest --test-dir build --output-on-failure
+
+Layout:
+- backend/blood/: default Blood backend workspace (store, modules, bridge, worker mode)
+- backend/go/: maintained Go compatibility backend sidecars and original modules
+- backend/blood/main.blood: sucuri-bridge (no args) / sucuri-worker <module>
+- backend/blood/package.blood + package.lock: pinned Blood deps (image, zip, tar, pty)
+- frontend/lvgl/ui/: pure JSON UI sources (screens/overlays/styles/templates/themes/i18n/fonts/assets)
+- frontend/lvgl/generated/: committed LVGL v9.6.1 C from external generator
+- frontend/lvgl/go/: Go app via cgo; c/runtime.c: minimal SDL2/LVGL glue
+- contracts/protocol_v1.schema.json: optional Protocol v1 wire schema
+- docs/: STATUS, ARCHITECTURE, PROTOCOL, WINDOWS, RELEASES, REPO_SPLIT
+- scripts/: build_backends.sh, build_blood_backend.sh, build_go_backend.sh, build_lvgl_sidecar.sh, install.sh, package_linux.sh,
+  package_windows.sh, install-release.sh, smoke_windows_installer.ps1
+- .github/workflows/release.yml: Linux/Windows builds, tests, releases and nightly
+
+Backend connection: subprocess sidecar speaking Protocol v1 JSON over stdio.
+Blood is the default (current release 0.1.3); build scripts run `blood pkg fetch`
+for the pinned Blood packages. Set SUCURI_BACKEND=go or SUCURI_BRIDGE/--bridge PATH to select the Go sidecar.
+Regenerate UI C: UI_CODEGEN=/path/to/generator tools/regen_ui.sh [--check].
+
+State dirs: XDG on Unix or AppData/LocalAppData on Windows (~/.config/sucuri,
+~/.local/share/sucuri, ~/.local/cache/sucuri on Linux). Env: SUCURI_BRIDGE,
+SUCURI_ASSETS_DIR, LVGL_SOURCE_DIR.
+
+UI features: multi-pane splits, tabs, list/details/grid/columns/tree views,
+Ctrl+click selection toggle, configurable shortcuts (58 catalog entries),
+hover tooltips for every button, previews/thumbnails, search/finder, transfers,
+terminal PTY (Linux), archives, properties, emoji picker, settings, i18n, themes,
+session/window state persistence, desktop icons.

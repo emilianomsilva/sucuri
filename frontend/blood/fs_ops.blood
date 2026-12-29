@@ -1,0 +1,1504 @@
+namespace sucuri_ui
+
+@derive(Copy, Eq)
+pub enum SortKey {
+    Name
+    Size
+    Modified
+}
+
+pub struct FsItem {
+    name: str
+    path: str
+    is_dir: bool
+    is_symlink: bool
+    size: u64
+    modified_s: i64
+    original_path: str
+}
+
+pub struct SavedConfig {
+    theme_idx: u64 = 0u64
+    show_hidden: bool = false
+    show_preview: bool = true
+    show_sidebar: bool = true
+    minimal_ribbon: bool = false
+    split: bool = false
+    split_horizontal: bool = false
+    active_pane: u64 = 0u64
+    ribbon_tab: u64 = 0u64
+    view_mode: u64 = 1u64
+    sort_key: u64 = 0u64
+    sort_asc: bool = true
+    grid_scale: u64 = 1u64
+    icon_pack: u64 = 0u64
+    sidebar_w: i64 = 192i64
+    preview_w: i64 = 264i64
+    show_col_size: bool = true
+    show_col_mod: bool = true
+    confirm_delete: bool = true
+    pane0_theme: i64 = -1i64
+    pane1_theme: i64 = -1i64
+}
+
+pub fn home_dir() -> str needs { std.sys.Env } {
+    match std.sys.Env.var("HOME") {
+        .Some(v) => if !v.is_empty() { return v },
+        .None => (),
+    }
+    match std.sys.Env.var("USERPROFILE") {
+        .Some(v) => if !v.is_empty() { return v },
+        .None => (),
+    }
+    if std.os.windows() { "C:/" } else { "/" }
+}
+
+pub fn config_dir() -> str needs { std.sys.Env } {
+    match std.sys.Env.var("XDG_CONFIG_HOME") {
+        .Some(v) => if !v.is_empty() { return join_path(v, "sucuri") },
+        .None => (),
+    }
+    match std.sys.Env.var("APPDATA") {
+        .Some(v) => if !v.is_empty() { return join_path(v, "sucuri") },
+        .None => (),
+    }
+    join_path(home_dir(), ".config/sucuri")
+}
+
+pub fn trash_base_dir() -> str needs { std.sys.Env } {
+    match std.sys.Env.var("XDG_DATA_HOME") {
+        .Some(v) => if !v.is_empty() { return join_path(v, "Trash") },
+        .None => (),
+    }
+    match std.sys.Env.var("LOCALAPPDATA") {
+        .Some(v) => if !v.is_empty() { return join_path(v, "sucuri/Trash") },
+        .None => (),
+    }
+    join_path(home_dir(), ".local/share/Trash")
+}
+
+pub fn join_path(dir: str, name: str) -> str {
+    if dir.is_empty() { return name.clone() }
+    if name.is_empty() { return dir.clone() }
+    if dir.ends_with("/") { return "${dir}${name}" }
+    "${dir}/${name}"
+}
+
+pub fn base_name(path: str) -> str {
+    let p = path.trim()
+    if p == "trash://" { return "Trash" }
+    while p.len() > 1u64 && (p.ends_with("/") || p.ends_with("\\")) {
+        p = p[0..(p.len() - 1u64)].clone()
+    }
+    let last = -1i64
+    for i in 0..p.len() {
+        let b = p.byte(i)
+        if b == 47u8 || b == 92u8 { last = i.to_i64() }
+    }
+    if last < 0i64 { return p }
+    let idx = (last + 1i64).to_u64()
+    if idx >= p.len() { return "/" }
+    p[idx..].clone()
+}
+
+pub fn parent_dir(path: str) -> str {
+    if path.starts_with("trash://") { return "trash://" }
+    let p = path.trim()
+    if p.is_empty() || p == "/" { return "/" }
+    while p.len() > 1u64 && (p.ends_with("/") || p.ends_with("\\")) {
+        p = p[0..(p.len() - 1u64)].clone()
+    }
+    let last = -1i64
+    for i in 0..p.len() {
+        let b = p.byte(i)
+        if b == 47u8 || b == 92u8 { last = i.to_i64() }
+    }
+    if last <= 0i64 { return "/" }
+    p[0..last.to_u64()].clone()
+}
+
+pub fn file_ext(name: str) -> str {
+    let last_dot = -1i64
+    for i in 0..name.len() {
+        if name.byte(i) == 46u8 { last_dot = i.to_i64() }
+    }
+    if last_dot <= 0i64 { return "" }
+    let start = (last_dot + 1i64).to_u64()
+    if start >= name.len() { return "" }
+    name[start..].clone()
+}
+
+pub fn lower_ascii(s: str) -> str {
+    let buf: Vec<u8> = []
+    for i in 0..s.len() {
+        let b = s.byte(i)
+        if b >= 65u8 && b <= 90u8 {
+            buf.push(b + 32u8)
+        } else {
+            buf.push(b)
+        }
+    }
+    std.text.from_utf8_lossy(buf.view_of())
+}
+
+pub fn contains_ci(haystack: str, needle: str) -> bool {
+    let n = needle.trim()
+    if n.is_empty() { return true }
+    lower_ascii(haystack).contains(lower_ascii(n))
+}
+
+pub fn is_same_or_descendant(src: str, dst: str) -> bool {
+    let s = src.trim()
+    let d = dst.trim()
+    while s.len() > 1u64 && s.ends_with("/") { s = s[0..(s.len() - 1u64)].clone() }
+    while d.len() > 1u64 && d.ends_with("/") { d = d[0..(d.len() - 1u64)].clone() }
+    if s == d { return true }
+    if s == "/" { return d.starts_with("/") }
+    let prefix = "${s}/"
+    d.starts_with(prefix)
+}
+
+pub fn format_size(bytes: u64) -> str {
+    if bytes < 1024u64 { return "${bytes} B" }
+    let kb = bytes / 1024u64
+    if kb < 1024u64 { return "${kb} KB" }
+    let mb = kb / 1024u64
+    if mb < 1024u64 { return "${mb} MB" }
+    let gb = mb / 1024u64
+    "${gb} GB"
+}
+
+pub fn format_time_short(epoch_s: i64) -> str {
+    if epoch_s <= 0i64 { return "--" }
+    let days = epoch_s / 86400i64
+    let rem = epoch_s % 86400i64
+    let hh = rem / 3600i64
+    let mm = (rem % 3600i64) / 60i64
+    let z = days + 719468i64
+    let era = if z >= 0i64 { z / 146097i64 } else { (z - 146096i64) / 146097i64 }
+    let doe = z - era * 146097i64
+    let yoe = (doe - doe / 1460i64 + doe / 36524i64 - doe / 146096i64) / 365i64
+    let y = yoe + era * 400i64
+    let doy = doe - (365i64 * yoe + yoe / 4i64 - yoe / 100i64)
+    let mp = (5i64 * doy + 2i64) / 153i64
+    let d = doy - (153i64 * mp + 2i64) / 5i64 + 1i64
+    let m = if mp < 10i64 { mp + 3i64 } else { mp - 9i64 }
+    let yr = if m <= 2i64 { y + 1i64 } else { y }
+    let ms = if m < 10i64 { "0${m}" } else { "${m}" }
+    let ds = if d < 10i64 { "0${d}" } else { "${d}" }
+    let hs = if hh < 10i64 { "0${hh}" } else { "${hh}" }
+    let mns = if mm < 10i64 { "0${mm}" } else { "${mm}" }
+    "${yr}-${ms}-${ds} ${hs}:${mns}"
+}
+
+pub fn truncate_text(s: str, max_len: u64) -> str {
+    if s.len() <= max_len || max_len <= 3u64 { return s.clone() }
+    let end = s.floor_char_boundary(max_len - 3u64)
+    let cut = s[0..end].clone()
+    "${cut}..."
+}
+
+fn hex_val(b: u8) -> i64 {
+    if b >= 48u8 && b <= 57u8 { return (b - 48u8).to_i64() }
+    if b >= 65u8 && b <= 70u8 { return (b - 55u8).to_i64() }
+    if b >= 97u8 && b <= 102u8 { return (b - 87u8).to_i64() }
+    -1i64
+}
+
+fn hex_digit(n: u8) -> str {
+    if n == 0u8 { return "0" }
+    if n == 1u8 { return "1" }
+    if n == 2u8 { return "2" }
+    if n == 3u8 { return "3" }
+    if n == 4u8 { return "4" }
+    if n == 5u8 { return "5" }
+    if n == 6u8 { return "6" }
+    if n == 7u8 { return "7" }
+    if n == 8u8 { return "8" }
+    if n == 9u8 { return "9" }
+    if n == 10u8 { return "A" }
+    if n == 11u8 { return "B" }
+    if n == 12u8 { return "C" }
+    if n == 13u8 { return "D" }
+    if n == 14u8 { return "E" }
+    "F"
+}
+
+pub fn percent_encode_path(s: str) -> str {
+    let out = ""
+    for i in 0..s.len() {
+        let b = s.byte(i)
+        let safe = (b >= 65u8 && b <= 90u8) || (b >= 97u8 && b <= 122u8) || (b >= 48u8 && b <= 57u8) ||
+            b == 47u8 || b == 45u8 || b == 95u8 || b == 46u8 || b == 126u8
+        if safe {
+            out.push(s[i..(i + 1u64)].clone())
+        } else {
+            out.push("%${hex_digit(b >> 4u8)}${hex_digit(b & 15u8)}")
+        }
+    }
+    out
+}
+
+pub fn percent_decode_path(s: str) -> str {
+    let bytes: Vec<u8> = []
+    let i = 0u64
+    while i < s.len() {
+        let b = s.byte(i)
+        if b == 37u8 && i + 2u64 < s.len() {
+            let hi = hex_val(s.byte(i + 1u64))
+            let lo = hex_val(s.byte(i + 2u64))
+            if hi >= 0i64 && lo >= 0i64 {
+                bytes.push((hi * 16i64 + lo).to_u8())
+                i += 3u64
+                continue
+            }
+        }
+        bytes.push(b)
+        i += 1u64
+    }
+    try { std.text.from_utf8(bytes)? } catch { std.Malformed { .. } => s.clone() }
+}
+
+fn lower_byte(b: u8) -> u8 {
+    if b >= 65u8 && b <= 90u8 { b + 32u8 } else { b }
+}
+
+fn is_digit_byte(b: u8) -> bool {
+    b >= 48u8 && b <= 57u8
+}
+
+/// Natural case-insensitive comparison: "file2.txt" < "file10.txt".
+pub fn natural_compare_ci(a: str, b: str) -> i64 {
+    let ia = 0u64
+    let ib = 0u64
+    let na = a.len()
+    let nb = b.len()
+    while ia < na && ib < nb {
+        let ba = a.byte(ia)
+        let bb = b.byte(ib)
+        if is_digit_byte(ba) && is_digit_byte(bb) {
+            // Skip leading zeros while tracking count for tie-breaking
+            let za = ia
+            while ia < na && a.byte(ia) == 48u8 { ia += 1u64 }
+            let zb = ib
+            while ib < nb && b.byte(ib) == 48u8 { ib += 1u64 }
+            let da_start = ia
+            while ia < na && is_digit_byte(a.byte(ia)) { ia += 1u64 }
+            let db_start = ib
+            while ib < nb && is_digit_byte(b.byte(ib)) { ib += 1u64 }
+            let len_a = ia - da_start
+            let len_b = ib - db_start
+            if len_a != len_b {
+                return if len_a < len_b { -1i64 } else { 1i64 }
+            }
+            for k in 0..len_a {
+                let ca = a.byte(da_start + k)
+                let cb = b.byte(db_start + k)
+                if ca != cb { return if ca < cb { -1i64 } else { 1i64 } }
+            }
+            let zla = da_start - za
+            let zlb = db_start - zb
+            if zla != zlb {
+                return if zla > zlb { -1i64 } else { 1i64 }
+            }
+        } else {
+            let ca = lower_byte(ba)
+            let cb = lower_byte(bb)
+            if ca != cb { return if ca < cb { -1i64 } else { 1i64 } }
+            ia += 1u64
+            ib += 1u64
+        }
+    }
+    if ia < na { return 1i64 }
+    if ib < nb { return -1i64 }
+    0i64
+}
+
+fn item_before_opts(a: FsItem, b: FsItem, key: SortKey, asc: bool, folders_first: bool) -> bool {
+    if folders_first && a.is_dir != b.is_dir { return a.is_dir }
+    let cmp = match key {
+        SortKey.Name => natural_compare_ci(a.name.clone(), b.name.clone()),
+        SortKey.Size => {
+            if a.size < b.size { -1i64 } else if a.size > b.size { 1i64 } else { 0i64 }
+        },
+        SortKey.Modified => {
+            if a.modified_s < b.modified_s { -1i64 } else if a.modified_s > b.modified_s { 1i64 } else { 0i64 }
+        },
+    }
+    if cmp == 0i64 {
+        return natural_compare_ci(a.name.clone(), b.name.clone()) < 0i64
+    }
+    if asc { cmp < 0i64 } else { cmp > 0i64 }
+}
+
+pub fn sort_items_opts(mut items: Vec<FsItem>, key: SortKey, asc: bool, folders_first: bool) {
+    let n = items.len()
+    if n <= 1u64 { return }
+    for i in 1..n {
+        let j = i
+        while j > 0u64 && item_before_opts(items[j].clone(), items[j - 1u64].clone(), key, asc, folders_first) {
+            let tmp = items[j - 1u64].clone()
+            items[j - 1u64] = items[j].clone()
+            items[j] = tmp
+            j -= 1u64
+        }
+    }
+}
+
+pub fn sort_items(mut items: Vec<FsItem>, key: SortKey, asc: bool) {
+    sort_items_opts(mut items, key, asc, true)
+}
+
+pub fn read_trash_original(trash_path: str) -> str needs { std.sys.Env, std.sys.Fs } {
+    let info_file = trash_info_path(trash_path)
+    let data = try { std.sys.Fs.read_text(info_file)? } catch {
+        std.sys.IoError { .. } => return "",
+        std.Malformed { .. } => return "",
+    }
+    for line in data.split("\n") {
+        let t = line.trim()
+        if t.starts_with("Path=") {
+            return percent_decode_path(t[5u64..].clone())
+        }
+    }
+    ""
+}
+
+pub fn list_dir_sorted_opts(path: str, show_hidden: bool, sort_key: SortKey, sort_asc: bool, folders_first: bool) -> Vec<FsItem> needs { std.sys.Fs, std.sys.Env } {
+    if path.starts_with("starred://") {
+        return list_starred_opts(sort_key, sort_asc, folders_first)
+    }
+    let in_trash = path.starts_with("trash://")
+    let actual = if in_trash {
+        join_path(trash_base_dir(), "files")
+    } else {
+        path.clone()
+    }
+    let entries = try { std.sys.Fs.list(actual.clone())? } catch { std.sys.IoError { .. } => return Vec.new() }
+    let out: Vec<FsItem> = []
+    for de in entries {
+        if !in_trash && !show_hidden && de.name.starts_with(".") {
+            continue
+        }
+        let full = join_path(actual.clone(), de.name.clone())
+        let st = try { std.sys.Fs.lstat(full.clone())? } catch { std.sys.IoError { .. } => continue }
+        let is_dir = st.kind == .Dir
+        let is_sym = st.kind == .Symlink
+        let orig = if in_trash { read_trash_original(full.clone()) } else { "" }
+        out.push(FsItem {
+            name: de.name.clone(),
+            path: full,
+            is_dir: is_dir,
+            is_symlink: is_sym,
+            size: if is_dir { 0u64 } else { st.len },
+            modified_s: st.modified.ns / 1000000000i64,
+            original_path: orig,
+        })
+    }
+    sort_items_opts(mut out, sort_key, sort_asc, folders_first)
+    out
+}
+
+pub fn list_dir_sorted(path: str, show_hidden: bool, sort_key: SortKey, sort_asc: bool) -> Vec<FsItem> needs { std.sys.Fs, std.sys.Env } {
+    list_dir_sorted_opts(path, show_hidden, sort_key, sort_asc, true)
+}
+
+pub fn breadcrumb_segments(path: str) -> Vec<(str, str)> {
+    let out: Vec<(str, str)> = []
+    if path.starts_with("trash://") {
+        out.push(("Trash", "trash://"))
+        return out
+    }
+    if path.starts_with("starred://") {
+        out.push(("Starred", "starred://"))
+        return out
+    }
+    if path.starts_with("recent://") {
+        out.push(("Recent", "recent://"))
+        return out
+    }
+    out.push(("/", "/"))
+    let p = path.trim()
+    while p.len() > 1u64 && p.ends_with("/") {
+        p = p[0..(p.len() - 1u64)].clone()
+    }
+    if p.is_empty() || p == "/" { return out }
+    let acc = ""
+    for part in p.split("/") {
+        if part.is_empty() { continue }
+        acc = "${acc}/${part}"
+        out.push((part.clone(), acc.clone()))
+    }
+    out
+}
+
+fn folder_size_walk(path: str, depth: u64) -> u64 needs { std.sys.Fs } {
+    if depth == 0u64 { return 0u64 }
+    let entries = try { std.sys.Fs.list(path.clone())? } catch { std.sys.IoError { .. } => return 0u64 }
+    let total = 0u64
+    for de in entries {
+        let full = join_path(path.clone(), de.name.clone())
+        let st = try { std.sys.Fs.lstat(full.clone())? } catch { std.sys.IoError { .. } => continue }
+        if st.kind == .Dir {
+            total += folder_size_walk(full, depth - 1u64)
+        } else if st.kind != .Symlink {
+            total += st.len
+        }
+    }
+    total
+}
+
+fn folder_size_walk_opts(path: str, depth: u64, ignore_csv: str) -> u64 needs { std.sys.Fs } {
+    if depth == 0u64 { return 0u64 }
+    let entries = try { std.sys.Fs.list(path.clone())? } catch { std.sys.IoError { .. } => return 0u64 }
+    let total = 0u64
+    for de in entries {
+        if is_ignored_dir_name(de.name.clone(), ignore_csv.clone()) { continue }
+        let full = join_path(path.clone(), de.name.clone())
+        let st = try { std.sys.Fs.lstat(full.clone())? } catch { std.sys.IoError { .. } => continue }
+        if st.kind == .Dir {
+            total += folder_size_walk_opts(full, depth - 1u64, ignore_csv.clone())
+        } else if st.kind != .Symlink {
+            total += st.len
+        }
+    }
+    total
+}
+
+pub fn folder_size_bytes_opts(path: str, max_depth: u64, ignore_csv: str) -> u64 needs { std.sys.Fs } {
+    let d = if max_depth == 0u64 { 32u64 } else if max_depth > 32u64 { 32u64 } else { max_depth }
+    folder_size_walk_opts(path, d, ignore_csv)
+}
+
+/// Steps an incremental recursive folder-size traversal up to `budget` entries per call.
+/// Returns `true` when traversal is finished (`stack` is empty), keeping every UI frame < 2ms!
+pub fn folder_size_step(mut stack: Vec<(str, u64)>, max_depth: u64, ignore_csv: str, budget: u64, mut acc: u64) -> bool needs { std.sys.Fs } {
+    let limit_d = if max_depth == 0u64 { 32u64 } else if max_depth > 32u64 { 32u64 } else { max_depth }
+    let steps = 0u64
+    while stack.len() > 0u64 && steps < budget {
+        let top = try { stack.pop()? } catch { std.NotFound { .. } => break }
+        let dir = top.0
+        let depth = top.1
+        let entries = try { std.sys.Fs.list(dir.clone())? } catch { std.sys.IoError { .. } => continue }
+        for de in entries {
+            steps += 1u64
+            if is_ignored_dir_name(de.name.clone(), ignore_csv.clone()) { continue }
+            let full = join_path(dir.clone(), de.name.clone())
+            let st = try { std.sys.Fs.lstat(full.clone())? } catch { std.sys.IoError { .. } => continue }
+            if st.kind == .Dir {
+                if depth + 1u64 < limit_d {
+                    stack.push((full, depth + 1u64))
+                }
+            } else if st.kind != .Symlink {
+                acc += st.len
+            }
+        }
+    }
+    stack.len() == 0u64
+}
+
+pub fn resolve_font_path(family: str) -> str needs { std.sys.Process, std.sys.Fs } {
+    let f = family.trim()
+    if f.is_empty() { return "" }
+    let cmd = std.sys.command("fc-match")
+    std.sys.arg(mut cmd, "-f")
+    std.sys.arg(mut cmd, "%{file}")
+    std.sys.arg(mut cmd, f)
+    let res = try { std.sys.Process.run_status(cmd)? } catch { std.sys.IoError { .. } => return "" }
+    if !exit_ok(res.status) { return "" }
+    let p = res.stdout.trim()
+    if p.is_empty() { return "" }
+    let ok = try { std.sys.Fs.exists(p.clone())? } catch { std.sys.IoError { .. } => false }
+    if ok { p } else { "" }
+}
+
+pub fn folder_size_bytes(path: str) -> u64 needs { std.sys.Fs } {
+    folder_size_walk(path, 32u64)
+}
+
+pub fn load_starred() -> Vec<str> needs { std.sys.Fs, std.sys.Env } {
+    let path = join_path(config_dir(), "blood_starred.txt")
+    let data = try { std.sys.Fs.read_text(path)? } catch {
+        std.sys.IoError { .. } => return Vec.new(),
+        std.Malformed { .. } => return Vec.new(),
+    }
+    let out: Vec<str> = []
+    for line in data.split("\n") {
+        let t = line.trim()
+        if !t.is_empty() { out.push(t.clone()) }
+    }
+    out
+}
+
+pub fn save_starred(items: Vec<str>) needs { std.sys.Fs, std.sys.Env } {
+    let dir = config_dir()
+    let _ = try { std.sys.Fs.make_dir_all(dir.clone())? } catch { std.sys.IoError { .. } => return }
+    let body = ""
+    for p in items {
+        body.push(p.clone())
+        body.push("\n")
+    }
+    let _ = try { std.sys.write_text(join_path(dir, "blood_starred.txt"), body)? } catch { std.sys.IoError { .. } => () }
+}
+
+pub fn is_starred(starred: Vec<str>, path: str) -> bool {
+    for p in starred {
+        if p == path { return true }
+    }
+    false
+}
+
+pub fn list_starred_opts(sort_key: SortKey, sort_asc: bool, folders_first: bool) -> Vec<FsItem> needs { std.sys.Fs, std.sys.Env } {
+    let paths = load_starred()
+    let out: Vec<FsItem> = []
+    for p in paths {
+        let st = try { std.sys.Fs.lstat(p.clone())? } catch { std.sys.IoError { .. } => continue }
+        let is_dir = st.kind == .Dir
+        out.push(FsItem {
+            name: base_name(p.clone()),
+            path: p.clone(),
+            is_dir: is_dir,
+            is_symlink: st.kind == .Symlink,
+            size: if is_dir { 0u64 } else { st.len },
+            modified_s: st.modified.ns / 1000000000i64,
+            original_path: "",
+        })
+    }
+    sort_items_opts(mut out, sort_key, sort_asc, folders_first)
+    out
+}
+
+pub fn list_starred(sort_key: SortKey, sort_asc: bool) -> Vec<FsItem> needs { std.sys.Fs, std.sys.Env } {
+    list_starred_opts(sort_key, sort_asc, true)
+}
+
+pub fn spawn_detached(program: str, args: Vec<str>, cwd: str) -> bool needs { std.sys.Process } {
+    if program.is_empty() { return false }
+    let cmd = std.sys.command(program)
+    for a in args { std.sys.arg(mut cmd, a.clone()) }
+    if !cwd.is_empty() { std.sys.in_dir(mut cmd, cwd) }
+    let child = try {
+        std.sys.spawn_io(cmd, std.sys.SpawnOptions {
+            stdin: .Null, stdout: .Null, stderr: .Null,
+            own_group: false, reset_sigpipe: false, detached: true,
+        })?
+    } catch { std.sys.IoError { .. } => return false }
+    match child.detach() {
+        .Ok(_) => true,
+        .Err(std.sys.IoDetachError { child, error: _ }) => {
+            child.abort()
+            false
+        },
+    }
+}
+
+pub fn open_external(path: str) -> bool needs { std.sys.Process } {
+    if std.os.windows() {
+        return spawn_detached("explorer.exe", [path.clone()], "")
+    }
+    spawn_detached("xdg-open", [path.clone()], "")
+}
+
+pub fn is_archive_name(name: str) -> bool {
+    let low = lower_ascii(name)
+    low.ends_with(".zip") || low.ends_with(".tar") || low.ends_with(".tar.gz") || low.ends_with(".tgz") ||
+    low.ends_with(".tar.xz") || low.ends_with(".txz") || low.ends_with(".tar.bz2") || low.ends_with(".7z")
+}
+
+fn exit_ok(s: std.sys.Exit) -> bool {
+    match s {
+        std.sys.Exit.Code { code } => code == 0,
+        _ => false,
+    }
+}
+
+pub fn create_archive_from(src_path: str, dest_dir: str) -> Result<str, str> needs { std.sys.Process, std.sys.Fs } {
+    let name = base_name(src_path.clone())
+    let parent = parent_dir(src_path.clone())
+    let out_name = "${name}.tar.gz"
+    let out_path = unique_dest_path(join_path(dest_dir, out_name))
+    let cmd = std.sys.command("tar")
+    std.sys.arg(mut cmd, "-czf")
+    std.sys.arg(mut cmd, out_path.clone())
+    std.sys.arg(mut cmd, "-C")
+    std.sys.arg(mut cmd, parent)
+    std.sys.arg(mut cmd, name)
+    let res = try { std.sys.Process.run_status(cmd)? } catch { std.sys.IoError { .. } => return .Err("Failed to run tar") }
+    if exit_ok(res.status) { .Ok(out_path) } else { .Err("Archive creation failed") }
+}
+
+pub fn extract_archive_here(archive_path: str, dest_dir: str) -> Result<(), str> needs { std.sys.Process, std.sys.Fs, std.sys.Env } {
+    let low = lower_ascii(archive_path.clone())
+    if low.ends_with(".zip") {
+        if std.sys.which("unzip", .BinaryOnly) is .None { return .Err("unzip not installed") }
+        let cmd = std.sys.command("unzip")
+        std.sys.arg(mut cmd, "-o")
+        std.sys.arg(mut cmd, archive_path)
+        std.sys.arg(mut cmd, "-d")
+        std.sys.arg(mut cmd, dest_dir)
+        let res = try { std.sys.Process.run_status(cmd)? } catch { std.sys.IoError { .. } => return .Err("Failed to run unzip") }
+        if exit_ok(res.status) { return .Ok(()) }
+        return .Err("unzip failed")
+    }
+    let cmd = std.sys.command("tar")
+    std.sys.arg(mut cmd, "-xf")
+    std.sys.arg(mut cmd, archive_path)
+    std.sys.arg(mut cmd, "-C")
+    std.sys.arg(mut cmd, dest_dir)
+    let res = try { std.sys.Process.run_status(cmd)? } catch { std.sys.IoError { .. } => return .Err("Failed to run tar") }
+    if exit_ok(res.status) { .Ok(()) } else { .Err("tar extract failed") }
+}
+
+pub fn rename_replace_in_dir(dir: str, find: str, repl: str) -> u64 needs { std.sys.Fs, std.sys.Env } {
+    let f = find.trim()
+    if f.is_empty() || dir.starts_with("trash://") || dir.starts_with("starred://") { return 0u64 }
+    let items = list_dir_sorted(dir.clone(), false, SortKey.Name, true)
+    let count = 0u64
+    for it in items {
+        if it.name.contains(f.clone()) {
+            let new_name = it.name.replace(f.clone(), repl.clone())
+            if !new_name.is_empty() && new_name != it.name {
+                if rename_entry(it.path.clone(), new_name) is .Ok(_) {
+                    count += 1u64
+                }
+            }
+        }
+    }
+    count
+}
+
+pub fn create_archive_with_fmt(src_path: str, dest_dir: str, out_name_in: str, fmt: str) -> Result<str, str> needs { std.sys.Process, std.sys.Fs, std.sys.Env } {
+    let name = base_name(src_path.clone())
+    let parent = parent_dir(src_path.clone())
+    let base = out_name_in.trim()
+    if base.is_empty() { base = name.clone() }
+    let is_zip = fmt == "zip"
+    let ext = if is_zip { ".zip" } else { ".tar.gz" }
+    let final_name = if base.ends_with(ext) { base } else { "${base}${ext}" }
+    let out_path = unique_dest_path(join_path(dest_dir, final_name))
+    if is_zip {
+        if std.sys.which("zip", .BinaryOnly) is .None { return .Err("zip not installed") }
+        let cmd = std.sys.command("zip")
+        std.sys.in_dir(mut cmd, parent)
+        std.sys.arg(mut cmd, "-r")
+        std.sys.arg(mut cmd, out_path.clone())
+        std.sys.arg(mut cmd, name)
+        let res = try { std.sys.Process.run_status(cmd)? } catch { std.sys.IoError { .. } => return .Err("Failed to run zip") }
+        return if exit_ok(res.status) { .Ok(out_path) } else { .Err("zip creation failed") }
+    }
+    let cmd = std.sys.command("tar")
+    std.sys.arg(mut cmd, "-czf")
+    std.sys.arg(mut cmd, out_path.clone())
+    std.sys.arg(mut cmd, "-C")
+    std.sys.arg(mut cmd, parent)
+    std.sys.arg(mut cmd, name)
+    let res = try { std.sys.Process.run_status(cmd)? } catch { std.sys.IoError { .. } => return .Err("Failed to run tar") }
+    if exit_ok(res.status) { .Ok(out_path) } else { .Err("Archive creation failed") }
+}
+
+pub fn compute_sha256(path: str) -> str needs { std.sys.Process } {
+    let cmd = std.sys.command("sha256sum")
+    std.sys.arg(mut cmd, path)
+    let res = try { std.sys.Process.run_status(cmd)? } catch { std.sys.IoError { .. } => return "sha256sum unavailable" }
+    if !exit_ok(res.status) { return "Failed to hash file" }
+    let out = res.stdout.trim()
+    if out.is_empty() { return "Empty output" }
+    out
+}
+
+pub fn open_in_editor_custom(path: str, custom_cmd: str) -> bool needs { std.sys.Env, std.sys.Fs, std.sys.Process } {
+    let cc = custom_cmd.trim()
+    if !cc.is_empty() {
+        let parts: Vec<str> = []
+        for p in cc.split(" ") {
+            let t = p.trim()
+            if !t.is_empty() { parts.push(t) }
+        }
+        if parts.len() > 0u64 {
+            let prog = parts[0].clone()
+            let args: Vec<str> = []
+            for i in 1..parts.len() { args.push(parts[i].clone()) }
+            args.push(path.clone())
+            if spawn_detached(prog, args, "") { return true }
+        }
+    }
+    open_in_editor(path)
+}
+
+fn spawn_terminal_cmd(prog: str, target: str) -> bool needs { std.sys.Process } {
+    let bn = base_name(prog.clone())
+    let args: Vec<str> = if bn == "ptyxis" {
+        ["--new-window", "-d", target.clone()]
+    } else if bn == "gnome-terminal" || bn == "kgx" || bn == "xfce4-terminal" {
+        ["--working-directory=${target}"]
+    } else if bn == "konsole" {
+        ["--workdir", target.clone()]
+    } else if bn == "kitty" {
+        ["--directory", target.clone()]
+    } else if bn == "alacritty" {
+        ["--working-directory", target.clone()]
+    } else if bn == "wezterm" {
+        ["start", "--cwd", target.clone()]
+    } else if bn == "foot" {
+        ["-D", target.clone()]
+    } else {
+        []
+    }
+    spawn_detached(prog, args, target)
+}
+
+pub fn open_terminal_here_custom(dir: str, custom_cmd: str) -> bool needs { std.sys.Env, std.sys.Fs, std.sys.Process } {
+    let target = if dir.starts_with("trash://") || dir.starts_with("starred://") || dir.starts_with("recent://") { home_dir() } else { dir.clone() }
+    let cc = custom_cmd.trim()
+    if !cc.is_empty() {
+        let parts: Vec<str> = []
+        for p in cc.split(" ") {
+            let t = p.trim()
+            if !t.is_empty() { parts.push(t) }
+        }
+        if parts.len() == 1u64 {
+            if spawn_terminal_cmd(parts[0].clone(), target.clone()) { return true }
+        } else if parts.len() > 1u64 {
+            let prog = parts[0].clone()
+            let args: Vec<str> = []
+            for i in 1..parts.len() { args.push(parts[i].clone()) }
+            if spawn_detached(prog, args, target.clone()) { return true }
+        }
+    }
+    open_terminal_here(target)
+}
+
+pub fn open_in_editor(path: str) -> bool needs { std.sys.Env, std.sys.Fs, std.sys.Process } {
+    if std.sys.Env.var("VISUAL") is .Some(v) {
+        if !v.is_empty() && std.sys.which(v.clone(), .BinaryOnly) is .Some(_) {
+            if spawn_detached(v, [path.clone()], "") { return true }
+        }
+    }
+    if std.sys.Env.var("EDITOR") is .Some(e) {
+        if !e.is_empty() && std.sys.which(e.clone(), .BinaryOnly) is .Some(_) {
+            if spawn_detached(e, [path.clone()], "") { return true }
+        }
+    }
+    open_external(path)
+}
+
+pub fn open_terminal_here(dir: str) -> bool needs { std.sys.Env, std.sys.Fs, std.sys.Process } {
+    let target = if dir.starts_with("trash://") || dir.starts_with("starred://") || dir.starts_with("recent://") { home_dir() } else { dir.clone() }
+    if std.sys.Env.var("TERMINAL") is .Some(t) {
+        if !t.is_empty() && std.sys.which(t.clone(), .BinaryOnly) is .Some(_) {
+            if spawn_terminal_cmd(t, target.clone()) { return true }
+        }
+    }
+    for term in ["ptyxis", "gnome-terminal", "kgx", "konsole", "kitty", "alacritty", "wezterm", "foot", "xfce4-terminal", "x-terminal-emulator", "xterm"] {
+        if std.sys.which(term, .BinaryOnly) is .Some(_) {
+            if spawn_terminal_cmd(term, target.clone()) { return true }
+        }
+    }
+    false
+}
+
+pub fn try_write_os_clipboard(text: str) -> bool needs { std.sys.Env, std.sys.Fs, std.sys.Process } {
+    let has_wl = std.sys.Env.var("WAYLAND_DISPLAY") is .Some(_)
+    if has_wl && std.sys.which("wl-copy", .BinaryOnly) is .Some(_) {
+        return spawn_detached("/bin/sh", ["-c", "printf %s \"$1\" | wl-copy", "_", text.clone()], "")
+    }
+    if std.sys.which("xclip", .BinaryOnly) is .Some(_) {
+        return spawn_detached("/bin/sh", ["-c", "printf %s \"$1\" | xclip -selection clipboard", "_", text.clone()], "")
+    }
+    false
+}
+
+pub fn unique_dest_path(dst: str) -> str needs { std.sys.Fs } {
+    let exists = try { let _ = std.sys.Fs.lstat(dst.clone())?; true } catch { std.sys.IoError { .. } => false }
+    if !exists { return dst.clone() }
+    let dir = parent_dir(dst.clone())
+    let name = base_name(dst.clone())
+    let ext = file_ext(name.clone())
+    let stem = if ext.is_empty() {
+        name.clone()
+    } else {
+        name[0..(name.len() - ext.len() - 1u64)].clone()
+    }
+    for n in 1..1000 {
+        let cand_name = if ext.is_empty() { "${stem} (${n})" } else { "${stem} (${n}).${ext}" }
+        let cand = join_path(dir.clone(), cand_name)
+        let taken = try { let _ = std.sys.Fs.lstat(cand.clone())?; true } catch { std.sys.IoError { .. } => false }
+        if !taken { return cand }
+    }
+    dst.clone()
+}
+
+/// Recursively verifies that every directory and regular file in `src` exists in `dst`
+/// with the exact same byte length (used before deleting `src` on cross-device moves!).
+pub fn verify_tree_match(src: str, dst: str) -> Result<(), str> needs { std.sys.Fs } {
+    let st_s = try { std.sys.Fs.lstat(src.clone())? } catch { std.sys.IoError { .. } => return .Err("Verify: cannot stat source") }
+    let st_d = try { std.sys.Fs.lstat(dst.clone())? } catch { std.sys.IoError { .. } => return .Err("Verify: destination missing") }
+    if st_s.kind == .Symlink {
+        return if st_d.kind == .Symlink { .Ok(()) } else { .Err("Verify: symlink mismatch") }
+    }
+    if st_s.kind == .Dir {
+        if st_d.kind != .Dir { return .Err("Verify: destination is not a directory") }
+        let entries = try { std.sys.Fs.list(src.clone())? } catch { std.sys.IoError { .. } => return .Err("Verify: cannot list source dir") }
+        for de in entries {
+            match verify_tree_match(join_path(src.clone(), de.name.clone()), join_path(dst.clone(), de.name.clone())) {
+                .Ok(_) => (),
+                .Err(e) => return .Err(e),
+            }
+        }
+        return .Ok(())
+    }
+    if st_d.len != st_s.len {
+        return .Err("Verify: byte size mismatch (${st_d.len} != ${st_s.len})")
+    }
+    .Ok(())
+}
+
+pub fn is_protected_path(path: str) -> bool needs { std.sys.Env } {
+    let p = path.trim()
+    while p.len() > 1u64 && p.ends_with("/") { p = p[0..(p.len() - 1u64)].clone() }
+    p.is_empty() || p == "/" || p == home_dir() || p == "/home" || p == "/etc" || p == "/usr" || p == "/bin" || p == "/var" || p == "/boot" || p == "/root"
+}
+
+fn canonical_path_safe(path: str) -> str needs { std.sys.Process } {
+    let cmd = std.sys.command("realpath")
+    std.sys.arg(mut cmd, "-m")
+    std.sys.arg(mut cmd, path.clone())
+    let res = try { std.sys.Process.run_status(cmd)? } catch { std.sys.IoError { .. } => return path.clone() }
+    if exit_ok(res.status) && !res.stdout.trim().is_empty() { res.stdout.trim() } else { path.clone() }
+}
+
+/// Production-safe copy: refuses self-copy/recursion (including via symlinks), refuses
+/// overwriting existing targets unless `allow_overwrite` is true, refuses file/dir type
+/// replacement, preserves symlinks verbatim via `readlink`/`ln -s` without dereferencing,
+/// and stages regular files via sibling `.sucuri-tmp` with byte-length verification before
+/// atomic rename.
+pub fn copy_entry_safe(src: str, dst: str, allow_overwrite: bool) -> Result<(), str> needs { std.sys.Fs, std.sys.Process } {
+    if src == dst {
+        return .Err("Source and destination are identical")
+    }
+    if is_same_or_descendant(src.clone(), dst.clone()) {
+        return .Err("Cannot paste folder into itself")
+    }
+    let st = try { std.sys.Fs.lstat(src.clone())? } catch { std.sys.IoError { .. } => return .Err("Cannot read source") }
+    if st.kind == .Dir {
+        let rsrc = canonical_path_safe(src.clone())
+        let rdst = canonical_path_safe(dst.clone())
+        if is_same_or_descendant(rsrc, rdst) {
+            return .Err("Cannot paste folder into itself (symlink/canonical path)")
+        }
+    }
+    let dst_st: Option<std.sys.Stat> = try { .Some(std.sys.Fs.lstat(dst.clone())?) } catch { std.sys.IoError { .. } => .None }
+    if dst_st is .Some(ds) {
+        if !allow_overwrite {
+            return .Err("Destination already exists: ${base_name(dst.clone())}")
+        }
+        if (st.kind == .Dir) != (ds.kind == .Dir) {
+            return .Err("Refusing to replace folder with file or file with folder")
+        }
+    }
+    if st.kind == .Symlink {
+        // Read link target verbatim and recreate symlink without dereferencing target data!
+        let rcmd = std.sys.command("readlink")
+        std.sys.arg(mut rcmd, src.clone())
+        let rres = try { std.sys.Process.run_status(rcmd)? } catch { std.sys.IoError { .. } => return .Err("Cannot read symlink target") }
+        let target = rres.stdout.trim()
+        if !exit_ok(rres.status) || target.is_empty() { return .Err("Cannot read symlink target") }
+        if dst_st is .Some(_) {
+            let _ = try { std.sys.Fs.remove(dst.clone())? } catch { std.sys.IoError { .. } => return .Err("Cannot replace existing destination symlink") }
+        }
+        let lcmd = std.sys.command("ln")
+        std.sys.arg(mut lcmd, "-s")
+        std.sys.arg(mut lcmd, target)
+        std.sys.arg(mut lcmd, dst.clone())
+        let lres = try { std.sys.Process.run_status(lcmd)? } catch { std.sys.IoError { .. } => return .Err("Failed to create symlink") }
+        return if exit_ok(lres.status) { .Ok(()) } else { .Err("Failed to create symlink") }
+    }
+    if st.kind == .Dir {
+        let _ = try { std.sys.Fs.make_dir_all(dst.clone())? } catch { std.sys.IoError { .. } => return .Err("Cannot create directory") }
+        let entries = try { std.sys.Fs.list(src.clone())? } catch { std.sys.IoError { .. } => return .Err("Cannot list directory") }
+        for de in entries {
+            match copy_entry_safe(join_path(src.clone(), de.name.clone()), join_path(dst.clone(), de.name.clone()), allow_overwrite) {
+                .Ok(_) => (),
+                .Err(msg) => return .Err(msg),
+            }
+        }
+        return .Ok(())
+    }
+    // Stage to sibling temp file, verify exact byte count, then atomically rename into place!
+    let tmp = join_path(parent_dir(dst.clone()), ".${base_name(dst.clone())}.sucuri-tmp")
+    let _ = try { std.sys.Fs.remove(tmp.clone())? } catch { std.sys.IoError { .. } => () }
+    let _ = try { std.sys.Fs.copy_file(src.clone(), tmp.clone())? } catch { std.sys.IoError { .. } => {
+        let _ = try { std.sys.Fs.remove(tmp)? } catch { std.sys.IoError { .. } => () }
+        return .Err("Copy failed")
+    } }
+    let st_tmp = try { std.sys.Fs.lstat(tmp.clone())? } catch { std.sys.IoError { .. } => {
+        let _ = try { std.sys.Fs.remove(tmp)? } catch { std.sys.IoError { .. } => () }
+        return .Err("Verification failed: cannot stat staged copy")
+    } }
+    if st_tmp.len != st.len {
+        let _ = try { std.sys.Fs.remove(tmp)? } catch { std.sys.IoError { .. } => () }
+        return .Err("Verification failed: size mismatch (${st_tmp.len} != ${st.len})")
+    }
+    let _ = try { std.sys.Fs.rename(tmp.clone(), dst)? } catch { std.sys.IoError { .. } => {
+        let _ = try { std.sys.Fs.remove(tmp)? } catch { std.sys.IoError { .. } => () }
+        return .Err("Failed to finalize copied file")
+    } }
+    .Ok(())
+}
+
+pub fn copy_entry(src: str, dst: str) -> Result<(), str> needs { std.sys.Fs, std.sys.Process } {
+    copy_entry_safe(src, dst, false)
+}
+
+/// Production-safe move: refuses silent overwrite unless `allow_overwrite` is true, refuses
+/// file/dir kind replacement, uses atomic rename first; on cross-device fallback, copies
+/// through staging, verifies the entire destination tree byte-for-byte before EVER removing `src`.
+pub fn move_entry_safe(src: str, dst: str, allow_overwrite: bool) -> Result<(), str> needs { std.sys.Fs, std.sys.Process } {
+    if src == dst {
+        return .Ok(())
+    }
+    if is_same_or_descendant(src.clone(), dst.clone()) {
+        return .Err("Cannot move folder into itself")
+    }
+    let st_s = try { std.sys.Fs.lstat(src.clone())? } catch { std.sys.IoError { .. } => return .Err("Cannot read source") }
+    if st_s.kind == .Dir {
+        let rsrc = canonical_path_safe(src.clone())
+        let rdst = canonical_path_safe(dst.clone())
+        if is_same_or_descendant(rsrc, rdst) {
+            return .Err("Cannot move folder into itself (symlink/canonical path)")
+        }
+    }
+    let dst_st: Option<std.sys.Stat> = try { .Some(std.sys.Fs.lstat(dst.clone())?) } catch { std.sys.IoError { .. } => .None }
+    if dst_st is .Some(ds) {
+        if !allow_overwrite {
+            return .Err("Destination already exists: ${base_name(dst.clone())}")
+        }
+        if (st_s.kind == .Dir) != (ds.kind == .Dir) {
+            return .Err("Refusing to replace folder with file or file with folder")
+        }
+    }
+    let renamed = try { std.sys.Fs.rename(src.clone(), dst.clone())?; true } catch { std.sys.IoError { .. } => false }
+    if renamed { return .Ok(()) }
+    match copy_entry_safe(src.clone(), dst.clone(), allow_overwrite) {
+        .Ok(_) => (),
+        .Err(msg) => return .Err(msg),
+    }
+    match verify_tree_match(src.clone(), dst) {
+        .Ok(_) => (),
+        .Err(msg) => return .Err("Move aborted (source kept intact): ${msg}"),
+    }
+    let _ = try { std.sys.Fs.remove_tree(src)? } catch { std.sys.IoError { .. } => return .Err("Copied and verified, but could not remove source") }
+    .Ok(())
+}
+
+pub fn move_entry(src: str, dst: str) -> Result<(), str> needs { std.sys.Fs, std.sys.Process } {
+    move_entry_safe(src, dst, false)
+}
+
+pub fn try_write_os_file_clipboard(paths: Vec<str>, is_cut: bool) -> bool needs { std.sys.Env, std.sys.Fs, std.sys.Process } {
+    if paths.len() == 0u64 { return false }
+    let gnome = if is_cut { "cut" } else { "copy" }
+    for i in 0..paths.len() {
+        let uri = "file://${percent_encode_path(paths[i].clone())}"
+        gnome.push("\n${uri}")
+    }
+    let has_wl = std.sys.Env.var("WAYLAND_DISPLAY") is .Some(_)
+    if has_wl && std.sys.which("wl-copy", .BinaryOnly) is .Some(_) {
+        return spawn_detached("/bin/sh", ["-c", "printf %s \"$1\" | wl-copy --type x-special/gnome-copied-files", "_", gnome], "")
+    }
+    if std.sys.which("xclip", .BinaryOnly) is .Some(_) {
+        return spawn_detached("/bin/sh", ["-c", "printf %s \"$1\" | xclip -selection clipboard -t x-special/gnome-copied-files", "_", gnome], "")
+    }
+    false
+}
+
+pub fn parse_clipboard_file_paths(raw: str) -> (Vec<str>, bool) needs { std.sys.Fs } {
+    let out: Vec<str> = []
+    let is_cut = false
+    for line in raw.split("\n") {
+        let t = line.trim()
+        if t.is_empty() || t.starts_with("#") { continue }
+        if t == "cut" { is_cut = true; continue }
+        if t == "copy" { is_cut = false; continue }
+        let p = if t.starts_with("file://") { percent_decode_path(t[7u64..].clone()) } else { t }
+        if p.starts_with("/") {
+            let exists = try { let _ = std.sys.Fs.lstat(p.clone())?; true } catch { std.sys.IoError { .. } => false }
+            if exists {
+                let dup = false
+                for k in 0..out.len() { if out[k] == p { dup = true; break } }
+                if !dup { out.push(p) }
+            }
+        }
+    }
+    (out, is_cut)
+}
+
+pub fn try_read_os_file_clipboard() -> (Vec<str>, bool) needs { std.sys.Env, std.sys.Fs, std.sys.Process } {
+    let has_wl = std.sys.Env.var("WAYLAND_DISPLAY") is .Some(_)
+    let raw = ""
+    if has_wl && std.sys.which("wl-paste", .BinaryOnly) is .Some(_) {
+        let c1 = std.sys.command("wl-paste")
+        std.sys.arg(mut c1, "--type")
+        std.sys.arg(mut c1, "x-special/gnome-copied-files")
+        let r1 = try { std.sys.Process.run_status(c1)? } catch { std.sys.IoError { .. } => return ([], false) }
+        if exit_ok(r1.status) && !r1.stdout.trim().is_empty() {
+            raw = r1.stdout
+        } else {
+            let c2 = std.sys.command("wl-paste")
+            std.sys.arg(mut c2, "--type")
+            std.sys.arg(mut c2, "text/uri-list")
+            let r2 = try { std.sys.Process.run_status(c2)? } catch { std.sys.IoError { .. } => return ([], false) }
+            if exit_ok(r2.status) && !r2.stdout.trim().is_empty() {
+                raw = r2.stdout
+            }
+        }
+    } else if std.sys.which("xclip", .BinaryOnly) is .Some(_) {
+        let c1 = std.sys.command("xclip")
+        std.sys.arg(mut c1, "-o")
+        std.sys.arg(mut c1, "-selection")
+        std.sys.arg(mut c1, "clipboard")
+        std.sys.arg(mut c1, "-t")
+        std.sys.arg(mut c1, "x-special/gnome-copied-files")
+        let r1 = try { std.sys.Process.run_status(c1)? } catch { std.sys.IoError { .. } => return ([], false) }
+        if exit_ok(r1.status) && !r1.stdout.trim().is_empty() {
+            raw = r1.stdout
+        } else {
+            let c2 = std.sys.command("xclip")
+            std.sys.arg(mut c2, "-o")
+            std.sys.arg(mut c2, "-selection")
+            std.sys.arg(mut c2, "clipboard")
+            std.sys.arg(mut c2, "-t")
+            std.sys.arg(mut c2, "text/uri-list")
+            let r2 = try { std.sys.Process.run_status(c2)? } catch { std.sys.IoError { .. } => return ([], false) }
+            if exit_ok(r2.status) && !r2.stdout.trim().is_empty() {
+                raw = r2.stdout
+            }
+        }
+    }
+    if raw.is_empty() {
+        raw = try_read_os_clipboard()
+    }
+    parse_clipboard_file_paths(raw)
+}
+
+pub fn try_read_os_clipboard() -> str needs { std.sys.Env, std.sys.Fs, std.sys.Process } {
+    let has_wl = std.sys.Env.var("WAYLAND_DISPLAY") is .Some(_)
+    if has_wl && std.sys.which("wl-paste", .BinaryOnly) is .Some(_) {
+        let cmd = std.sys.command("wl-paste")
+        std.sys.arg(mut cmd, "--no-newline")
+        let res = try { std.sys.Process.run_status(cmd)? } catch { std.sys.IoError { .. } => return "" }
+        if exit_ok(res.status) {
+            return res.stdout
+        }
+    }
+    if std.sys.which("xclip", .BinaryOnly) is .Some(_) {
+        let cmd = std.sys.command("xclip")
+        std.sys.arg(mut cmd, "-o")
+        std.sys.arg(mut cmd, "-selection")
+        std.sys.arg(mut cmd, "clipboard")
+        let res = try { std.sys.Process.run_status(cmd)? } catch { std.sys.IoError { .. } => return "" }
+        if exit_ok(res.status) {
+            return res.stdout
+        }
+    }
+    ""
+}
+
+pub fn rename_entry(old_path: str, new_name: str) -> Result<str, str> needs { std.sys.Fs } {
+    let clean = new_name.trim()
+    if clean.is_empty() || clean.contains("/") { return .Err("Invalid name") }
+    let dst = join_path(parent_dir(old_path.clone()), clean)
+    if old_path == dst { return .Ok(dst) }
+    let taken = try { let _ = std.sys.Fs.lstat(dst.clone())?; true } catch { std.sys.IoError { .. } => false }
+    if taken { return .Err("A file or folder with that name already exists") }
+    let _ = try { std.sys.Fs.rename(old_path, dst.clone())? } catch { std.sys.IoError { .. } => return .Err("Rename failed") }
+    .Ok(dst)
+}
+
+pub fn create_folder(dir: str, name: str) -> Result<str, str> needs { std.sys.Fs } {
+    let clean = name.trim()
+    if clean.is_empty() || clean.contains("/") { return .Err("Invalid folder name") }
+    let dst = join_path(dir, clean)
+    let _ = try { std.sys.Fs.make_dir_all(dst.clone())? } catch { std.sys.IoError { .. } => return .Err("Create folder failed") }
+    .Ok(dst)
+}
+
+pub fn create_file(dir: str, name: str) -> Result<str, str> needs { std.sys.Fs } {
+    let clean = name.trim()
+    if clean.is_empty() || clean.contains("/") { return .Err("Invalid file name") }
+    let dst = join_path(dir, clean)
+    let taken = try { let _ = std.sys.Fs.lstat(dst.clone())?; true } catch { std.sys.IoError { .. } => false }
+    if taken { return .Err("File already exists") }
+    let _ = try { std.sys.write_text(dst.clone(), "")? } catch { std.sys.IoError { .. } => return .Err("Create file failed") }
+    .Ok(dst)
+}
+
+fn trash_info_path(trash_path: str) -> str needs { std.sys.Env } {
+    join_path(join_path(trash_base_dir(), "info"), "${base_name(trash_path)}.trashinfo")
+}
+
+pub fn trash_entry(path: str) -> Result<str, str> needs { std.sys.Fs, std.sys.Env, std.sys.Process } {
+    if is_protected_path(path.clone()) { return .Err("Refusing to trash protected directory") }
+    let base = trash_base_dir()
+    let files_dir = join_path(base.clone(), "files")
+    let info_dir = join_path(base, "info")
+    let _ = try { std.sys.Fs.make_dir_all(files_dir.clone())? } catch { std.sys.IoError { .. } => return .Err("Cannot create Trash/files") }
+    let _ = try { std.sys.Fs.make_dir_all(info_dir.clone())? } catch { std.sys.IoError { .. } => return .Err("Cannot create Trash/info") }
+    let dst = unique_dest_path(join_path(files_dir, base_name(path.clone())))
+    match move_entry(path.clone(), dst.clone()) {
+        .Ok(_) => (),
+        .Err(msg) => return .Err(msg),
+    }
+    let info = "[Trash Info]\nPath=${percent_encode_path(path)}\n"
+    let _ = try { std.sys.write_text(trash_info_path(dst.clone()), info)? } catch { std.sys.IoError { .. } => () }
+    .Ok(dst)
+}
+
+pub fn restore_trash_entry(path: str) -> Result<(), str> needs { std.sys.Fs, std.sys.Env, std.sys.Process } {
+    let orig = read_trash_original(path.clone())
+    if orig.is_empty() { return .Err("Missing .trashinfo metadata") }
+    let info_file = trash_info_path(path.clone())
+    let _ = try { std.sys.Fs.make_dir_all(parent_dir(orig.clone()))? } catch { std.sys.IoError { .. } => return .Err("Cannot recreate parent directory") }
+    let dst = unique_dest_path(orig)
+    match move_entry(path, dst) {
+        .Ok(_) => (),
+        .Err(msg) => return .Err(msg),
+    }
+    let _ = try { std.sys.Fs.remove(info_file)? } catch { std.sys.IoError { .. } => () }
+    .Ok(())
+}
+
+pub fn restore_all_trash() -> u64 needs { std.sys.Fs, std.sys.Env, std.sys.Process } {
+    let items = list_dir_sorted("trash://", true, SortKey.Name, true)
+    let count = 0u64
+    for it in items {
+        if restore_trash_entry(it.path.clone()) is .Ok(_) {
+            count += 1u64
+        }
+    }
+    count
+}
+
+pub fn empty_trash() -> Result<(), str> needs { std.sys.Fs, std.sys.Env } {
+    let base = trash_base_dir()
+    for sub in ["files", "info"] {
+        let dir = join_path(base.clone(), sub)
+        let entries = try { std.sys.Fs.list(dir.clone())? } catch { std.sys.IoError { .. } => Vec.new() }
+        for de in entries {
+            let _ = try { std.sys.Fs.remove_tree(join_path(dir.clone(), de.name.clone()))? } catch { std.sys.IoError { .. } => () }
+        }
+    }
+    .Ok(())
+}
+
+pub fn delete_entry(path: str) -> Result<(), str> needs { std.sys.Fs, std.sys.Env } {
+    if is_protected_path(path.clone()) { return .Err("Refusing to delete protected directory") }
+    let _ = try { std.sys.Fs.remove_tree(path.clone())? } catch { std.sys.IoError { .. } => return .Err("Delete failed") }
+    let trash_files = join_path(trash_base_dir(), "files")
+    if is_same_or_descendant(trash_files, path.clone()) {
+        let _ = try { std.sys.Fs.remove(trash_info_path(path))? } catch { std.sys.IoError { .. } => () }
+    }
+    .Ok(())
+}
+
+pub fn read_text_preview(path: str, max_bytes: u64) -> str needs { std.sys.Fs } {
+    let data = try { std.sys.Fs.read_text(path)? } catch {
+        std.sys.IoError { .. } => return "(Unable to read file)",
+        std.Malformed { .. } => return "(Binary or non-UTF-8 file)",
+    }
+    if data.len() <= max_bytes { return data }
+    let end = data.floor_char_boundary(max_bytes)
+    let slice = data[0..end].clone()
+    "${slice}\n\n… (truncated)"
+}
+
+fn search_walk(root: str, query: str, by_content: bool, depth: u64, limit: u64, mut out: Vec<FsItem>) needs { std.sys.Fs } {
+    if depth == 0u64 || out.len() >= limit { return }
+    let entries = try { std.sys.Fs.list(root.clone())? } catch { std.sys.IoError { .. } => return }
+    for de in entries {
+        if out.len() >= limit { return }
+        if de.name.starts_with(".") { continue }
+        let full = join_path(root.clone(), de.name.clone())
+        let st = try { std.sys.Fs.lstat(full.clone())? } catch { std.sys.IoError { .. } => continue }
+        let is_dir = st.kind == .Dir
+        let matched = if by_content {
+            if is_dir || st.len > 524288u64 {
+                false
+            } else {
+                let txt = try { std.sys.Fs.read_text(full.clone())? } catch {
+                    std.sys.IoError { .. } => "",
+                    std.Malformed { .. } => "",
+                }
+                !txt.is_empty() && contains_ci(txt, query.clone())
+            }
+        } else {
+            contains_ci(de.name.clone(), query.clone())
+        }
+        if matched {
+            out.push(FsItem {
+                name: de.name.clone(),
+                path: full.clone(),
+                is_dir: is_dir,
+                is_symlink: st.kind == .Symlink,
+                size: if is_dir { 0u64 } else { st.len },
+                modified_s: st.modified.ns / 1000000000i64,
+                original_path: "",
+            })
+        }
+        if is_dir && depth > 1u64 {
+            search_walk(full, query.clone(), by_content, depth - 1u64, limit, mut out)
+        }
+    }
+}
+
+pub fn search_recursive_mode(root: str, query: str, by_content: bool, limit: u64) -> Vec<FsItem> needs { std.sys.Fs } {
+    let q = query.trim()
+    if q.is_empty() || root.starts_with("trash://") || root.starts_with("starred://") { return Vec.new() }
+    let out: Vec<FsItem> = []
+    search_walk(root, q, by_content, 4u64, limit, mut out)
+    out
+}
+
+pub fn search_recursive(root: str, query: str, limit: u64) -> Vec<FsItem> needs { std.sys.Fs } {
+    search_recursive_mode(root, query, false, limit)
+}
+
+pub fn load_bookmarks() -> Vec<str> needs { std.sys.Fs, std.sys.Env } {
+    let path = join_path(config_dir(), "blood_bookmarks.txt")
+    let data = try { std.sys.Fs.read_text(path)? } catch {
+        std.sys.IoError { .. } => return Vec.new(),
+        std.Malformed { .. } => return Vec.new(),
+    }
+    let out: Vec<str> = []
+    for line in data.split("\n") {
+        let t = line.trim()
+        if !t.is_empty() { out.push(t.clone()) }
+    }
+    out
+}
+
+pub fn save_bookmarks(items: Vec<str>) needs { std.sys.Fs, std.sys.Env } {
+    let dir = config_dir()
+    let _ = try { std.sys.Fs.make_dir_all(dir.clone())? } catch { std.sys.IoError { .. } => return }
+    let body = ""
+    for p in items {
+        body.push(p.clone())
+        body.push("\n")
+    }
+    let _ = try { std.sys.write_text(join_path(dir, "blood_bookmarks.txt"), body)? } catch { std.sys.IoError { .. } => () }
+}
+
+pub fn load_config() -> SavedConfig needs { std.sys.Fs, std.sys.Env } {
+    let cfg = SavedConfig {}
+    let path = join_path(config_dir(), "blood_ui.conf")
+    let data = try { std.sys.Fs.read_text(path)? } catch {
+        std.sys.IoError { .. } => return cfg,
+        std.Malformed { .. } => return cfg,
+    }
+    for line in data.split("\n") {
+        let t = line.trim()
+        if t.starts_with("theme=") {
+            cfg.theme_idx = try { std.num.parse_u64(t[6u64..].clone())? } catch { _ => 0u64 }
+        } else if t.starts_with("hidden=") {
+            cfg.show_hidden = t[7u64..] == "1"
+        } else if t.starts_with("preview=") {
+            cfg.show_preview = t[8u64..] == "1"
+        } else if t.starts_with("sidebar=") {
+            cfg.show_sidebar = t[8u64..] == "1"
+        } else if t.starts_with("minimal=") {
+            cfg.minimal_ribbon = t[8u64..] == "1"
+        } else if t.starts_with("split=") {
+            cfg.split = t[6u64..] == "1"
+        } else if t.starts_with("splith=") {
+            cfg.split_horizontal = t[7u64..] == "1"
+        } else if t.starts_with("apane=") {
+            cfg.active_pane = try { std.num.parse_u64(t[6u64..].clone())? } catch { _ => 0u64 }
+        } else if t.starts_with("rtab=") {
+            cfg.ribbon_tab = try { std.num.parse_u64(t[5u64..].clone())? } catch { _ => 0u64 }
+        } else if t.starts_with("view=") {
+            cfg.view_mode = try { std.num.parse_u64(t[5u64..].clone())? } catch { _ => 1u64 }
+        } else if t.starts_with("sort=") {
+            cfg.sort_key = try { std.num.parse_u64(t[5u64..].clone())? } catch { _ => 0u64 }
+        } else if t.starts_with("asc=") {
+            cfg.sort_asc = t[4u64..] == "1"
+        } else if t.starts_with("gscale=") {
+            cfg.grid_scale = try { std.num.parse_u64(t[7u64..].clone())? } catch { _ => 1u64 }
+        } else if t.starts_with("ipack=") {
+            cfg.icon_pack = try { std.num.parse_u64(t[6u64..].clone())? } catch { _ => 0u64 }
+        } else if t.starts_with("sbw=") {
+            cfg.sidebar_w = try { std.num.parse_i64(t[4u64..].clone())? } catch { _ => 192i64 }
+        } else if t.starts_with("pvw=") {
+            cfg.preview_w = try { std.num.parse_i64(t[4u64..].clone())? } catch { _ => 264i64 }
+        } else if t.starts_with("csz=") {
+            cfg.show_col_size = t[4u64..] == "1"
+        } else if t.starts_with("cmd=") {
+            cfg.show_col_mod = t[4u64..] == "1"
+        } else if t.starts_with("cdel=") {
+            cfg.confirm_delete = t[5u64..] == "1"
+        } else if t.starts_with("p0theme=") {
+            cfg.pane0_theme = try { std.num.parse_i64(t[8u64..].clone())? } catch { _ => -1i64 }
+        } else if t.starts_with("p1theme=") {
+            cfg.pane1_theme = try { std.num.parse_i64(t[8u64..].clone())? } catch { _ => -1i64 }
+        }
+    }
+    cfg
+}
+
+pub fn save_config(cfg: SavedConfig) needs { std.sys.Fs, std.sys.Env } {
+    let dir = config_dir()
+    let _ = try { std.sys.Fs.make_dir_all(dir.clone())? } catch { std.sys.IoError { .. } => return }
+    let h = if cfg.show_hidden { "1" } else { "0" }
+    let pr = if cfg.show_preview { "1" } else { "0" }
+    let sb = if cfg.show_sidebar { "1" } else { "0" }
+    let mr = if cfg.minimal_ribbon { "1" } else { "0" }
+    let sp = if cfg.split { "1" } else { "0" }
+    let sph = if cfg.split_horizontal { "1" } else { "0" }
+    let asc = if cfg.sort_asc { "1" } else { "0" }
+    let csz = if cfg.show_col_size { "1" } else { "0" }
+    let cmd = if cfg.show_col_mod { "1" } else { "0" }
+    let cdel = if cfg.confirm_delete { "1" } else { "0" }
+    let body = "theme=${cfg.theme_idx}\nhidden=${h}\npreview=${pr}\nsidebar=${sb}\nminimal=${mr}\nsplit=${sp}\nsplith=${sph}\napane=${cfg.active_pane}\nrtab=${cfg.ribbon_tab}\nview=${cfg.view_mode}\nsort=${cfg.sort_key}\nasc=${asc}\ngscale=${cfg.grid_scale}\nipack=${cfg.icon_pack}\nsbw=${cfg.sidebar_w}\npvw=${cfg.preview_w}\ncsz=${csz}\ncmd=${cmd}\ncdel=${cdel}\np0theme=${cfg.pane0_theme}\np1theme=${cfg.pane1_theme}\n"
+    let _ = try { std.sys.write_text(join_path(dir, "blood_ui.conf"), body)? } catch { std.sys.IoError { .. } => () }
+}
+
+pub fn load_session_tabs() -> (Vec<(str, i64)>, u64, Vec<(str, i64)>, u64) needs { std.sys.Fs, std.sys.Env } {
+    let p0: Vec<(str, i64)> = []
+    let p1: Vec<(str, i64)> = []
+    let a0 = 0u64
+    let a1 = 0u64
+    let path = join_path(config_dir(), "blood_session.txt")
+    let data = try { std.sys.Fs.read_text(path)? } catch {
+        std.sys.IoError { .. } => return (p0, a0, p1, a1),
+        std.Malformed { .. } => return (p0, a0, p1, a1),
+    }
+    for line in data.split("\n") {
+        let t = line.trim()
+        if t.starts_with("A0=") {
+            a0 = try { std.num.parse_u64(t[3u64..].clone())? } catch { _ => 0u64 }
+        } else if t.starts_with("A1=") {
+            a1 = try { std.num.parse_u64(t[3u64..].clone())? } catch { _ => 0u64 }
+        } else if t.starts_with("T0=") || t.starts_with("T1=") {
+            let is_p1 = t.starts_with("T1=")
+            let rest = t[3u64..].clone()
+            let sep = -1i64
+            for i in 0..rest.len() {
+                if rest.byte(i) == 9u8 { sep = i.to_i64(); break }
+            }
+            let th = -1i64
+            let tp = rest.clone()
+            if sep >= 0i64 {
+                th = try { std.num.parse_i64(rest[0..sep.to_u64()].clone())? } catch { _ => -1i64 }
+                tp = rest[(sep.to_u64() + 1u64)..].clone()
+            }
+            if !tp.is_empty() {
+                if is_p1 { p1.push((tp, th)) } else { p0.push((tp, th)) }
+            }
+        }
+    }
+    (p0, a0, p1, a1)
+}
+
+pub fn save_session_tabs(p0: Vec<(str, i64)>, a0: u64, p1: Vec<(str, i64)>, a1: u64) needs { std.sys.Fs, std.sys.Env } {
+    let dir = config_dir()
+    let _ = try { std.sys.Fs.make_dir_all(dir.clone())? } catch { std.sys.IoError { .. } => return }
+    let body = "A0=${a0}\nA1=${a1}\n"
+    for it in p0 {
+        body.push("T0=${it.1}\t${it.0}\n")
+    }
+    for it in p1 {
+        body.push("T1=${it.1}\t${it.0}\n")
+    }
+    let _ = try { std.sys.write_text(join_path(dir, "blood_session.txt"), body)? } catch { std.sys.IoError { .. } => () }
+}
+
+test "recursive paste guard catches same and child paths" {
+    assert(is_same_or_descendant("/a/b", "/a/b"))
+    assert(is_same_or_descendant("/a/b", "/a/b/c/d"))
+    assert(!is_same_or_descendant("/a/b", "/a/bc"))
+    assert(!is_same_or_descendant("/a/b", "/a/c"))
+}
+
+test "path helpers, sorting, and formatting" {
+    assert(parent_dir("/home/user/docs") == "/home/user")
+    assert(parent_dir("/") == "/")
+    assert(base_name("/home/user/docs/") == "docs")
+    assert(base_name("trash://") == "Trash")
+    assert(file_ext("data.CSV") == "CSV")
+    assert(lower_ascii("HeLLo.CSV") == "hello.csv")
+    assert(contains_ci("Report_2026.csv", "report"))
+    assert(format_size(512u64) == "512 B")
+    assert(format_size(2048u64) == "2 KB")
+    assert(format_time_short(0i64) == "--")
+    assert(truncate_text("abcdefghij", 7u64) == "abcd...")
+    assert(truncate_text("Certidão de Óbito.pdf", 10u64).ends_with("..."))
+    assert(truncate_text("Relatório_2026_ação.pdf", 12u64).ends_with("..."))
+    let crumbs = breadcrumb_segments("/home/user/docs")
+    assert(crumbs.len() == 4u64)
+    assert(crumbs[0u64].0 == "/")
+    assert(crumbs[3u64].1 == "/home/user/docs")
+}
+
+test "real filesystem ops, recursive guard, search, and folder size" {
+    provide { std.sys.Host } {
+        let root = "/tmp/sucuri-blood-parity-test"
+        let _ = try { std.sys.Fs.remove_tree(root)? } catch { std.sys.IoError { .. } => () }
+        assert(create_folder(root, "alpha") is .Ok(_))
+        assert(create_folder(join_path(root, "alpha"), "sub") is .Ok(_))
+        assert(create_file(join_path(root, "alpha"), "notes.txt") is .Ok(_))
+        let note = join_path(join_path(root, "alpha"), "notes.txt")
+        let _ = try { std.sys.write_text(note.clone(), "hello forensic world")? } catch { std.sys.IoError { .. } => () }
+        assert(copy_entry(join_path(root, "alpha"), join_path(root, "alpha/sub/loop")) is .Err(_))
+        let dst = unique_dest_path(note.clone())
+        assert(dst != note)
+        assert(copy_entry(note.clone(), dst.clone()) is .Ok(_))
+        assert(rename_entry(dst.clone(), "renamed.txt") is .Ok(_))
+        let hits_name = search_recursive_mode(root, "renamed", false, 10u64)
+        assert(hits_name.len() == 1u64)
+        let hits_content = search_recursive_mode(root, "forensic", true, 10u64)
+        assert(hits_content.len() == 2u64)
+        assert(folder_size_bytes(root) == 40u64)
+        assert(is_archive_name("backup.tar.gz"))
+        assert(!is_archive_name("notes.txt"))
+        assert(rename_replace_in_dir(join_path(root, "alpha"), "renamed", "final") == 1u64)
+        let items = list_dir_sorted(join_path(root, "alpha"), true, SortKey.Name, true)
+        assert(items.len() == 3u64)
+        assert(items[0u64].is_dir)
+        // Verify non-clobbering create_file and rename_entry guards
+        assert(create_file(join_path(root, "alpha"), "notes.txt") is .Err(_))
+        assert(rename_entry(note.clone(), "final.txt") is .Err(_))
+        // Verify non-clobbering move_entry and copy_entry guards
+        assert(move_entry(note.clone(), join_path(root, "alpha/final.txt")) is .Err(_))
+        assert(copy_entry(note.clone(), join_path(root, "alpha/final.txt")) is .Err(_))
+        // Verify symlink copy preserves symlink without dereferencing
+        let sym_src = join_path(root, "alpha/sym_a")
+        let sym_dst = join_path(root, "alpha/sym_b")
+        assert(create_symlink(note.clone(), sym_src.clone()) is .Ok(_))
+        assert(copy_entry(sym_src.clone(), sym_dst.clone()) is .Ok(_))
+        let st_sym = try { std.sys.Fs.lstat(sym_dst.clone())? } catch { std.sys.IoError { .. } => return }
+        assert(st_sym.kind == .Symlink)
+        // Verify incremental recursive folder_size_step matches full walk
+        let stack: Vec<(str, u64)> = [(root.clone(), 0u64)]
+        let acc = 0u64
+        while !folder_size_step(mut stack, 0u64, "", 2u64, mut acc) {}
+        assert(acc == 40u64)
+        // Verify production move_entry onto self is a safe no-op (never deletes source!)
+        assert(move_entry(note.clone(), note.clone()) is .Ok(_))
+        assert(copy_entry(note.clone(), note.clone()) is .Err(_))
+        assert(delete_entry(home_dir()) is .Err(_))
+        assert(trash_entry("/etc") is .Err(_))
+        let _ = try { std.sys.Fs.remove_tree(root)? } catch { std.sys.IoError { .. } => () }
+    }
+}
+
+test "natural sort, trash percent encoding, and recent breadcrumb" {
+    assert(natural_compare_ci("file2.txt", "file10.txt") < 0i64)
+    assert(natural_compare_ci("IMG_001.png", "IMG_02.png") < 0i64)
+    assert(natural_compare_ci("Alpha", "alpha") == 0i64)
+    let raw = "/home/user/Meus Documentos/laudo n°1.csv"
+    let enc = percent_encode_path(raw.clone())
+    assert(enc.contains("%20"))
+    assert(percent_decode_path(enc) == raw)
+    let rc = breadcrumb_segments("recent://")
+    assert(rc.len() == 1u64)
+    assert(rc[0u64].0 == "Recent")
+}

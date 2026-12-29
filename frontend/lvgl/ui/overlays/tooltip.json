@@ -1,0 +1,48 @@
+{
+  "overlays": [
+    {
+      "id": "tooltip",
+      "title": "Tooltip",
+      "modal": false,
+      "root": {
+        "id": "tooltip_panel",
+        "kind": "obj",
+        "classes": [
+          "tooltip_panel"
+        ],
+        "size": {
+          "width": "content",
+          "height": "content"
+        },
+        "layout": {
+          "type": "flex",
+          "flex": {
+            "flow": "row",
+            "cross_place": "center"
+          },
+          "align": "top_left",
+          "offset": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        "children": [
+          {
+            "id": "tooltip_label",
+            "kind": "label",
+            "classes": [
+              "tooltip_label"
+            ],
+            "size": {
+              "width": "content",
+              "height": "content"
+            },
+            "properties": {
+              "text": ""
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

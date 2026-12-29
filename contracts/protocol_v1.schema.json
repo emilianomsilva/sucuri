@@ -1,0 +1,414 @@
+{
+  "$schema": "https://json-schema.org/draft-2020-12/schema",
+  "$id": "sucuri/protocol-v1",
+  "title": "Sucuri Protocol v1",
+  "description": "Length-prefixed JSON RPC between UI core and backend workers. Language- and OS-agnostic.",
+  "x-protocol": {
+    "version": 1,
+    "framing": "length-prefixed-json",
+    "length_prefix_bytes": 4,
+    "length_prefix_byte_order": "big",
+    "encoding": "utf-8",
+    "max_frame_bytes": 16777216,
+    "min_frame_bytes": 1,
+    "path_encoding": "utf-8",
+    "path_normalization": "adapter-boundary",
+    "request_id_type": "string",
+    "max_inflight_requests": 32,
+    "startup_timeout_ms": 10000,
+    "request_timeout_ms": 30000,
+    "shutdown_timeout_ms": 5000
+  },
+  "$defs": {
+    "protocolVersion": {
+      "const": 1
+    },
+    "errorCode": {
+      "enum": [
+        "invalid_request",
+        "unsupported_method",
+        "unsupported_version",
+        "invalid_path",
+        "not_found",
+        "permission_denied",
+        "already_exists",
+        "conflict",
+        "cancelled",
+        "timeout",
+        "overloaded",
+        "closed",
+        "io_error",
+        "internal_error"
+      ]
+    },
+    "wireError": {
+      "type": "object",
+      "required": [
+        "code",
+        "message",
+        "retryable"
+      ],
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/errorCode"
+        },
+        "message": {
+          "type": "string"
+        },
+        "retryable": {
+          "type": "boolean"
+        },
+        "details": {
+          "type": "object"
+        }
+      }
+    },
+    "request": {
+      "type": "object",
+      "required": [
+        "type",
+        "id",
+        "method",
+        "params"
+      ],
+      "properties": {
+        "type": {
+          "const": "request"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "method": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$"
+        },
+        "params": {
+          "type": "object"
+        }
+      }
+    },
+    "response": {
+      "type": "object",
+      "required": [
+        "type",
+        "id",
+        "result"
+      ],
+      "properties": {
+        "type": {
+          "const": "response"
+        },
+        "id": {
+          "type": "string"
+        },
+        "result": {}
+      }
+    },
+    "event": {
+      "type": "object",
+      "required": [
+        "type",
+        "event",
+        "seq",
+        "params"
+      ],
+      "properties": {
+        "type": {
+          "const": "event"
+        },
+        "event": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "job_id": {},
+        "stream_id": {},
+        "params": {
+          "type": "object"
+        }
+      }
+    },
+    "error": {
+      "type": "object",
+      "required": [
+        "type",
+        "error"
+      ],
+      "properties": {
+        "type": {
+          "const": "error"
+        },
+        "id": {
+          "type": "string"
+        },
+        "job_id": {},
+        "error": {
+          "$ref": "#/$defs/wireError"
+        }
+      }
+    },
+    "controlMethod": {
+      "enum": [
+        "protocol.hello",
+        "protocol.cancel",
+        "protocol.flow",
+        "protocol.shutdown"
+      ]
+    },
+    "protocolHelloParams": {
+      "type": "object",
+      "required": [
+        "protocol_version"
+      ],
+      "properties": {
+        "protocol_version": {
+          "$ref": "#/$defs/protocolVersion"
+        },
+        "client": {
+          "type": "string"
+        },
+        "client_version": {
+          "type": "string"
+        }
+      }
+    },
+    "protocolCancelParams": {
+      "type": "object",
+      "required": [
+        "target"
+      ],
+      "properties": {
+        "target": {}
+      }
+    },
+    "protocolFlowParams": {
+      "type": "object",
+      "required": [
+        "stream_id",
+        "credits"
+      ],
+      "properties": {
+        "stream_id": {},
+        "credits": {
+          "type": "integer"
+        }
+      }
+    },
+    "protocolShutdownParams": {
+      "type": "object"
+    },
+    "modules": {
+      "type": "object",
+      "description": "Method catalog per module (shutdown methods omitted).",
+      "properties": {
+        "archive": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "enum": [
+            "archive.list",
+            "archive.create",
+            "archive.extract"
+          ]
+        },
+        "config": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "enum": [
+            "config.get_settings",
+            "config.save_settings",
+            "config.reset_settings",
+            "config.list_themes",
+            "config.import_theme"
+          ]
+        },
+        "fs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "enum": [
+            "fs.list",
+            "fs.stat",
+            "fs.read_text",
+            "fs.mutate",
+            "fs.set_starred",
+            "fs.starred_paths",
+            "fs.set_emblems",
+            "fs.set_emoji",
+            "fs.get_folder_view",
+            "fs.set_folder_view",
+            "fs.remove_recent",
+            "fs.record_recent",
+            "fs.list_recent",
+            "fs.get_metadata",
+            "fs.set_metadata",
+            "fs.extract_text",
+            "fs.git_status",
+            "fs.probe_media",
+            "fs.admin",
+            "fs.list_trash",
+            "fs.xbel_entries",
+            "fs.import_xbel"
+          ]
+        },
+        "hash": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "enum": [
+            "hash.file"
+          ]
+        },
+        "pty": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "enum": [
+            "pty.open",
+            "pty.write",
+            "pty.resize",
+            "pty.close"
+          ]
+        },
+        "search": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "enum": [
+            "search.start",
+            "search.cancel"
+          ]
+        },
+        "session": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "enum": [
+            "session.save",
+            "session.load"
+          ]
+        },
+        "sizer": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "enum": [
+            "sizer.start",
+            "sizer.stop",
+            "sizer.join"
+          ]
+        },
+        "system": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "enum": [
+            "system.home",
+            "system.search_emojis",
+            "system.places",
+            "system.templates_dir",
+            "system.bookmarks_dir",
+            "system.get_bookmarks",
+            "system.set_bookmarks",
+            "system.drives",
+            "system.mountable",
+            "system.mount",
+            "system.unmount",
+            "system.eject",
+            "system.mount_remote",
+            "system.list_actions",
+            "system.run_action",
+            "system.open_path",
+            "system.open_files",
+            "system.open_terminal",
+            "system.open_editor",
+            "system.run_program",
+            "system.run_program_in_terminal",
+            "system.open_with",
+            "system.exec_args",
+            "system.open_with_app",
+            "system.set_default_app",
+            "system.set_wallpaper",
+            "system.is_default_manager",
+            "system.set_default_manager",
+            "system.log_error",
+            "system.read_log",
+            "system.clipboard_write",
+            "system.clipboard_write_files",
+            "system.clipboard_read_files",
+            "system.clipboard_read_text",
+            "system.clipboard_save_image",
+            "system.set_undo_status"
+          ]
+        },
+        "thumb": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "enum": [
+            "thumb.cache_key",
+            "thumb.cache_get",
+            "thumb.cache_put",
+            "thumb.cache_total",
+            "thumb.cache_evict",
+            "thumb.freedesktop_name",
+            "thumb.generate",
+            "thumb.kind"
+          ]
+        },
+        "transfer": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "enum": [
+            "transfer.start",
+            "transfer.pause",
+            "transfer.resume",
+            "transfer.cancel",
+            "transfer.resolve"
+          ]
+        },
+        "watch": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "enum": [
+            "watch.start",
+            "watch.stop"
+          ]
+        }
+      }
+    }
+  },
+  "anyOf": [
+    {
+      "$ref": "#/$defs/request"
+    },
+    {
+      "$ref": "#/$defs/response"
+    },
+    {
+      "$ref": "#/$defs/event"
+    },
+    {
+      "$ref": "#/$defs/error"
+    }
+  ]
+}

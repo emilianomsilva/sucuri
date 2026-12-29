@@ -1,0 +1,6 @@
+Package {
+    name: "sucuri_bridge"
+    entry: "sucuri_bridge.main"
+    deps: [Dep { name: "image", source: .Blood }, Dep { name: "zip", source: .Blood }, Dep { name: "tar", source: .Blood }, Dep { name: "pty", source: .Blood, allow_ffi: true }]
+    ffi: .Some { value: Ffi { symbols: ["blood_pty_*", "chmod", "chown", "statvfs", "GetFileAttributesW", "SetFileAttributesW", "GetVolumeInformationW", "GetLogicalDrives", "GetDriveTypeW", "GetDiskFreeSpaceExW", "SetErrorMode", "GetActiveWindow", "GetForegroundWindow", "OpenClipboard", "CloseClipboard", "EmptyClipboard", "GetClipboardData", "SetClipboardData", "RegisterClipboardFormatW", "GlobalAlloc", "GlobalLock", "GlobalUnlock", "GlobalFree", "GlobalSize", "DragQueryFileW", "Sleep"], windows: Link { libs: ["kernel32", "user32", "shell32"] } } }
+}

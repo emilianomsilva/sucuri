@@ -1,0 +1,494 @@
+namespace sucuri_ui
+
+@derive(Copy, Eq)
+pub enum FileKind {
+    Dir
+    Code
+    Image
+    Video
+    Audio
+    Pdf
+    Sheet
+    Archive
+    Doc
+    Text
+    Markdown
+    Database
+    Disc
+    Exec
+    Font
+    Slides
+    Other
+}
+
+@derive(Copy)
+pub struct IconAtlas {
+    loaded: bool = false
+    count: u64 = 0u64
+    app_dark: ui.ImageId = ui.ImageId { raw: 0u32 }
+    app_light: ui.ImageId = ui.ImageId { raw: 0u32 }
+    folder: ui.ImageId = ui.ImageId { raw: 0u32 }
+    folder_open: ui.ImageId = ui.ImageId { raw: 0u32 }
+    archive: ui.ImageId = ui.ImageId { raw: 0u32 }
+    audio: ui.ImageId = ui.ImageId { raw: 0u32 }
+    code: ui.ImageId = ui.ImageId { raw: 0u32 }
+    database: ui.ImageId = ui.ImageId { raw: 0u32 }
+    disc: ui.ImageId = ui.ImageId { raw: 0u32 }
+    excel: ui.ImageId = ui.ImageId { raw: 0u32 }
+    exec_bin: ui.ImageId = ui.ImageId { raw: 0u32 }
+    font: ui.ImageId = ui.ImageId { raw: 0u32 }
+    generic: ui.ImageId = ui.ImageId { raw: 0u32 }
+    img: ui.ImageId = ui.ImageId { raw: 0u32 }
+    markdown: ui.ImageId = ui.ImageId { raw: 0u32 }
+    pdf: ui.ImageId = ui.ImageId { raw: 0u32 }
+    powerpoint: ui.ImageId = ui.ImageId { raw: 0u32 }
+    text: ui.ImageId = ui.ImageId { raw: 0u32 }
+    video: ui.ImageId = ui.ImageId { raw: 0u32 }
+    word: ui.ImageId = ui.ImageId { raw: 0u32 }
+}
+
+fn load_png_id(mut sh: ui.Window, path: str) -> ui.ImageId needs { std.sys.Fs, ui.WindowHost } {
+    let raw = try { std.sys.Fs.read(path)? } catch { std.sys.IoError { .. } => return ui.ImageId { raw: 0u32 } }
+    let img = try { image.decode(raw.view_of(), image.Caps {})? } catch { _ => return ui.ImageId { raw: 0u32 } }
+    sh.upload_image(img.pixels.view_of(), img.w.to_u64(), img.h.to_u64())
+}
+
+pub fn load_png_file(mut sh: ui.Window, path: str) -> ui.ImageId needs { std.sys.Fs, ui.WindowHost } {
+    load_png_id(mut sh, path)
+}
+
+pub fn load_image_preview(mut sh: ui.Window, path: str) -> (ui.ImageId, u64, u64) needs { std.sys.Fs, ui.WindowHost } {
+    let raw = try { std.sys.Fs.read(path)? } catch { std.sys.IoError { .. } => return (ui.ImageId { raw: 0u32 }, 0u64, 0u64) }
+    let img = try { image.decode(raw.view_of(), image.Caps {})? } catch { _ => return (ui.ImageId { raw: 0u32 }, 0u64, 0u64) }
+    let id = sh.upload_image(img.pixels.view_of(), img.w.to_u64(), img.h.to_u64())
+    (id, img.w.to_u64(), img.h.to_u64())
+}
+
+pub fn load_image_thumb(mut sh: ui.Window, path: str, max_dim: u64) -> (ui.ImageId, u64, u64) needs { std.sys.Fs, ui.WindowHost } {
+    let st = try { std.sys.Fs.lstat(path.clone())? } catch { std.sys.IoError { .. } => return (ui.ImageId { raw: 0u32 }, 0u64, 0u64) }
+    if st.len > 12582912u64 { return (ui.ImageId { raw: 0u32 }, 0u64, 0u64) }
+    let raw = try { std.sys.Fs.read(path)? } catch { std.sys.IoError { .. } => return (ui.ImageId { raw: 0u32 }, 0u64, 0u64) }
+    let img = try { image.decode(raw.view_of(), image.Caps {})? } catch { _ => return (ui.ImageId { raw: 0u32 }, 0u64, 0u64) }
+    let iw = img.w.to_u64()
+    let ih = img.h.to_u64()
+    if iw == 0u64 || ih == 0u64 { return (ui.ImageId { raw: 0u32 }, 0u64, 0u64) }
+    let max_side = if iw > ih { iw } else { ih }
+    if max_side <= max_dim {
+        let id = sh.upload_image(img.pixels.view_of(), iw, ih)
+        return (id, iw, ih)
+    }
+    let tw = if iw >= ih { max_dim } else { std.num.max<u64>(1u64, (iw * max_dim) / ih) }
+    let th = if ih >= iw { max_dim } else { std.num.max<u64>(1u64, (ih * max_dim) / iw) }
+    let out: Vec<u8> = []
+    for y in 0..th {
+        let sy = (y * ih) / th
+        for x in 0..tw {
+            let sx = (x * iw) / tw
+            let off = (sy * iw + sx) * 4u64
+            if off + 3u64 < img.pixels.len() {
+                out.push(img.pixels[off])
+                out.push(img.pixels[off + 1u64])
+                out.push(img.pixels[off + 2u64])
+                out.push(img.pixels[off + 3u64])
+            }
+        }
+    }
+    let id = sh.upload_image(out.view_of(), tw, th)
+    (id, tw, th)
+}
+
+pub fn find_thumb(cache: Vec<ThumbEntry>, path: str) -> Option<ThumbEntry> {
+    for i in 0..cache.len() {
+        if cache[i].path == path { return .Some(cache[i].clone()) }
+    }
+    .None
+}
+
+fn find_assets_root() -> str needs { std.sys.Env, std.sys.Fs } {
+    if std.sys.Env.var("SUCURI_ASSETS_DIR") is .Some(d) {
+        if !d.is_empty() {
+            let probe = join_path(d.clone(), "filetypes/folder_64.png")
+            let ok = try { let _ = std.sys.Fs.lstat(probe)?; true } catch { std.sys.IoError { .. } => false }
+            if ok { return d }
+        }
+    }
+    let home = home_dir()
+    let cands: Vec<str> = [
+        "assets",
+        join_path(home.clone(), ".local/lib/sucuri/assets"),
+        join_path(home.clone(), ".local/share/sucuri/assets"),
+        "frontend/lvgl/ui/assets",
+        "../lvgl/ui/assets",
+        join_path(home, "github/sucuri/frontend/lvgl/ui/assets"),
+    ]
+    if !std.os.windows() {
+        let exe_p = try { std.sys.Fs.read_link("/proc/self/exe")? } catch { std.sys.IoError { .. } => "" }
+        if !exe_p.is_empty() {
+            cands.push(join_path(parent_dir(exe_p), "assets"))
+        }
+    }
+    for cand in cands {
+        let probe = join_path(cand.clone(), "filetypes/folder_64.png")
+        let ok = try { let _ = std.sys.Fs.lstat(probe)?; true } catch { std.sys.IoError { .. } => false }
+        if ok { return cand.clone() }
+    }
+    ""
+}
+
+pub const ICON_PACK_COUNT: u64 = 11u64
+
+pub fn icon_pack_id(idx: u64) -> str {
+    let i = idx % ICON_PACK_COUNT
+    if i == 1u64 { return "candy" }
+    if i == 2u64 { return "crimson" }
+    if i == 3u64 { return "dusk" }
+    if i == 4u64 { return "ember" }
+    if i == 5u64 { return "forest" }
+    if i == 6u64 { return "grape" }
+    if i == 7u64 { return "mono" }
+    if i == 8u64 { return "neon" }
+    if i == 9u64 { return "ocean" }
+    if i == 10u64 { return "obsidian" }
+    "classic"
+}
+
+pub fn icon_pack_label(idx: u64) -> str {
+    let i = idx % ICON_PACK_COUNT
+    if i == 1u64 { return "Candy 3D" }
+    if i == 2u64 { return "Crimson 3D" }
+    if i == 3u64 { return "Dusk 3D" }
+    if i == 4u64 { return "Ember 3D" }
+    if i == 5u64 { return "Forest 3D" }
+    if i == 6u64 { return "Grape 3D" }
+    if i == 7u64 { return "Mono" }
+    if i == 8u64 { return "Neon 3D" }
+    if i == 9u64 { return "Ocean 3D" }
+    if i == 10u64 { return "Obsidian 3D" }
+    "Classic"
+}
+
+pub fn load_icon_atlas_pack(mut sh: ui.Window, pack_idx: u64) -> IconAtlas needs { std.sys.Fs, std.sys.Env, ui.WindowHost } {
+    let atlas = IconAtlas { loaded: true }
+    let root = find_assets_root()
+    if root.is_empty() { return atlas }
+    let pack = icon_pack_id(pack_idx)
+    let ft = if pack == "classic" {
+        join_path(root.clone(), "filetypes")
+    } else {
+        join_path(join_path(root.clone(), "filetypes/packs"), pack)
+    }
+    let n = 0u64
+    atlas.app_dark = load_png_id(mut sh, join_path(root.clone(), "app_icon_dark_64.png"))
+    if atlas.app_dark.raw != 0u32 { n += 1u64 }
+    atlas.app_light = load_png_id(mut sh, join_path(root, "app_icon_light_64.png"))
+    if atlas.app_light.raw != 0u32 { n += 1u64 }
+    atlas.folder = load_png_id(mut sh, join_path(ft.clone(), "folder_64.png"))
+    if atlas.folder.raw != 0u32 { n += 1u64 }
+    atlas.folder_open = load_png_id(mut sh, join_path(ft.clone(), "folder_open_64.png"))
+    if atlas.folder_open.raw == 0u32 { atlas.folder_open = atlas.folder } else { n += 1u64 }
+    atlas.archive = load_png_id(mut sh, join_path(ft.clone(), "archive_64.png"))
+    if atlas.archive.raw != 0u32 { n += 1u64 }
+    atlas.audio = load_png_id(mut sh, join_path(ft.clone(), "audio_64.png"))
+    if atlas.audio.raw != 0u32 { n += 1u64 }
+    atlas.code = load_png_id(mut sh, join_path(ft.clone(), "code_64.png"))
+    if atlas.code.raw != 0u32 { n += 1u64 }
+    atlas.database = load_png_id(mut sh, join_path(ft.clone(), "database_64.png"))
+    if atlas.database.raw != 0u32 { n += 1u64 }
+    atlas.disc = load_png_id(mut sh, join_path(ft.clone(), "disc_64.png"))
+    if atlas.disc.raw != 0u32 { n += 1u64 }
+    atlas.excel = load_png_id(mut sh, join_path(ft.clone(), "excel_64.png"))
+    if atlas.excel.raw != 0u32 { n += 1u64 }
+    atlas.exec_bin = load_png_id(mut sh, join_path(ft.clone(), "exec_64.png"))
+    if atlas.exec_bin.raw != 0u32 { n += 1u64 }
+    atlas.font = load_png_id(mut sh, join_path(ft.clone(), "font_64.png"))
+    if atlas.font.raw != 0u32 { n += 1u64 }
+    atlas.generic = load_png_id(mut sh, join_path(ft.clone(), "generic_64.png"))
+    if atlas.generic.raw != 0u32 { n += 1u64 }
+    atlas.img = load_png_id(mut sh, join_path(ft.clone(), "image_64.png"))
+    if atlas.img.raw != 0u32 { n += 1u64 }
+    atlas.markdown = load_png_id(mut sh, join_path(ft.clone(), "markdown_64.png"))
+    if atlas.markdown.raw != 0u32 { n += 1u64 }
+    atlas.pdf = load_png_id(mut sh, join_path(ft.clone(), "pdf_64.png"))
+    if atlas.pdf.raw != 0u32 { n += 1u64 }
+    atlas.powerpoint = load_png_id(mut sh, join_path(ft.clone(), "powerpoint_64.png"))
+    if atlas.powerpoint.raw != 0u32 { n += 1u64 }
+    atlas.text = load_png_id(mut sh, join_path(ft.clone(), "text_64.png"))
+    if atlas.text.raw != 0u32 { n += 1u64 }
+    atlas.video = load_png_id(mut sh, join_path(ft.clone(), "video_64.png"))
+    if atlas.video.raw != 0u32 { n += 1u64 }
+    atlas.word = load_png_id(mut sh, join_path(ft, "word_64.png"))
+    if atlas.word.raw != 0u32 { n += 1u64 }
+    atlas.count = n
+    atlas
+}
+
+pub fn load_icon_atlas(mut sh: ui.Window) -> IconAtlas needs { std.sys.Fs, std.sys.Env, ui.WindowHost } {
+    load_icon_atlas_pack(mut sh, 0u64)
+}
+
+pub fn atlas_icon_for(atlas: IconAtlas, kind: FileKind) -> ui.ImageId {
+    match kind {
+        FileKind.Dir => atlas.folder,
+        FileKind.Code => atlas.code,
+        FileKind.Image => atlas.img,
+        FileKind.Video => atlas.video,
+        FileKind.Audio => atlas.audio,
+        FileKind.Pdf => atlas.pdf,
+        FileKind.Sheet => atlas.excel,
+        FileKind.Archive => atlas.archive,
+        FileKind.Doc => atlas.word,
+        FileKind.Text => atlas.text,
+        FileKind.Markdown => atlas.markdown,
+        FileKind.Database => atlas.database,
+        FileKind.Disc => atlas.disc,
+        FileKind.Exec => atlas.exec_bin,
+        FileKind.Font => atlas.font,
+        FileKind.Slides => atlas.powerpoint,
+        FileKind.Other => atlas.generic,
+    }
+}
+
+pub fn file_kind_for(name: str, is_dir: bool) -> FileKind {
+    if is_dir { return FileKind.Dir }
+    let ext = lower_ascii(file_ext(name))
+    if ext == "md" || ext == "markdown" { return FileKind.Markdown }
+    if ext == "db" || ext == "sqlite" || ext == "sqlite3" || ext == "sql" || ext == "duckdb" { return FileKind.Database }
+    if ext == "iso" || ext == "img" || ext == "dmg" { return FileKind.Disc }
+    if ext == "exe" || ext == "appimage" || ext == "elf" || ext == "bin" || ext == "sh" { return FileKind.Exec }
+    if ext == "ttf" || ext == "otf" || ext == "woff" || ext == "woff2" { return FileKind.Font }
+    if ext == "ppt" || ext == "pptx" || ext == "odp" || ext == "key" { return FileKind.Slides }
+    if ext == "rs" || ext == "go" || ext == "c" || ext == "h" || ext == "cpp" || ext == "py" ||
+       ext == "js" || ext == "ts" || ext == "tsx" || ext == "jsx" || ext == "blood" ||
+       ext == "json" || ext == "toml" || ext == "yaml" || ext == "yml" || ext == "xml" || ext == "html" ||
+       ext == "css" || ext == "zig" || ext == "typ" {
+        return FileKind.Code
+    }
+    if ext == "png" || ext == "jpg" || ext == "jpeg" || ext == "gif" || ext == "webp" || ext == "svg" ||
+       ext == "bmp" || ext == "ico" || ext == "tif" || ext == "tiff" || ext == "avif" || ext == "heic" {
+        return FileKind.Image
+    }
+    if ext == "mp4" || ext == "mkv" || ext == "avi" || ext == "mov" || ext == "webm" || ext == "m4v" || ext == "flv" {
+        return FileKind.Video
+    }
+    if ext == "mp3" || ext == "wav" || ext == "flac" || ext == "ogg" || ext == "m4a" || ext == "aac" || ext == "opus" {
+        return FileKind.Audio
+    }
+    if ext == "pdf" { return FileKind.Pdf }
+    if ext == "csv" || ext == "tsv" || ext == "xls" || ext == "xlsx" || ext == "ods" { return FileKind.Sheet }
+    if ext == "zip" || ext == "tar" || ext == "gz" || ext == "xz" || ext == "bz2" || ext == "zst" || ext == "7z" || ext == "rar" {
+        return FileKind.Archive
+    }
+    if ext == "doc" || ext == "docx" || ext == "odt" || ext == "rtf" || ext == "epub" { return FileKind.Doc }
+    if ext == "txt" || ext == "log" || ext == "ini" || ext == "conf" || ext == "cfg" {
+        return FileKind.Text
+    }
+    FileKind.Other
+}
+
+pub fn kind_badge(kind: FileKind) -> str {
+    match kind {
+        FileKind.Dir => "DIR",
+        FileKind.Code => "SRC",
+        FileKind.Image => "IMG",
+        FileKind.Video => "VID",
+        FileKind.Audio => "AUD",
+        FileKind.Pdf => "PDF",
+        FileKind.Sheet => "CSV",
+        FileKind.Archive => "ZIP",
+        FileKind.Doc => "DOC",
+        FileKind.Text => "TXT",
+        FileKind.Markdown => "MD",
+        FileKind.Database => "DB",
+        FileKind.Disc => "ISO",
+        FileKind.Exec => "BIN",
+        FileKind.Font => "FNT",
+        FileKind.Slides => "PPT",
+        FileKind.Other => "FIL",
+    }
+}
+
+pub fn kind_label(kind: FileKind) -> str {
+    match kind {
+        FileKind.Dir => "Folder",
+        FileKind.Code => "Source code",
+        FileKind.Image => "Image",
+        FileKind.Video => "Video",
+        FileKind.Audio => "Audio",
+        FileKind.Pdf => "PDF document",
+        FileKind.Sheet => "Spreadsheet",
+        FileKind.Archive => "Archive",
+        FileKind.Doc => "Document",
+        FileKind.Text => "Text file",
+        FileKind.Markdown => "Markdown",
+        FileKind.Database => "Database",
+        FileKind.Disc => "Disk image",
+        FileKind.Exec => "Executable",
+        FileKind.Font => "Font",
+        FileKind.Slides => "Presentation",
+        FileKind.Other => "File",
+    }
+}
+
+pub fn kind_color(kind: FileKind, pal: Palette) -> ui.Color {
+    match kind {
+        FileKind.Dir => ui.Color.srgb(0x38u8, 0xbdu8, 0xf8u8, 1.0),
+        FileKind.Code => ui.Color.srgb(0x61u8, 0xafu8, 0xefu8, 1.0),
+        FileKind.Image => pal.success,
+        FileKind.Video => ui.Color.srgb(0xc6u8, 0x78u8, 0xddu8, 1.0),
+        FileKind.Audio => ui.Color.srgb(0x56u8, 0xb6u8, 0xc2u8, 1.0),
+        FileKind.Pdf => pal.danger,
+        FileKind.Sheet => ui.Color.srgb(0x34u8, 0xd3u8, 0x99u8, 1.0),
+        FileKind.Archive => pal.warning,
+        FileKind.Doc => ui.Color.srgb(0x7au8, 0xa2u8, 0xf7u8, 1.0),
+        FileKind.Text => pal.text_secondary,
+        FileKind.Markdown => ui.Color.srgb(0x89u8, 0xb4u8, 0xfau8, 1.0),
+        FileKind.Database => ui.Color.srgb(0xebu8, 0xcbu8, 0x8bu8, 1.0),
+        FileKind.Disc => pal.text_muted,
+        FileKind.Exec => pal.success,
+        FileKind.Font => ui.Color.srgb(0xbdu8, 0x93u8, 0xf9u8, 1.0),
+        FileKind.Slides => ui.Color.srgb(0xfeu8, 0x80u8, 0x19u8, 1.0),
+        FileKind.Other => pal.text_muted,
+    }
+}
+
+fn fill_rect(mut c: ui.canvas.Ctx, x: f32, y: f32, w: f32, h: f32, ink: ui.Color) {
+    let p0 = ui.canvas.Pt.new(x, y)
+    let p1 = ui.canvas.Pt.new(x + w, y)
+    let p2 = ui.canvas.Pt.new(x + w, y + h)
+    let p3 = ui.canvas.Pt.new(x, y + h)
+    c.tri_solid(p0, p1, p2, ink, 0u32)
+    c.tri_solid(p0, p2, p3, ink, 0u32)
+}
+
+fn draw_rect_outline(mut c: ui.canvas.Ctx, x: f32, y: f32, w: f32, h: f32, st: ui.canvas.StrokeStyle) {
+    let p0 = ui.canvas.Pt.new(x, y)
+    let p1 = ui.canvas.Pt.new(x + w, y)
+    let p2 = ui.canvas.Pt.new(x + w, y + h)
+    let p3 = ui.canvas.Pt.new(x, y + h)
+    c.line(p0, p1, st)
+    c.line(p1, p2, st)
+    c.line(p2, p3, st)
+    c.line(p3, p0, st)
+}
+
+pub fn draw_file_glyph(mut c: ui.canvas.Ctx, kind: FileKind, sz: f32, pal: Palette) {
+    let col = kind_color(kind, pal)
+    let s = sz / 16.0
+    if kind == FileKind.Dir {
+        let dark = ui.Color.srgb(0x02u8, 0x84u8, 0xc7u8, 1.0)
+        fill_rect(mut c, 1.5 * s, 3.0 * s, 5.5 * s, 3.0 * s, dark)
+        fill_rect(mut c, 1.5 * s, 5.0 * s, 13.0 * s, 8.5 * s, col)
+        fill_rect(mut c, 1.5 * s, 5.0 * s, 13.0 * s, 1.4 * s, ui.Color.srgb(0x7du8, 0xd3u8, 0xfcu8, 0.85))
+        return
+    }
+    let st = ui.canvas.StrokeStyle { width: 1.3 * s, ink: col, caps: 1u32 }
+    let bg = ui.Color { r: col.r, g: col.g, b: col.b, a: 0.16 }
+    fill_rect(mut c, 3.0 * s, 1.8 * s, 10.0 * s, 12.4 * s, bg)
+    draw_rect_outline(mut c, 3.0 * s, 1.8 * s, 10.0 * s, 12.4 * s, st)
+    let fold_st = ui.canvas.StrokeStyle { width: 1.1 * s, ink: col, caps: 1u32 }
+    if kind == FileKind.Code {
+        c.line(ui.canvas.Pt.new(6.8 * s, 6.2 * s), ui.canvas.Pt.new(5.0 * s, 8.2 * s), fold_st)
+        c.line(ui.canvas.Pt.new(5.0 * s, 8.2 * s), ui.canvas.Pt.new(6.8 * s, 10.2 * s), fold_st)
+        c.line(ui.canvas.Pt.new(9.2 * s, 6.2 * s), ui.canvas.Pt.new(11.0 * s, 8.2 * s), fold_st)
+        c.line(ui.canvas.Pt.new(11.0 * s, 8.2 * s), ui.canvas.Pt.new(9.2 * s, 10.2 * s), fold_st)
+    } else if kind == FileKind.Sheet {
+        fill_rect(mut c, 4.8 * s, 5.0 * s, 6.4 * s, 1.3 * s, col)
+        fill_rect(mut c, 4.8 * s, 7.6 * s, 2.8 * s, 1.3 * s, col)
+        fill_rect(mut c, 8.4 * s, 7.6 * s, 2.8 * s, 1.3 * s, col)
+        fill_rect(mut c, 4.8 * s, 10.2 * s, 2.8 * s, 1.3 * s, col)
+        fill_rect(mut c, 8.4 * s, 10.2 * s, 2.8 * s, 1.3 * s, col)
+    } else if kind == FileKind.Image {
+        c.tri_solid(ui.canvas.Pt.new(4.2 * s, 12.2 * s), ui.canvas.Pt.new(7.4 * s, 7.8 * s), ui.canvas.Pt.new(10.0 * s, 12.2 * s), col, 0u32)
+        c.tri_solid(ui.canvas.Pt.new(8.2 * s, 12.2 * s), ui.canvas.Pt.new(10.4 * s, 9.2 * s), ui.canvas.Pt.new(12.2 * s, 12.2 * s), col, 0u32)
+    } else if kind == FileKind.Archive {
+        fill_rect(mut c, 7.2 * s, 3.0 * s, 1.6 * s, 1.8 * s, col)
+        fill_rect(mut c, 7.2 * s, 6.0 * s, 1.6 * s, 1.8 * s, col)
+        fill_rect(mut c, 6.4 * s, 9.0 * s, 3.2 * s, 2.8 * s, col)
+    } else if kind == FileKind.Video {
+        c.tri_solid(ui.canvas.Pt.new(6.2 * s, 5.6 * s), ui.canvas.Pt.new(11.0 * s, 8.2 * s), ui.canvas.Pt.new(6.2 * s, 10.8 * s), col, 0u32)
+    } else if kind == FileKind.Pdf {
+        fill_rect(mut c, 4.5 * s, 6.5 * s, 7.0 * s, 3.6 * s, col)
+    } else {
+        c.line(ui.canvas.Pt.new(5.0 * s, 5.6 * s), ui.canvas.Pt.new(11.0 * s, 5.6 * s), fold_st)
+        c.line(ui.canvas.Pt.new(5.0 * s, 8.2 * s), ui.canvas.Pt.new(11.0 * s, 8.2 * s), fold_st)
+        c.line(ui.canvas.Pt.new(5.0 * s, 10.8 * s), ui.canvas.Pt.new(9.0 * s, 10.8 * s), fold_st)
+    }
+}
+
+pub fn draw_place_glyph(mut c: ui.canvas.Ctx, idx: u64, sz: f32, ink: ui.Color) {
+    let s = sz / 16.0
+    let st = ui.canvas.StrokeStyle { width: 1.4 * s, ink: ink, caps: 1u32 }
+    if idx == 0u64 {
+        // Home
+        c.line(ui.canvas.Pt.new(2.0 * s, 8.0 * s), ui.canvas.Pt.new(8.0 * s, 2.5 * s), st)
+        c.line(ui.canvas.Pt.new(8.0 * s, 2.5 * s), ui.canvas.Pt.new(14.0 * s, 8.0 * s), st)
+        draw_rect_outline(mut c, 4.0 * s, 7.5 * s, 8.0 * s, 6.0 * s, st)
+    } else if idx == 2u64 {
+        // Downloads
+        c.line(ui.canvas.Pt.new(8.0 * s, 2.5 * s), ui.canvas.Pt.new(8.0 * s, 10.5 * s), st)
+        c.line(ui.canvas.Pt.new(4.8 * s, 7.6 * s), ui.canvas.Pt.new(8.0 * s, 10.8 * s), st)
+        c.line(ui.canvas.Pt.new(11.2 * s, 7.6 * s), ui.canvas.Pt.new(8.0 * s, 10.8 * s), st)
+        c.line(ui.canvas.Pt.new(2.8 * s, 13.2 * s), ui.canvas.Pt.new(13.2 * s, 13.2 * s), st)
+    } else if idx == 7u64 {
+        // Starred
+        c.tri_solid(ui.canvas.Pt.new(8.0 * s, 2.0 * s), ui.canvas.Pt.new(10.0 * s, 7.0 * s), ui.canvas.Pt.new(6.0 * s, 7.0 * s), ink, 0u32)
+        c.tri_solid(ui.canvas.Pt.new(2.5 * s, 6.8 * s), ui.canvas.Pt.new(13.5 * s, 6.8 * s), ui.canvas.Pt.new(8.0 * s, 11.4 * s), ink, 0u32)
+        c.tri_solid(ui.canvas.Pt.new(5.0 * s, 10.0 * s), ui.canvas.Pt.new(8.0 * s, 11.0 * s), ui.canvas.Pt.new(4.4 * s, 14.0 * s), ink, 0u32)
+        c.tri_solid(ui.canvas.Pt.new(11.0 * s, 10.0 * s), ui.canvas.Pt.new(11.6 * s, 14.0 * s), ui.canvas.Pt.new(8.0 * s, 11.0 * s), ink, 0u32)
+    } else if idx == 8u64 {
+        // Trash
+        c.line(ui.canvas.Pt.new(2.8 * s, 4.4 * s), ui.canvas.Pt.new(13.2 * s, 4.4 * s), st)
+        c.line(ui.canvas.Pt.new(6.0 * s, 2.6 * s), ui.canvas.Pt.new(10.0 * s, 2.6 * s), st)
+        draw_rect_outline(mut c, 4.2 * s, 4.4 * s, 7.6 * s, 9.2 * s, st)
+        c.line(ui.canvas.Pt.new(6.8 * s, 6.8 * s), ui.canvas.Pt.new(6.8 * s, 11.2 * s), st)
+        c.line(ui.canvas.Pt.new(9.2 * s, 6.8 * s), ui.canvas.Pt.new(9.2 * s, 11.2 * s), st)
+    } else if idx == 9u64 {
+        // Root drive
+        draw_rect_outline(mut c, 2.2 * s, 4.5 * s, 11.6 * s, 7.0 * s, st)
+        fill_rect(mut c, 10.2 * s, 7.2 * s, 2.0 * s, 1.8 * s, ink)
+    } else {
+        // Folder/Doc/Media place
+        let bg = ui.Color { r: ink.r, g: ink.g, b: ink.b, a: 0.2 }
+        fill_rect(mut c, 2.0 * s, 4.2 * s, 5.2 * s, 2.4 * s, bg)
+        fill_rect(mut c, 2.0 * s, 6.0 * s, 12.0 * s, 7.0 * s, bg)
+        draw_rect_outline(mut c, 2.0 * s, 6.0 * s, 12.0 * s, 7.0 * s, st)
+    }
+}
+
+pub fn draw_app_logo(mut c: ui.canvas.Ctx, sz: f32, pal: Palette) {
+    let s = sz / 20.0
+    fill_rect(mut c, 1.5 * s, 1.5 * s, 17.0 * s, 17.0 * s, pal.accent)
+    let fg = pal.accent_fg
+    let st = ui.canvas.StrokeStyle { width: 2.0 * s, ink: fg, caps: 1u32 }
+    c.line(ui.canvas.Pt.new(5.5 * s, 6.5 * s), ui.canvas.Pt.new(10.5 * s, 6.5 * s), st)
+    c.line(ui.canvas.Pt.new(5.5 * s, 10.0 * s), ui.canvas.Pt.new(14.5 * s, 10.0 * s), st)
+    c.line(ui.canvas.Pt.new(9.5 * s, 13.5 * s), ui.canvas.Pt.new(14.5 * s, 13.5 * s), st)
+}
+
+pub fn draw_win_max_glyph(mut c: ui.canvas.Ctx, sz: f32, ink: ui.Color) {
+    let s = sz / 14.0
+    let st = ui.canvas.StrokeStyle { width: 1.2 * s, ink: ink, caps: 1u32 }
+    draw_rect_outline(mut c, 3.0 * s, 3.0 * s, 8.0 * s, 8.0 * s, st)
+}
+
+pub fn draw_win_close_glyph(mut c: ui.canvas.Ctx, sz: f32, ink: ui.Color) {
+    let s = sz / 14.0
+    let st = ui.canvas.StrokeStyle { width: 1.3 * s, ink: ink, caps: 1u32 }
+    c.line(ui.canvas.Pt.new(3.2 * s, 3.2 * s), ui.canvas.Pt.new(10.8 * s, 10.8 * s), st)
+    c.line(ui.canvas.Pt.new(10.8 * s, 3.2 * s), ui.canvas.Pt.new(3.2 * s, 10.8 * s), st)
+}
+
+pub fn draw_win_min_glyph(mut c: ui.canvas.Ctx, sz: f32, ink: ui.Color) {
+    let s = sz / 14.0
+    let st = ui.canvas.StrokeStyle { width: 1.3 * s, ink: ink, caps: 1u32 }
+    c.line(ui.canvas.Pt.new(3.0 * s, 9.8 * s), ui.canvas.Pt.new(11.0 * s, 9.8 * s), st)
+}
+
+test "file kind classification" {
+    assert(kind_badge(file_kind_for("src", true)) == "DIR")
+    assert(kind_badge(file_kind_for("report.csv", false)) == "CSV")
+    assert(kind_badge(file_kind_for("main.blood", false)) == "SRC")
+    assert(kind_badge(file_kind_for("doc.PDF", false)) == "PDF")
+    assert(kind_badge(file_kind_for("photo.png", false)) == "IMG")
+    assert(kind_badge(file_kind_for("backup.tar.gz", false)) == "ZIP")
+}

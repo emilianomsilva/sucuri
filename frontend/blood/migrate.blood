@@ -1,0 +1,914 @@
+namespace sucuri_ui
+
+pub struct BookmarkEntry {
+    path: str
+    label: str
+}
+
+pub struct ThumbEntry {
+    path: str
+    id: ui.ImageId
+    w: u64
+    h: u64
+}
+
+pub struct SessionTabSpec {
+    path: str
+    view_mode: u64 = 1u64
+    sort_key: u64 = 0u64
+    sort_asc: bool = true
+    icon_scale: f32 = 1.0
+    theme_override: i64 = -1i64
+}
+
+fn find_substr(hay: str, needle: str, from: u64) -> i64 {
+    let hl = hay.len()
+    let nl = needle.len()
+    if nl == 0u64 || nl > hl || from > hl - nl { return -1i64 }
+    let limit = hl - nl + 1u64
+    for i in from..limit {
+        let ok = true
+        for j in 0..nl {
+            if hay.byte(i + j) != needle.byte(j) { ok = false; break }
+        }
+        if ok { return i.to_i64() }
+    }
+    -1i64
+}
+
+fn skip_ws(s: str, start: u64) -> u64 {
+    let i = start
+    while i < s.len() {
+        let b = s.byte(i)
+        if b == 32u8 || b == 9u8 || b == 10u8 || b == 13u8 { i += 1u64 } else { break }
+    }
+    i
+}
+
+fn read_json_string_at(s: str, start: u64) -> (str, u64) {
+    if start >= s.len() || s.byte(start) != 34u8 { return ("", start) }
+    let i = start + 1u64
+    let out: Vec<u8> = []
+    while i < s.len() {
+        let b = s.byte(i)
+        if b == 92u8 && i + 1u64 < s.len() {
+            let nxt = s.byte(i + 1u64)
+            if nxt == 34u8 { out.push(34u8) }
+            else if nxt == 92u8 { out.push(92u8) }
+            else if nxt == 110u8 { out.push(10u8) }
+            else if nxt == 116u8 { out.push(9u8) }
+            else if nxt == 47u8 { out.push(47u8) }
+            else { out.push(nxt) }
+            i += 2u64
+            continue
+        }
+        if b == 34u8 {
+            let decoded = try { std.text.from_utf8(out)? } catch { std.Malformed { .. } => "" }
+            return (decoded, i + 1u64)
+        }
+        out.push(b)
+        i += 1u64
+    }
+    let decoded = try { std.text.from_utf8(out)? } catch { std.Malformed { .. } => "" }
+    (decoded, i)
+}
+
+pub fn json_find_key_value_pos(s: str, key: str, from: u64) -> i64 {
+    let needle = "\"${key}\""
+    let pos = find_substr(s.clone(), needle.clone(), from)
+    if pos < 0i64 { return -1i64 }
+    let after = skip_ws(s.clone(), pos.to_u64() + needle.len())
+    if after >= s.len() || s.byte(after) != 58u8 { return -1i64 }
+    skip_ws(s, after + 1u64).to_i64()
+}
+
+pub fn json_get_str(s: str, key: str) -> str {
+    let vp = json_find_key_value_pos(s.clone(), key, 0u64)
+    if vp < 0i64 { return "" }
+    let (val, _) = read_json_string_at(s, vp.to_u64())
+    val
+}
+
+pub fn json_get_bool(s: str, key: str, fallback: bool) -> bool {
+    let vp = json_find_key_value_pos(s.clone(), key, 0u64)
+    if vp < 0i64 { return fallback }
+    let i = vp.to_u64()
+    if i + 4u64 <= s.len() && s[i..(i + 4u64)] == "true" { return true }
+    if i + 5u64 <= s.len() && s[i..(i + 5u64)] == "false" { return false }
+    fallback
+}
+
+pub fn json_get_num_str(s: str, key: str) -> str {
+    let vp = json_find_key_value_pos(s.clone(), key, 0u64)
+    if vp < 0i64 { return "" }
+    let i = vp.to_u64()
+    let start = i
+    while i < s.len() {
+        let b = s.byte(i)
+        if (b >= 48u8 && b <= 57u8) || b == 45u8 || b == 46u8 { i += 1u64 } else { break }
+    }
+    if i <= start { return "" }
+    s[start..i].clone()
+}
+
+pub fn json_get_i64(s: str, key: str, fallback: i64) -> i64 {
+    let ns = json_get_num_str(s, key)
+    if ns.is_empty() { return fallback }
+    try { std.num.parse_i64(ns)? } catch { _ => fallback }
+}
+
+pub fn json_get_f32(s: str, key: str, fallback: f32) -> f32 {
+    let ns = json_get_num_str(s, key)
+    if ns.is_empty() { return fallback }
+    let dot = -1i64
+    for i in 0..ns.len() { if ns.byte(i) == 46u8 { dot = i.to_i64(); break } }
+    if dot < 0i64 {
+        let iv = try { std.num.parse_i64(ns)? } catch { _ => return fallback }
+        return iv.to_f32()
+    }
+    let ip = try { std.num.parse_i64(ns[0..dot.to_u64()].clone())? } catch { _ => 0i64 }
+    let frac_s = ns[(dot.to_u64() + 1u64)..].clone()
+    let fv = 0.0
+    let scale = 0.1
+    for i in 0..frac_s.len() {
+        let b = frac_s.byte(i)
+        if b >= 48u8 && b <= 57u8 {
+            fv = fv + (b - 48u8).to_f32() * scale
+            scale = scale * 0.1
+        }
+    }
+    if ip < 0i64 { ip.to_f32() - fv } else { ip.to_f32() + fv }
+}
+
+pub fn json_get_str_array(s: str, key: str) -> Vec<str> {
+    let out: Vec<str> = []
+    let vp = json_find_key_value_pos(s.clone(), key, 0u64)
+    if vp < 0i64 { return out }
+    let i = vp.to_u64()
+    if i >= s.len() || s.byte(i) != 91u8 { return out }
+    i += 1u64
+    while i < s.len() {
+        i = skip_ws(s.clone(), i)
+        if i >= s.len() || s.byte(i) == 93u8 { break }
+        if s.byte(i) == 34u8 {
+            let (val, nxt) = read_json_string_at(s.clone(), i)
+            out.push(val)
+            i = nxt
+        } else {
+            i += 1u64
+        }
+    }
+    out
+}
+
+pub fn read_cli_start_dir() -> str needs { std.sys.Fs } {
+    let raw = try { std.sys.Fs.read("/proc/self/cmdline")? } catch { std.sys.IoError { .. } => return "" }
+    let parts: Vec<str> = []
+    let start = 0u64
+    for i in 0..raw.len() {
+        if raw[i] == 0u8 {
+            if i > start {
+                let s = try { std.text.from_utf8(raw[start..i].to_vec())? } catch { std.Malformed { .. } => "" }
+                if !s.is_empty() { parts.push(s) }
+            }
+            start = i + 1u64
+        }
+    }
+    if raw.len() > start {
+        let s = try { std.text.from_utf8(raw[start..raw.len()].to_vec())? } catch { std.Malformed { .. } => "" }
+        if !s.is_empty() { parts.push(s) }
+    }
+    for i in 1..parts.len() {
+        let a = parts[i].clone()
+        if a.starts_with("-") { continue }
+        let p = if a.starts_with("file://") { percent_decode_path(a[7u64..].clone()) } else { a }
+        let st_opt: Option<std.sys.Stat> = try { .Some(std.sys.Fs.lstat(p.clone())?) } catch { std.sys.IoError { .. } => .None }
+        if st_opt is .Some(st) {
+            if st.kind == .Dir { return p }
+            return parent_dir(p)
+        }
+    }
+    ""
+}
+
+pub fn bookmark_label_from_path(p: str) -> str {
+    let b = base_name(p.clone())
+    if b.is_empty() { p } else { b }
+}
+
+pub fn bookmark_index_of(items: Vec<BookmarkEntry>, path: str) -> i64 {
+    for i in 0..items.len() {
+        if items[i].path == path { return i.to_i64() }
+    }
+    -1i64
+}
+
+pub fn load_bookmarks_labeled() -> Vec<BookmarkEntry> needs { std.sys.Fs, std.sys.Env } {
+    let out: Vec<BookmarkEntry> = []
+    let bp = join_path(config_dir(), "blood_bookmarks.txt")
+    let data = try { std.sys.Fs.read_text(bp)? } catch { _ => "" }
+    for line in data.split("\n") {
+        let t = line.trim()
+        if t.is_empty() { continue }
+        let sep = -1i64
+        for i in 0..t.len() {
+            if t.byte(i) == 9u8 { sep = i.to_i64(); break }
+        }
+        if sep >= 0i64 {
+            let path = t[0..sep.to_u64()].clone()
+            let label = t[(sep.to_u64() + 1u64)..].clone().trim()
+            if !path.is_empty() {
+                out.push(BookmarkEntry { path: path.clone(), label: if label.is_empty() { bookmark_label_from_path(path) } else { label } })
+            }
+        } else {
+            out.push(BookmarkEntry { path: t.clone(), label: bookmark_label_from_path(t) })
+        }
+    }
+    // Check if Go bookmarks.json has labels (or entries missing from blood_bookmarks.txt)
+    let jpath = join_path(config_dir(), "bookmarks.json")
+    let jdata = try { std.sys.Fs.read_text(jpath)? } catch { _ => "" }
+    if !jdata.is_empty() {
+        let pos = 0u64
+        let from_json: Vec<BookmarkEntry> = []
+        loop {
+            let op = find_substr(jdata.clone(), "{", pos)
+            if op < 0i64 { break }
+            let cl = find_substr(jdata.clone(), "}", op.to_u64())
+            if cl < 0i64 { break }
+            let obj = jdata[op.to_u64()..(cl.to_u64() + 1u64)].clone()
+            let path = json_get_str(obj.clone(), "path")
+            let label = json_get_str(obj.clone(), "label")
+            if label.is_empty() { label = json_get_str(obj, "name") }
+            if !path.is_empty() {
+                from_json.push(BookmarkEntry { path: path.clone(), label: if label.is_empty() { bookmark_label_from_path(path) } else { label } })
+            }
+            pos = cl.to_u64() + 1u64
+        }
+        if out.len() == 0u64 && from_json.len() > 0u64 {
+            out = from_json
+            save_bookmarks_labeled(out.clone())
+        } else {
+            // Enrich existing plain-path entries with their Go custom labels!
+            let enriched = false
+            for i in 0..out.len() {
+                if out[i].label == bookmark_label_from_path(out[i].path.clone()) {
+                    let ji = bookmark_index_of(from_json.clone(), out[i].path.clone())
+                    if ji >= 0i64 {
+                        let jl = from_json[ji.to_u64()].label.clone()
+                        if !jl.is_empty() && jl != out[i].label {
+                            out[i].label = jl
+                            enriched = true
+                        }
+                    }
+                }
+            }
+            if enriched { save_bookmarks_labeled(out.clone()) }
+        }
+    }
+    if out.len() == 0u64 {
+        let gtk_p = join_path(home_dir(), ".config/gtk-3.0/bookmarks")
+        let gdata = try { std.sys.Fs.read_text(gtk_p)? } catch { _ => "" }
+        for line in gdata.split("\n") {
+            let t = line.trim()
+            if !t.starts_with("file://") { continue }
+            let rest = t[7u64..].clone()
+            let sp = find_substr(rest.clone(), " ", 0u64)
+            let p_enc = if sp >= 0i64 { rest[0..sp.to_u64()].clone() } else { rest.clone() }
+            let lbl = if sp >= 0i64 { rest[(sp.to_u64() + 1u64)..].clone().trim() } else { "" }
+            let path = percent_decode_path(p_enc)
+            if !path.is_empty() {
+                out.push(BookmarkEntry { path: path.clone(), label: if lbl.is_empty() { bookmark_label_from_path(path) } else { lbl } })
+            }
+        }
+        if out.len() > 0u64 { save_bookmarks_labeled(out.clone()) }
+    }
+    out
+}
+
+pub fn save_bookmarks_labeled(items: Vec<BookmarkEntry>) needs { std.sys.Fs, std.sys.Env } {
+    let dir = config_dir()
+    let _ = try { std.sys.Fs.make_dir_all(dir.clone())? } catch { std.sys.IoError { .. } => return }
+    let body = ""
+    let plain = ""
+    let gtk = ""
+    for i in 0..items.len() {
+        let it = items[i]
+        body.push("${it.path}\t${it.label}\n")
+        plain.push("${it.path}\n")
+        gtk.push("file://${percent_encode_path(it.path.clone())} ${it.label}\n")
+    }
+    let _ = try { std.sys.write_text(join_path(dir.clone(), "blood_bookmarks.txt"), body)? } catch { std.sys.IoError { .. } => () }
+    let _ = try { std.sys.write_text(join_path(dir, "bookmarks-synced.txt"), plain)? } catch { std.sys.IoError { .. } => () }
+    let gtk_dir = join_path(home_dir(), ".config/gtk-3.0")
+    let _ = try { std.sys.Fs.make_dir_all(gtk_dir.clone())? } catch { std.sys.IoError { .. } => return }
+    let _ = try { std.sys.write_text(join_path(gtk_dir, "bookmarks"), gtk)? } catch { std.sys.IoError { .. } => () }
+}
+
+pub fn migrate_go_emojis(mut tags: Vec<FileEmojiTag>) -> bool needs { std.sys.Fs, std.sys.Env } {
+    if tags.len() > 0u64 { return false }
+    let p = join_path(config_dir(), "metadata-kv.json")
+    let data = try { std.sys.Fs.read_text(p)? } catch { _ => return false }
+    let i = 0u64
+    let added = false
+    while i < data.len() {
+        let kp = find_substr(data.clone(), "\"emoji:", i)
+        if kp < 0i64 { break }
+        let (k, after_k) = read_json_string_at(data.clone(), kp.to_u64())
+        let vp = skip_ws(data.clone(), after_k)
+        if vp >= data.len() || data.byte(vp) != 58u8 { i = after_k; continue }
+        let vs = skip_ws(data.clone(), vp + 1u64)
+        let (val, after_v) = read_json_string_at(data.clone(), vs)
+        if k.starts_with("emoji:") && !val.trim().is_empty() {
+            let fp = k[6u64..].clone()
+            set_file_emoji(mut tags, fp, val.trim())
+            added = true
+        }
+        i = after_v
+    }
+    if added { save_file_emojis(tags) }
+    added
+}
+
+pub fn migrate_go_recent(mut recent: Vec<str>) -> bool needs { std.sys.Fs, std.sys.Env } {
+    if recent.len() > 5u64 { return false }
+    let p = join_path(config_dir(), "recent.json")
+    let data = try { std.sys.Fs.read_text(p)? } catch { _ => return false }
+    let i = 0u64
+    let added = false
+    while i < data.len() {
+        i = skip_ws(data.clone(), i)
+        if i >= data.len() { break }
+        if data.byte(i) == 34u8 {
+            let (val, nxt) = read_json_string_at(data.clone(), i)
+            if val.starts_with("/") && !is_path_in_list(recent.clone(), val.clone()) && recent.len() < 50u64 {
+                recent.push(val)
+                added = true
+            }
+            i = nxt
+        } else {
+            i += 1u64
+        }
+    }
+    if added { save_recent(recent) }
+    added
+}
+
+pub fn load_go_window_size() -> (f32, f32) needs { std.sys.Fs, std.sys.Env } {
+    let p = join_path(config_dir(), "window.json")
+    let data = try { std.sys.Fs.read_text(p)? } catch { _ => return (1280.0, 820.0) }
+    let w = json_get_i64(data.clone(), "width", 1280i64)
+    let h = json_get_i64(data, "height", 820i64)
+    let cw = if w < 860i64 { 1280.0 } else if w > 2400i64 { 1850.0 } else { w.to_f32() }
+    let ch = if h < 600i64 { 820.0 } else if h > 1500i64 { 1010.0 } else { h.to_f32() }
+    (cw, ch)
+}
+
+pub fn migrate_go_settings_if_needed(mut cfg: SavedConfig, mut extra: SettingsExtra) -> bool needs { std.sys.Fs, std.sys.Env } {
+    let marker = join_path(config_dir(), "blood_migrated_v1")
+    let done = try { std.sys.Fs.exists(marker.clone())? } catch { std.sys.IoError { .. } => false }
+    if done { return false }
+    let p = join_path(config_dir(), "settings.json")
+    let data = try { std.sys.Fs.read_text(p)? } catch { _ => return false }
+    if data.trim().is_empty() { return false }
+
+    // Theme ID (convert "catppuccin-latte" -> "catppuccin_latte")
+    let tid = json_get_str(data.clone(), "themeId").replace("-", "_")
+    if !tid.is_empty() {
+        cfg.theme_idx = theme_index_by_name(tid)
+    }
+    let acc = json_get_str(data.clone(), "accentOverride").replace("#", "")
+    if acc.len() == 6u64 {
+        let rgb = 0u32
+        let ok = true
+        for i in 0..6u64 {
+            let b = acc.byte(i)
+            let d = if b >= 48u8 && b <= 57u8 { (b - 48u8).to_u32() }
+                else if b >= 65u8 && b <= 70u8 { (b - 55u8).to_u32() }
+                else if b >= 97u8 && b <= 102u8 { (b - 87u8).to_u32() }
+                else { ok = false; 0u32 }
+            rgb = (rgb << 4u32) | d
+        }
+        if ok { extra.accent_rgb = rgb }
+    }
+    let dens = json_get_str(data.clone(), "density")
+    if dens == "compact" { extra.density = 0u64 }
+    else if dens == "comfortable" { extra.density = 1u64 }
+    else if dens == "spacious" { extra.density = 2u64 }
+
+    let fs = json_get_i64(data.clone(), "fontSize", 13i64)
+    if fs >= 10i64 && fs <= 22i64 { extra.font_size = fs.to_u64() }
+
+    let vm = json_get_str(data.clone(), "defaultViewMode")
+    if vm == "list" { cfg.view_mode = 0u64; extra.default_view = 0u64 }
+    else if vm == "details" { cfg.view_mode = 1u64; extra.default_view = 1u64 }
+    else if vm == "grid" { cfg.view_mode = 2u64; extra.default_view = 2u64 }
+    else if vm == "columns" { cfg.view_mode = 3u64; extra.default_view = 3u64 }
+    else if vm == "tree" { cfg.view_mode = 4u64; extra.default_view = 4u64 }
+
+    let tm = json_get_str(data.clone(), "toolbarMode")
+    if tm == "minimal" { cfg.minimal_ribbon = true } else if tm == "ribbon" { cfg.minimal_ribbon = false }
+    extra.ribbon_collapsed = json_get_bool(data.clone(), "ribbonCollapsed", extra.ribbon_collapsed)
+    let rd = json_get_str(data.clone(), "ribbonDensity")
+    if rd == "classic" { extra.ribbon_classic = true } else if rd == "simplified" { extra.ribbon_classic = false }
+
+    let sbw = json_get_i64(data.clone(), "sidebarWidth", cfg.sidebar_w)
+    if sbw >= 140i64 && sbw <= 420i64 { cfg.sidebar_w = sbw }
+    let pvw = json_get_i64(data.clone(), "previewWidth", cfg.preview_w)
+    if pvw >= 180i64 && pvw <= 600i64 { cfg.preview_w = pvw }
+
+    cfg.show_sidebar = json_get_bool(data.clone(), "showSidebar", cfg.show_sidebar)
+    cfg.show_hidden = json_get_bool(data.clone(), "showHidden", cfg.show_hidden)
+    cfg.confirm_delete = json_get_bool(data.clone(), "confirmPermanentDelete", cfg.confirm_delete)
+    extra.show_thumbs = json_get_bool(data.clone(), "showThumbnails", extra.show_thumbs)
+    extra.reduce_motion = json_get_bool(data.clone(), "reduceMotion", extra.reduce_motion)
+    extra.restore_session = json_get_bool(data.clone(), "restoreSession", extra.restore_session)
+    extra.desktop_shortcut = json_get_bool(data.clone(), "desktopShortcut", extra.desktop_shortcut)
+    extra.single_click = json_get_bool(data.clone(), "singleClickOpen", extra.single_click)
+    extra.folder_counts = json_get_bool(data.clone(), "showFolderCounts", extra.folder_counts)
+    extra.folder_sizes = json_get_bool(data.clone(), "showFolderSizes", extra.folder_sizes)
+    extra.ctrl_wheel_zoom = json_get_bool(data.clone(), "ctrlWheelZoom", extra.ctrl_wheel_zoom)
+    extra.inherit_color = json_get_bool(data.clone(), "inheritPaneColorOnSplit", extra.inherit_color)
+    extra.sort_folders_first = json_get_bool(data.clone(), "sortFoldersFirst", extra.sort_folders_first)
+    extra.use_trash = json_get_bool(data.clone(), "useTrash", extra.use_trash)
+    extra.size_unit_si = json_get_str(data.clone(), "sizeUnit") == "si"
+
+    let df = json_get_str(data.clone(), "dateFormat")
+    if df == "dmy" { extra.date_format = 1u64 }
+    else if df == "mdy" { extra.date_format = 2u64 }
+    else if df == "iso" { extra.date_format = 0u64 }
+
+    let cp = json_get_str(data.clone(), "conflictPolicy")
+    if cp == "skip" { extra.conflict_policy = 1u64 }
+    else if cp == "overwrite" { extra.conflict_policy = 2u64 }
+    else if cp == "keep_both" { extra.conflict_policy = 3u64 }
+    else { extra.conflict_policy = 0u64 }
+
+    let sbp = json_get_str(data.clone(), "sidebarPosition")
+    if sbp == "right" { extra.sidebar_right = true } else if sbp == "left" { extra.sidebar_right = false }
+
+    let ign = json_get_str_array(data.clone(), "ignoreDirs")
+    if ign.len() > 0u64 {
+        let joined = ""
+        for i in 0..ign.len() {
+            if i > 0u64 { joined.push(",") }
+            joined.push(ign[i].clone())
+        }
+        extra.ignore_dirs = joined
+    }
+
+    let prof = json_get_str(data.clone(), "profile")
+    if prof == "finder" { extra.shortcut_profile = 1u64 }
+    else if prof == "vim" { extra.shortcut_profile = 2u64 }
+    else { extra.shortcut_profile = 0u64 }
+
+    let et = json_get_str(data.clone(), "externalTerminal")
+    if !et.is_empty() { extra.ext_terminal = et }
+    let ee = json_get_str(data.clone(), "externalEditor")
+    if !ee.is_empty() { extra.ext_editor = ee }
+
+    let _ = try { std.sys.write_text(marker, "1\n")? } catch { std.sys.IoError { .. } => () }
+    true
+}
+
+pub fn load_go_session_tabs() -> (Vec<SessionTabSpec>, u64) needs { std.sys.Fs, std.sys.Env } {
+    let out: Vec<SessionTabSpec> = []
+    let p = join_path(config_dir(), "session.json")
+    let data = try { std.sys.Fs.read_text(p)? } catch { _ => return (out, 0u64) }
+    let active_id = json_get_str(data.clone(), "active_tab_id")
+    let active_idx = 0u64
+    let tabs_pos = find_substr(data.clone(), "\"tabs\":[", 0u64)
+    if tabs_pos < 0i64 { return (out, 0u64) }
+    let pos = tabs_pos.to_u64() + 8u64
+    while pos < data.len() && out.len() < 12u64 {
+        let op = find_substr(data.clone(), "{\"appearance\"", pos)
+        if op < 0i64 { break }
+        let nxt_tab = find_substr(data.clone(), "{\"appearance\"", op.to_u64() + 10u64)
+        let end_p = if nxt_tab >= 0i64 { nxt_tab.to_u64() } else { data.len() }
+        let chunk = data[op.to_u64()..end_p].clone()
+        let path = json_get_str(chunk.clone(), "path")
+        let id = json_get_str(chunk.clone(), "id")
+        let vm_s = json_get_str(chunk.clone(), "view_mode")
+        let vm = if vm_s == "list" { 0u64 } else if vm_s == "grid" { 2u64 } else if vm_s == "columns" { 3u64 } else if vm_s == "tree" { 4u64 } else { 1u64 }
+        let sk_s = json_get_str(chunk.clone(), "sort_by")
+        let sk = if sk_s == "size" { 1u64 } else if sk_s == "modified" { 2u64 } else { 0u64 }
+        let sa = json_get_str(chunk.clone(), "sort_order") != "desc"
+        let sc = json_get_f32(chunk.clone(), "icon_scale", 1.0)
+        if sc < 0.65 { sc = 0.65 }
+        if sc > 2.5 { sc = 2.5 }
+        if !path.is_empty() {
+            let exists = try { let _ = std.sys.Fs.lstat(path.clone())?; true } catch { std.sys.IoError { .. } => false }
+            if exists {
+                if !active_id.is_empty() && id == active_id { active_idx = out.len() }
+                out.push(SessionTabSpec { path, view_mode: vm, sort_key: sk, sort_asc: sa, icon_scale: sc, theme_override: -1i64 })
+            }
+        }
+        pos = end_p
+    }
+    (out, active_idx)
+}
+
+pub fn load_rich_session() -> (Vec<SessionTabSpec>, u64, Vec<SessionTabSpec>, u64) needs { std.sys.Fs, std.sys.Env } {
+    let p0: Vec<SessionTabSpec> = []
+    let p1: Vec<SessionTabSpec> = []
+    let a0 = 0u64
+    let a1 = 0u64
+    let path = join_path(config_dir(), "blood_session_v2.txt")
+    let data = try { std.sys.Fs.read_text(path)? } catch { _ => "" }
+    if !data.is_empty() {
+        for line in data.split("\n") {
+            let t = line.trim()
+            if t.starts_with("A0=") { a0 = parse_u64_safe(t[3u64..].clone()) }
+            else if t.starts_with("A1=") { a1 = parse_u64_safe(t[3u64..].clone()) }
+            else if t.starts_with("T0=") || t.starts_with("T1=") {
+                let is_p1 = t.starts_with("T1=")
+                let rest = t[3u64..].clone()
+                let cols: Vec<str> = []
+                for part in rest.split("\t") { cols.push(part.clone()) }
+                if cols.len() >= 6u64 {
+                    let tp = cols[5].clone()
+                    let vm = parse_u64_safe(cols[0].clone())
+                    let sk = parse_u64_safe(cols[1].clone())
+                    let sa = cols[2] != "0"
+                    let sc_pct = parse_u64_safe(cols[3].clone())
+                    let sc = if sc_pct >= 65u64 && sc_pct <= 250u64 { sc_pct.to_f32() / 100.0 } else { 1.0 }
+                    let th = parse_i64_safe(cols[4].clone())
+                    if !tp.is_empty() {
+                        let exists = try { let _ = std.sys.Fs.lstat(tp.clone())?; true } catch { std.sys.IoError { .. } => false }
+                        let is_virt = tp.starts_with("trash://") || tp.starts_with("starred://") || tp.starts_with("recent://")
+                        if exists || is_virt {
+                            let spec = SessionTabSpec { path: tp, view_mode: vm, sort_key: sk, sort_asc: sa, icon_scale: sc, theme_override: th }
+                            if is_p1 { p1.push(spec) } else { p0.push(spec) }
+                        }
+                    }
+                }
+            }
+        }
+        return (p0, a0, p1, a1)
+    }
+    let (go_tabs, go_act) = load_go_session_tabs()
+    (go_tabs, go_act, p1, 0u64)
+}
+
+pub fn load_ui_extras_state() -> (f32, bool, bool, bool, i64, i64, i64, i64) needs { std.sys.Fs, std.sys.Env } {
+    let ratio: f32 = 0.5
+    let sb_pl = true
+    let sb_bm = true
+    let sb_dr = true
+    let p0sw = -1i64
+    let p0tp = 12i64
+    let p1sw = -1i64
+    let p1tp = 12i64
+    let path = join_path(config_dir(), "blood_session_v2.txt")
+    let data = try { std.sys.Fs.read_text(path)? } catch { _ => return (ratio, sb_pl, sb_bm, sb_dr, p0sw, p0tp, p1sw, p1tp) }
+    for line in data.split("\n") {
+        let t = line.trim()
+        if t.starts_with("SRAT=") {
+            let pct = parse_u64_safe(t[5u64..].clone())
+            if pct >= 15u64 && pct <= 85u64 { ratio = pct.to_f32() / 100.0 }
+        } else if t.starts_with("SBPL=") { sb_pl = t[5u64..] != "0" }
+        else if t.starts_with("SBBM=") { sb_bm = t[5u64..] != "0" }
+        else if t.starts_with("SBDR=") { sb_dr = t[5u64..] != "0" }
+        else if t.starts_with("P0SW=") { p0sw = parse_i64_safe(t[5u64..].clone()) }
+        else if t.starts_with("P0TP=") { p0tp = parse_i64_safe(t[5u64..].clone()) }
+        else if t.starts_with("P1SW=") { p1sw = parse_i64_safe(t[5u64..].clone()) }
+        else if t.starts_with("P1TP=") { p1tp = parse_i64_safe(t[5u64..].clone()) }
+    }
+    (ratio, sb_pl, sb_bm, sb_dr, p0sw, p0tp, p1sw, p1tp)
+}
+
+pub struct FullTabSpec {
+    pane_idx: u64 = 0u64
+    view_mode: u64 = 1u64
+    sort_key: u64 = 0u64
+    sort_asc: bool = true
+    icon_scale: f32 = 1.0
+    theme_override: i64 = -1i64
+    swatch_idx: i64 = -1i64
+    tint_pct: i64 = 12i64
+    path: str = ""
+    selected: i64 = -1i64
+    history: Vec<str>
+    forward: Vec<str>
+}
+
+pub struct FullPaneSpec {
+    pane_idx: u64 = 0u64
+    active_tab: u64 = 0u64
+    theme_override: i64 = -1i64
+    swatch_idx: i64 = -1i64
+    tint_pct: i64 = 12i64
+}
+
+pub fn load_full_session() -> (Vec<SplitNode>, Vec<FullPaneSpec>, Vec<FullTabSpec>, u64, bool, bool, bool) needs { std.sys.Fs, std.sys.Env } {
+    let splits: Vec<SplitNode> = []
+    let panes: Vec<FullPaneSpec> = []
+    let tabs: Vec<FullTabSpec> = []
+    let active_pane: u64 = 0u64
+    let sb_pl = true
+    let sb_bm = true
+    let sb_dr = true
+    let path = join_path(config_dir(), "blood_session_v3.txt")
+    let data = try { std.sys.Fs.read_text(path)? } catch { _ => "" }
+    if data.is_empty() {
+        return (splits, panes, tabs, active_pane, sb_pl, sb_bm, sb_dr)
+    }
+    for line in data.split("\n") {
+        let t = line.trim()
+        if t.starts_with("APANE=") { active_pane = parse_u64_safe(t[6u64..].clone()) }
+        else if t.starts_with("SBPL=") { sb_pl = t[5u64..] != "0" }
+        else if t.starts_with("SBBM=") { sb_bm = t[5u64..] != "0" }
+        else if t.starts_with("SBDR=") { sb_dr = t[5u64..] != "0" }
+        else if t.starts_with("SN=") {
+            let cols: Vec<str> = []
+            for p in t[3u64..].clone().split("\t") { cols.push(p.clone()) }
+            if cols.len() >= 6u64 {
+                let pct = parse_u64_safe(cols[3].clone())
+                let r = if pct >= 15u64 && pct <= 85u64 { pct.to_f32() / 100.0 } else { 0.5 }
+                splits.push(SplitNode {
+                    is_leaf: cols[0] == "1",
+                    pane_idx: parse_u64_safe(cols[1].clone()),
+                    horizontal: cols[2] == "1",
+                    ratio: r,
+                    left: parse_i64_safe(cols[4].clone()),
+                    right: parse_i64_safe(cols[5].clone()),
+                })
+            }
+        } else if t.starts_with("PN=") {
+            let cols: Vec<str> = []
+            for p in t[3u64..].clone().split("\t") { cols.push(p.clone()) }
+            if cols.len() >= 5u64 {
+                panes.push(FullPaneSpec {
+                    pane_idx: parse_u64_safe(cols[0].clone()),
+                    active_tab: parse_u64_safe(cols[1].clone()),
+                    theme_override: parse_i64_safe(cols[2].clone()),
+                    swatch_idx: parse_i64_safe(cols[3].clone()),
+                    tint_pct: parse_i64_safe(cols[4].clone()),
+                })
+            }
+        } else if t.starts_with("TB=") {
+            let cols: Vec<str> = []
+            for p in t[3u64..].clone().split("\t") { cols.push(p.clone()) }
+            if cols.len() >= 9u64 {
+                let tp = cols[8].clone()
+                let is_virt = tp.starts_with("trash://") || tp.starts_with("starred://") || tp.starts_with("recent://")
+                let exists = if is_virt { true } else { try { let _ = std.sys.Fs.lstat(tp.clone())?; true } catch { std.sys.IoError { .. } => false } }
+                if !tp.is_empty() && exists {
+                    let sc_pct = parse_u64_safe(cols[4].clone())
+                    let sc = if sc_pct >= 65u64 && sc_pct <= 250u64 { sc_pct.to_f32() / 100.0 } else { 1.0 }
+                    tabs.push(FullTabSpec {
+                        pane_idx: parse_u64_safe(cols[0].clone()),
+                        view_mode: parse_u64_safe(cols[1].clone()),
+                        sort_key: parse_u64_safe(cols[2].clone()),
+                        sort_asc: cols[3] != "0",
+                        icon_scale: sc,
+                        theme_override: parse_i64_safe(cols[5].clone()),
+                        swatch_idx: parse_i64_safe(cols[6].clone()),
+                        tint_pct: parse_i64_safe(cols[7].clone()),
+                        path: tp,
+                        selected: -1i64,
+                        history: [],
+                        forward: [],
+                    })
+                }
+            }
+        } else if t.starts_with("SEL=") || t.starts_with("TH=") || t.starts_with("TF=") {
+            let is_sel = t.starts_with("SEL=")
+            let is_hist = t.starts_with("TH=")
+            let rest = if is_sel { t[4u64..].clone() } else { t[3u64..].clone() }
+            let cols: Vec<str> = []
+            for p in rest.split("\t") { cols.push(p.clone()) }
+            if cols.len() >= 3u64 {
+                let p_i = parse_u64_safe(cols[0].clone())
+                let t_i = parse_u64_safe(cols[1].clone())
+                let seen_t = 0u64
+                for k in 0..tabs.len() {
+                    if tabs[k].pane_idx == p_i {
+                        if seen_t == t_i {
+                            if is_sel {
+                                tabs[k].selected = parse_i64_safe(cols[2].clone())
+                            } else if !cols[2].is_empty() {
+                                if is_hist { tabs[k].history.push(cols[2].clone()) }
+                                else { tabs[k].forward.push(cols[2].clone()) }
+                            }
+                            break
+                        }
+                        seen_t += 1u64
+                    }
+                }
+            }
+        }
+    }
+    (splits, panes, tabs, active_pane, sb_pl, sb_bm, sb_dr)
+}
+
+pub fn save_rich_session_full(s: AppState) needs { std.sys.Fs, std.sys.Env } {
+    let dir = config_dir()
+    let _ = try { std.sys.Fs.make_dir_all(dir.clone())? } catch { std.sys.IoError { .. } => return }
+    let ap = if s.active_pane < s.panes.len() { s.active_pane } else { 0u64 }
+    let body = "APANE=${ap}\nSBPL=${b01(s.sb_places_open)}\nSBBM=${b01(s.sb_bookmarks_open)}\nSBDR=${b01(s.sb_drives_open)}\n"
+    for si in 0..s.splits.len() {
+        let sn = s.splits[si]
+        let lf = if sn.is_leaf { "1" } else { "0" }
+        let hz = if sn.horizontal { "1" } else { "0" }
+        let rp = (sn.ratio * 100.0).to_u64()
+        body.push("SN=${lf}\t${sn.pane_idx}\t${hz}\t${rp}\t${sn.left}\t${sn.right}\n")
+    }
+    for pi in 0..s.panes.len() {
+        let p = s.panes[pi]
+        let at = if p.active_tab < p.tabs.len() { p.active_tab } else { 0u64 }
+        body.push("PN=${pi}\t${at}\t${p.theme_override}\t${p.swatch_idx}\t${p.tint_pct}\n")
+        for ti in 0..p.tabs.len() {
+            let t = p.tabs[ti]
+            let sc = (t.icon_scale * 100.0).to_u64()
+            let sa = if t.sort_asc { "1" } else { "0" }
+            body.push("TB=${pi}\t${view_mode_to_u64(t.view_mode)}\t${sort_key_to_u64(t.sort_key)}\t${sa}\t${sc}\t${t.theme_override}\t${t.swatch_idx}\t${t.tint_pct}\t${t.path}\n")
+            if t.selected >= 0i64 {
+                body.push("SEL=${pi}\t${ti}\t${t.selected}\n")
+            }
+            let hs = if t.history.len() > 16u64 { t.history.len() - 16u64 } else { 0u64 }
+            for hi in hs..t.history.len() {
+                body.push("TH=${pi}\t${ti}\t${t.history[hi]}\n")
+            }
+            let fs = if t.forward.len() > 16u64 { t.forward.len() - 16u64 } else { 0u64 }
+            for fi in fs..t.forward.len() {
+                body.push("TF=${pi}\t${ti}\t${t.forward[fi]}\n")
+            }
+        }
+    }
+    let _ = try { std.sys.write_text(join_path(dir, "blood_session_v3.txt"), body)? } catch { std.sys.IoError { .. } => () }
+}
+
+pub fn save_window_size(w: f32, h: f32) needs { std.sys.Fs, std.sys.Env } {
+    if w < 640.0 || h < 480.0 { return }
+    let dir = config_dir()
+    let _ = try { std.sys.Fs.make_dir_all(dir.clone())? } catch { std.sys.IoError { .. } => return }
+    let body = "{\n  \"width\": ${w.to_i64()},\n  \"height\": ${h.to_i64()}\n}\n"
+    let _ = try { std.sys.write_text(join_path(dir, "window.json"), body)? } catch { std.sys.IoError { .. } => () }
+}
+
+pub fn parse_shortcut_combo(combo: str) -> (ui.KeyIn, ui.Mods, bool) {
+    let mods = ui.Mods {}
+    let key_part = ""
+    for raw in combo.split("+") {
+        let t = raw.trim()
+        let low = lower_ascii(t.clone())
+        if low == "ctrl" || low == "control" || low == "cmd" { mods.cmd = true }
+        else if low == "shift" { mods.shift = true }
+        else if low == "alt" || low == "opt" { mods.opt = true }
+        else { key_part = t }
+    }
+    if key_part.is_empty() { return (.Escape, mods, false) }
+    let kl = lower_ascii(key_part.clone())
+    if kl == "enter" || kl == "return" { return (.Enter, mods, true) }
+    if kl == "escape" || kl == "esc" { return (.Escape, mods, true) }
+    if kl == "space" { return (.Space, mods, true) }
+    if kl == "tab" { return (.Tab, mods, true) }
+    if kl == "backspace" { return (.Backspace, mods, true) }
+    if kl == "delete" || kl == "del" { return (.Delete, mods, true) }
+    if kl == "up" || kl == "arrowup" { return (.Up, mods, true) }
+    if kl == "down" || kl == "arrowdown" { return (.Down, mods, true) }
+    if kl == "left" || kl == "arrowleft" { return (.Left, mods, true) }
+    if kl == "right" || kl == "arrowright" { return (.Right, mods, true) }
+    if kl == "home" { return (.Home, mods, true) }
+    if kl == "end" { return (.End, mods, true) }
+    if kl == "pageup" { return (.PageUp, mods, true) }
+    if kl == "pagedown" { return (.PageDown, mods, true) }
+    if kl == "comma" { return (.Char { ch: 44u32 }, mods, true) }
+    if kl == "backslash" { return (.Char { ch: 92u32 }, mods, true) }
+    if kl == "backtick" { return (.Char { ch: 96u32 }, mods, true) }
+    if kl.starts_with("f") && kl.len() >= 2u64 && kl.len() <= 3u64 {
+        let fn_n = parse_u64_safe(kl[1u64..].clone())
+        if fn_n >= 1u64 && fn_n <= 12u64 {
+            return (.F { n: fn_n.to_u8() }, mods, true)
+        }
+    }
+    if key_part.len() == 1u64 {
+        let b = key_part.byte(0u64)
+        let ch: u32 = if mods.shift && b >= 97u8 && b <= 122u8 {
+            (b - 32u8).to_u32()
+        } else if !mods.shift && b >= 65u8 && b <= 90u8 {
+            (b + 32u8).to_u32()
+        } else {
+            b.to_u32()
+        }
+        return (.Char { ch }, mods, true)
+    }
+    (.Escape, mods, false)
+}
+
+pub fn format_key_in_combo(key: ui.KeyIn, mods: ui.Mods) -> str {
+    let k = match key {
+        ui.KeyIn.Char { ch } => {
+            if ch == 44u32 { "Comma" }
+            else if ch == 92u32 { "Backslash" }
+            else if ch == 96u32 { "Backtick" }
+            else if ch >= 32u32 && ch <= 126u32 {
+                let bytes: Vec<u8> = [ch.to_u8()]
+                try { std.text.from_utf8(bytes)? } catch { std.Malformed { .. } => "" }
+            } else { "" }
+        },
+        ui.KeyIn.F { n } => "F${n}",
+        ui.KeyIn.Enter => "Enter",
+        ui.KeyIn.Escape => "Escape",
+        ui.KeyIn.Space => "Space",
+        ui.KeyIn.Tab => "Tab",
+        ui.KeyIn.Backspace => "Backspace",
+        ui.KeyIn.Delete => "Delete",
+        ui.KeyIn.Up => "ArrowUp",
+        ui.KeyIn.Down => "ArrowDown",
+        ui.KeyIn.Left => "ArrowLeft",
+        ui.KeyIn.Right => "ArrowRight",
+        ui.KeyIn.Home => "Home",
+        ui.KeyIn.End => "End",
+        ui.KeyIn.PageUp => "PageUp",
+        ui.KeyIn.PageDown => "PageDown",
+        _ => "",
+    }
+    if k.is_empty() { return "" }
+    let out = ""
+    if mods.cmd || mods.ctrl { out.push("Ctrl+") }
+    if mods.opt { out.push("Alt+") }
+    if mods.shift { out.push("Shift+") }
+    out.push(k)
+    out
+}
+
+pub fn dir_child_count(path: str) -> u64 needs { std.sys.Fs } {
+    let entries = try { std.sys.Fs.list(path)? } catch { std.sys.IoError { .. } => return 0u64 }
+    entries.len()
+}
+
+pub fn is_ignored_dir_name(name: str, ignore_csv: str) -> bool {
+    if name == ".git" || name == "node_modules" { return true }
+    for part in ignore_csv.split(",") {
+        let t = part.trim()
+        if !t.is_empty() && t == name { return true }
+    }
+    false
+}
+
+test "json helpers and shortcut parser" {
+    let j = "{\"themeId\":\"catppuccin-latte\",\"fontSize\":17,\"ctrlWheelZoom\":true,\"ignoreDirs\":[\".git\",\"dist\"]}"
+    assert(json_get_str(j.clone(), "themeId") == "catppuccin-latte")
+    assert(json_get_i64(j.clone(), "fontSize", 13i64) == 17i64)
+    assert(json_get_bool(j.clone(), "ctrlWheelZoom", false))
+    let arr = json_get_str_array(j, "ignoreDirs")
+    assert(arr.len() == 2u64)
+    assert(arr[1u64] == "dist")
+    let (k, m, ok) = parse_shortcut_combo("Ctrl+Shift+N")
+    assert(ok && m.cmd && m.shift)
+    let j_utf = "{\"emoji:/tmp/Certidão de Casamento.pdf\":\"🐍\"}"
+    assert(json_get_str(j_utf, "emoji:/tmp/Certidão de Casamento.pdf") == "🐍")
+    let _ = k
+}
+
+test "3-pane nested split session saves and restores every pane and node" {
+    provide { std.sys.Host } {
+        let sp = join_path(config_dir(), "blood_session_v3.txt")
+        let prev = try { std.sys.Fs.read_text(sp.clone())? } catch { _ => "" }
+        let had_prev = !prev.is_empty()
+        let p0 = PaneState {
+            tabs: [TabState { path: "/tmp", history: ["/home", "/var"], forward: ["/usr"], items: [], selected: 2i64, sel_paths: [], view_mode: ViewMode.Grid, sort_key: SortKey.Name, sort_asc: true, icon_scale: 1.5 }],
+            active_tab: 0u64, theme_override: -1i64, swatch_idx: 3i64, tint_pct: 18i64,
+        }
+        let p1 = PaneState {
+            tabs: [TabState { path: "/home", history: [], forward: [], items: [], sel_paths: [], view_mode: ViewMode.Details, sort_key: SortKey.Size, sort_asc: false, icon_scale: 1.0 }],
+            active_tab: 0u64, theme_override: 2i64, swatch_idx: -1i64, tint_pct: 12i64,
+        }
+        let p2 = PaneState {
+            tabs: [TabState { path: "/var", history: [], forward: [], items: [], sel_paths: [], view_mode: ViewMode.List, sort_key: SortKey.Modified, sort_asc: true, icon_scale: 0.85 }],
+            active_tab: 0u64, theme_override: -1i64, swatch_idx: 5i64, tint_pct: 22i64,
+        }
+        let splits: Vec<SplitNode> = [
+            SplitNode { is_leaf: false, pane_idx: 0u64, horizontal: false, ratio: 0.4, left: 1i64, right: 2i64 },
+            SplitNode { is_leaf: true, pane_idx: 0u64, horizontal: false, ratio: 0.5, left: -1i64, right: -1i64 },
+            SplitNode { is_leaf: false, pane_idx: 0u64, horizontal: true, ratio: 0.6, left: 3i64, right: 4i64 },
+            SplitNode { is_leaf: true, pane_idx: 1u64, horizontal: false, ratio: 0.5, left: -1i64, right: -1i64 },
+            SplitNode { is_leaf: true, pane_idx: 2u64, horizontal: false, ratio: 0.5, left: -1i64, right: -1i64 },
+        ]
+        let s = AppState {
+            splits, panes: [p0, p1, p2], active_pane: 2u64,
+            drives: [], expanded_dirs: [], sb_expanded: [], bookmarks: [], bookmark_entries: [],
+            starred: [], recent: [], emojis: [], clip_paths: [], undo: [], redo: [],
+            search_hits: [], finder_hits: [], open_with_apps: [], transfers: [], transfer_failures: [],
+            term_output: [], term_pty_send: [], closed_tabs: [], toasts: [], thumb_cache: [],
+            dir_size_cache: [], dir_count_cache: [], stat_cache: [], size_work_stack: [],
+            shortcuts: [], scroll_metrics: [],
+        }
+        save_rich_session_full(s)
+        let (rs, rp, rt, rap, _, _, _) = load_full_session()
+        if had_prev {
+            let _ = try { std.sys.write_text(sp, prev)? } catch { std.sys.IoError { .. } => () }
+        } else {
+            let _ = try { std.sys.Fs.remove(sp)? } catch { std.sys.IoError { .. } => () }
+        }
+        assert(rs.len() == 5u64)
+        assert(rp.len() == 3u64)
+        assert(rt.len() == 3u64)
+        assert(rap == 2u64)
+        assert(!rs[2u64].is_leaf && rs[2u64].horizontal)
+        assert(rp[2u64].swatch_idx == 5i64 && rp[2u64].tint_pct == 22i64)
+        assert(rt[0u64].selected == 2i64)
+        assert(rt[0u64].history.len() == 2u64 && rt[0u64].forward.len() == 1u64)
+    }
+}

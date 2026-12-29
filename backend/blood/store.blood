@@ -1,0 +1,546 @@
+namespace sucuri_bridge
+
+pub struct Bookmark {
+    pub path: str
+    pub label: str
+}
+
+pub struct Store {
+    pub config_dir: str
+    pub data_dir: str
+    pub cache_dir: str
+    loaded: bool
+    kv: Map<str, std.json.Value>
+    starred: Vec<str>
+    recent: Vec<str>
+    folder_views: Map<str, str>
+    bookmark_names: Vec<str>
+    bookmark_paths: Vec<str>
+    uid_names: Map<u32, str>
+    gid_names: Map<u32, str>
+    pub user_dirs: Map<str, str>
+    user_dirs_loaded: bool
+}
+
+pub fn Store.new() -> Store needs { std.sys.Env, std.sys.Fs } {
+    let s = Store {
+        config_dir: config_dir(),
+        data_dir: data_dir(),
+        cache_dir: cache_dir(),
+        loaded: false,
+        kv: Map.new(),
+        starred: Vec.new(),
+        recent: Vec.new(),
+        folder_views: Map.new(),
+        bookmark_names: Vec.new(),
+        bookmark_paths: Vec.new(),
+        uid_names: Map.new(),
+        gid_names: Map.new(),
+        user_dirs: Map.new(),
+        user_dirs_loaded: false,
+    }
+    fs_mkdir_all(s.config_dir)
+    fs_mkdir_all(s.data_dir)
+    fs_mkdir_all(join_path(join_path(s.cache_dir, "thumbnails"), ""))
+    fs_mkdir_all(join_path(s.cache_dir, "thumbnails"))
+    fs_mkdir_all(join_path(s.cache_dir, "preview"))
+    s
+}
+
+pub fn Store.thumbnail_cache_dir(s: Store) -> str {
+    join_path(s.cache_dir, "thumbnails")
+}
+
+pub fn Store.preview_cache_dir(s: Store) -> str {
+    join_path(s.cache_dir, "preview")
+}
+
+pub fn Store.set_config_dir(mut s: Store, dir: str) {
+    s.config_dir = dir.clone()
+}
+
+fn load_string_array(path: str) -> Vec<str> needs { std.sys.Fs } {
+    let out: Vec<str> = []
+    if read_json_value(path) is .Some(v) {
+        for it in list_items(v) {
+            if it.as_str() is .Some(s) { out.push(s) }
+        }
+    }
+    out
+}
+
+fn save_string_array(path: str, items: Vec<str>) needs { std.sys.Fs } {
+    write_json_file(path, jarr_str(items))
+}
+
+fn load_kv(path: str) -> Map<str, std.json.Value> needs { std.sys.Fs } {
+    let out: Map<str, std.json.Value> = Map.new()
+    if read_json_value(path) is .Some(v) {
+        for kv in obj_items(v) {
+            out.insert(kv.0.clone(), kv.1.clone())
+        }
+    }
+    out
+}
+
+fn load_folder_views(path: str) -> Map<str, str> needs { std.sys.Fs } {
+    let out: Map<str, str> = Map.new()
+    if read_json_value(path) is .Some(v) {
+        if v.is_array() {
+            for it in list_items(v) {
+                let p = vstr(it, "path")
+                let val = vstr(it, "value")
+                if !p.is_empty() { out.insert(p, val) }
+            }
+        } else if v.is_object() {
+            for kv in obj_items(v) {
+                if kv.1.as_str() is .Some(val) { out.insert(kv.0.clone(), val.clone()) }
+            }
+        }
+    }
+    out
+}
+
+fn save_folder_views(path: str, views: Map<str, str>) needs { std.sys.Fs } {
+    let items: Vec<(str, str)> = []
+    views.for_each { k, val => items.push((k.clone(), val.clone())) }
+    items.sort_by { a, b => std.text.cmp(a.0, b.0) }
+    let vals: Vec<std.json.Value> = []
+    for it in items {
+        vals.push(jobj([
+            ("path", jstr(it.0.clone())),
+            ("value", jstr(it.1.clone())),
+        ]))
+    }
+    write_json_file(path, jlist(vals))
+}
+
+pub fn Store.ensure_loaded(mut s: Store) needs { std.sys.Fs, std.sys.Env } {
+    if s.loaded { return }
+    s.loaded = true
+    s.kv = load_kv(join_path(s.config_dir, "metadata-kv.json"))
+    s.starred = load_string_array(join_path(s.config_dir, "starred.json"))
+    s.recent = load_string_array(join_path(s.config_dir, "recent.json"))
+    s.folder_views = load_folder_views(join_path(s.config_dir, "folderViews.json"))
+    s.load_bookmarks()
+}
+
+pub fn Store.load_bookmarks(mut s: Store) needs { std.sys.Fs, std.sys.Env } {
+    s.bookmark_names.clear()
+    s.bookmark_paths.clear()
+    if read_json_value(join_path(s.config_dir, "bookmarks.json")) is .Some(v) {
+        if v.is_array() {
+            for it in list_items(v) {
+                let p = vstr(it, "path")
+                if p.is_empty() { continue }
+                let label0 = vstr(it, "label")
+                let label = if label0.is_empty() { vstr(it, "name") } else { label0 }
+                s.bookmark_names.push(label)
+                s.bookmark_paths.push(p)
+            }
+        }
+    }
+    let gtk_path = gtk_bookmarks_path()
+    let data = try { std.sys.Fs.read_text(gtk_path)? } catch {
+        std.sys.IoError { .. } => "",
+        std.Malformed { .. } => "",
+    }
+    if data.is_empty() { return }
+    let normalized = data.replace("\r\n", "\n")
+    for line in normalized.split("\n") {
+        if parse_gtk_bookmark_line(line) is .Some(b) {
+            let exists = false
+            for p in s.bookmark_paths {
+                if p == b.path { exists = true }
+            }
+            if exists { continue }
+            s.bookmark_names.push(b.label)
+            s.bookmark_paths.push(b.path.clone())
+        }
+    }
+}
+
+pub fn gtk_bookmarks_path() -> str needs { std.sys.Env } {
+    join_path(join_path(config_root(), "gtk-3.0"), "bookmarks")
+}
+
+fn hex_digit_value(b: u8) -> i64 {
+    if b >= 48u8 && b <= 57u8 { return b.to_i64() - 48i64 }
+    if b >= 65u8 && b <= 70u8 { return b.to_i64() - 55i64 }
+    if b >= 97u8 && b <= 102u8 { return b.to_i64() - 87i64 }
+    -1i64
+}
+
+pub fn parse_gtk_bookmark_line(line: str) -> Option<Bookmark> {
+    let t = line.trim().clone()
+    if t.is_empty() || t.starts_with("#") { return .None }
+    let uri = t.clone()
+    let label = ""
+    let sp = -1i64
+    for i in 0..t.len() {
+        if t.byte(i) == 32u8 {
+            sp = i.to_i64()
+            break
+        }
+    }
+    if sp >= 0i64 {
+        let idx = sp.to_u64()
+        uri = t[0..idx].clone()
+        label = t[(idx + 1u64)..].trim()
+    }
+    if uri.is_empty() || (!uri.contains("://") && !uri.starts_with("/")) { return .None }
+    let path = uri.clone()
+    if uri.starts_with("file://") {
+        let uri_tail = uri[7..].clone()
+        let decoded = percent_decode(uri_tail)
+        path = decoded.clone()
+        if decoded.len() >= 3u64 && decoded.byte(0u64) == 47u8 &&
+           ((decoded.byte(1u64) >= 65u8 && decoded.byte(1u64) <= 90u8) ||
+            (decoded.byte(1u64) >= 97u8 && decoded.byte(1u64) <= 122u8)) &&
+           decoded.byte(2u64) == 58u8 {
+            let tail = decoded[1..].clone()
+            path = tail.replace("/", "\\")
+        }
+    }
+    .Some(Bookmark { path: path, label: label.clone() })
+}
+
+pub fn Store.bookmarks(mut s: Store) -> Vec<Bookmark> needs { std.sys.Fs, std.sys.Env } {
+    s.ensure_loaded()
+    let out: Vec<Bookmark> = []
+    for i in 0..s.bookmark_paths.len() {
+        let label = if i < s.bookmark_names.len() { s.bookmark_names[i].clone() } else { "" }
+        out.push(Bookmark { path: s.bookmark_paths[i].clone(), label: label })
+    }
+    out
+}
+
+pub fn Store.set_bookmarks(mut s: Store, items: Vec<Bookmark>) needs { std.sys.Fs, std.sys.Env } {
+    s.ensure_loaded()
+    s.bookmark_names.clear()
+    s.bookmark_paths.clear()
+    for b in items {
+        if b.path.is_empty() { continue }
+        let label = b.label.replace("\r", " ").replace("\n", " ")
+        s.bookmark_names.push(label)
+        s.bookmark_paths.push(b.path.clone())
+    }
+    s.save_bookmarks_file()
+    s.sync_bookmarks_to_gtk()
+}
+
+fn bookmark_uri(path: str) -> str {
+    if path.starts_with("file://") { return path.clone() }
+    if path.contains("://") { return path.clone() }
+    if path.len() >= 2u64 && path.byte(1u64) == 58u8 {
+        let norm = path.replace("\\", "/")
+        let enc = percent_encode_path(norm)
+        return "file:///${enc}"
+    }
+    "file://${percent_encode_path(path)}"
+}
+
+pub fn Store.save_bookmarks_file(s: Store) needs { std.sys.Fs } {
+    let vals: Vec<std.json.Value> = []
+    for i in 0..s.bookmark_paths.len() {
+        let label = if i < s.bookmark_names.len() { s.bookmark_names[i].clone() } else { "" }
+        vals.push(jobj([
+            ("name", jstr(label.clone())),
+            ("label", jstr(label.clone())),
+            ("path", jstr(s.bookmark_paths[i].clone())),
+        ]))
+    }
+    write_json_file(join_path(s.config_dir, "bookmarks.json"), jlist(vals))
+}
+
+fn synced_paths(s: Store) -> Vec<str> needs { std.sys.Fs } {
+    let out: Vec<str> = []
+    if fs_read_text_opt(join_path(s.config_dir, "bookmarks-synced.txt")) is .Some(data) {
+        let normalized = data.replace("\r\n", "\n")
+        for line in normalized.split("\n") {
+            if !line.is_empty() { out.push(line.clone()) }
+        }
+    }
+    out
+}
+
+pub fn Store.sync_bookmarks_to_gtk(s: Store) needs { std.sys.Fs, std.sys.Env } {
+    if is_windows_host() { return }
+    let drop: Map<str, bool> = Map.new()
+    for p in synced_paths(s) { drop.insert(p.clone(), true) }
+    for p in s.bookmark_paths { drop.insert(p.clone(), true) }
+    let gtk_path = gtk_bookmarks_path()
+    let old_content = fs_read_text_opt(gtk_path) ?? ""
+    let body = ""
+    if !old_content.is_empty() {
+        let kept: Vec<str> = []
+        let normalized = old_content.replace("\r\n", "\n")
+        for line in normalized.split("\n") {
+            let t = line.trim()
+            if t.is_empty() { continue }
+            if parse_gtk_bookmark_line(line) is .Some(b) {
+                if drop.contains(b.path) { continue }
+            }
+            kept.push(line.clone())
+        }
+        for line in kept {
+            body.push(line)
+            body.push("\n")
+        }
+    }
+    for i in 0..s.bookmark_paths.len() {
+        body.push(bookmark_uri(s.bookmark_paths[i]))
+        if i < s.bookmark_names.len() {
+            let label = s.bookmark_names[i].trim()
+            if !label.is_empty() {
+                body.push(" ")
+                body.push(label)
+            }
+        }
+        body.push("\n")
+    }
+    let joined = std.text.join(s.bookmark_paths, "\n")
+    let new_state = if s.bookmark_paths.len() > 0u64 { "${joined}\n" } else { joined }
+    let old_state = fs_read_text_opt(join_path(s.config_dir, "bookmarks-synced.txt")) ?? ""
+    if body == old_content && new_state == old_state { return }
+    fs_mkdir_all(dir_name(gtk_path))
+    fs_write_atomic(gtk_path, std.bytes.of_str(body).view_of())
+    if new_state != old_state {
+        fs_write_atomic(join_path(s.config_dir, "bookmarks-synced.txt"), std.bytes.of_str(new_state).view_of())
+    }
+}
+
+pub fn Store.starred(mut s: Store) -> Vec<str> needs { std.sys.Fs, std.sys.Env } {
+    s.ensure_loaded()
+    s.starred.clone()
+}
+pub fn Store.recent(mut s: Store) -> Vec<str> needs { std.sys.Fs, std.sys.Env } {
+    s.ensure_loaded()
+    s.recent.clone()
+}
+
+pub fn Store.set_starred(mut s: Store, path: str, value: bool) needs { std.sys.Fs, std.sys.Env } {
+    s.ensure_loaded()
+    if path.is_empty() { return }
+    let out: Vec<str> = []
+    for p in s.starred {
+        if p != path { out.push(p.clone()) }
+    }
+    if value { out.push(path.clone()) }
+    s.starred = out
+    save_string_array(join_path(s.config_dir, "starred.json"), s.starred)
+}
+
+pub fn Store.is_starred(mut s: Store, path: str) -> bool needs { std.sys.Fs, std.sys.Env } {
+    s.ensure_loaded()
+    for p in s.starred {
+        if p == path { return true }
+    }
+    false
+}
+
+pub fn Store.add_recent(mut s: Store, path: str) needs { std.sys.Fs, std.sys.Env } {
+    s.ensure_loaded()
+    if path.is_empty() { return }
+    let out: Vec<str> = []
+    for p in s.recent {
+        if p != path { out.push(p.clone()) }
+    }
+    out.push(path.clone())
+    if out.len() > 50u64 {
+        let trimmed: Vec<str> = []
+        for i in (out.len() - 50u64)..out.len() {
+            trimmed.push(out[i].clone())
+        }
+        s.recent = trimmed
+    } else {
+        s.recent = out
+    }
+    save_string_array(join_path(s.config_dir, "recent.json"), s.recent)
+}
+
+pub fn Store.remove_recent(mut s: Store, path: str) needs { std.sys.Fs, std.sys.Env } {
+    s.ensure_loaded()
+    let out: Vec<str> = []
+    for p in s.recent {
+        if p != path { out.push(p.clone()) }
+    }
+    s.recent = out
+    save_string_array(join_path(s.config_dir, "recent.json"), s.recent)
+}
+
+pub fn Store.folder_view(mut s: Store, path: str) -> str needs { std.sys.Fs, std.sys.Env } {
+    s.ensure_loaded()
+    s.folder_views.lookup(path) ?? ""
+}
+
+pub fn Store.set_folder_view(mut s: Store, path: str, value: str) needs { std.sys.Fs, std.sys.Env } {
+    s.ensure_loaded()
+    if path.is_empty() { return }
+    if value.is_empty() {
+        let _ = s.folder_views.remove(path)
+    } else {
+        s.folder_views.insert(path.clone(), value.clone())
+    }
+    save_folder_views(join_path(s.config_dir, "folderViews.json"), s.folder_views)
+}
+
+pub fn Store.kv_get(mut s: Store, key: str) -> Option<std.json.Value> needs { std.sys.Fs, std.sys.Env } {
+    s.ensure_loaded()
+    s.kv.lookup(key)
+}
+
+pub fn Store.kv_set(mut s: Store, key: str, value: std.json.Value) needs { std.sys.Fs, std.sys.Env } {
+    s.ensure_loaded()
+    s.kv.insert(key.clone(), value.clone())
+    s.save_kv()
+}
+
+pub fn Store.emoji(mut s: Store, path: str) -> str needs { std.sys.Fs, std.sys.Env } {
+    s.ensure_loaded()
+    let key = "emoji:${path}"
+    if s.kv.lookup(key) is .Some(v) {
+        return v.as_str() ?? ""
+    }
+    ""
+}
+
+pub fn Store.set_emoji(mut s: Store, path: str, emoji: str) needs { std.sys.Fs, std.sys.Env } {
+    let key = "emoji:${path}"
+    s.ensure_loaded()
+    if emoji.is_empty() {
+        let _ = s.kv.remove(key)
+    } else {
+        s.kv.insert(key, jstr(emoji))
+    }
+    s.save_kv()
+}
+
+pub fn Store.emblems(mut s: Store, path: str) -> Vec<str> needs { std.sys.Fs, std.sys.Env } {
+    s.ensure_loaded()
+    let key = "emblems:${path}"
+    let out: Vec<str> = []
+    if s.kv.lookup(key) is .Some(v) {
+        for it in list_items(v) {
+            if it.as_str() is .Some(x) { out.push(x) }
+        }
+    }
+    out
+}
+
+pub fn Store.set_emblems(mut s: Store, path: str, emblems: Vec<str>) needs { std.sys.Fs, std.sys.Env } {
+    s.ensure_loaded()
+    let key = "emblems:${path}"
+    s.kv.insert(key, jarr_str(emblems))
+    s.save_kv()
+}
+
+fn Store.save_kv(s: Store) needs { std.sys.Fs } {
+    let o = std.json.object()
+    s.kv.for_each { k, val => o.push(k.clone(), val.clone()) }
+    write_json_file(join_path(s.config_dir, "metadata-kv.json"), o.finish())
+}
+
+fn resolve_config_dir(dir: str) -> str needs { std.sys.Env } {
+    if !dir.is_empty() { dir.clone() } else { config_dir() }
+}
+
+pub fn load_settings_raw(dir: str) -> std.json.Value needs { std.sys.Env, std.sys.Fs } {
+    let d = resolve_config_dir(dir)
+    if read_json_value(join_path(d, "settings.json")) is .Some(v) { v } else { jobj([]) }
+}
+
+pub fn save_settings_raw(dir: str, v: std.json.Value) needs { std.sys.Env, std.sys.Fs } {
+    let d = resolve_config_dir(dir)
+    let raw = v.encode()
+    fs_write_atomic(join_path(d, "settings.json"), std.bytes.of_str(raw).view_of())
+}
+
+pub fn save_settings_empty(dir: str) needs { std.sys.Env, std.sys.Fs } {
+    save_settings_raw(dir, jobj([]))
+}
+
+pub fn list_themes(dir: str) -> Vec<std.json.Value> needs { std.sys.Env, std.sys.Fs } {
+    let d = resolve_config_dir(dir)
+    let themes_dir = join_path(d, "themes")
+    let out: Vec<std.json.Value> = []
+    let entries = try { std.sys.Fs.list(themes_dir)? } catch { std.sys.IoError { .. } => Vec.new() }
+    let names: Vec<str> = []
+    for e in entries {
+        if e.kind == .Dir { continue }
+        if !e.name.ends_with(".json") { continue }
+        names.push(e.name.clone())
+    }
+    names.sort_by { a, b => std.text.cmp(a, b) }
+    for name in names {
+        if read_json_value(join_path(themes_dir, name)) is .Some(v) { out.push(v) }
+    }
+    out
+}
+
+pub fn valid_theme_id(id: str) -> bool {
+    if id.len() < 1u64 || id.len() > 64u64 { return false }
+    for i in 0..id.len() {
+        let c = id.byte(i)
+        if (c >= 65u8 && c <= 90u8) || (c >= 97u8 && c <= 122u8) ||
+           (c >= 48u8 && c <= 57u8) || c == 95u8 || c == 45u8 { continue }
+        return false
+    }
+    true
+}
+
+pub fn import_theme(dir: str, theme: std.json.Value) -> Result<std.json.Value, BridgeError> needs { std.sys.Env, std.sys.Fs } {
+    let id = vstr(theme, "id")
+    if !valid_theme_id(id) {
+        return .Err(berr(ERR_INVALID_REQUEST, "theme id is not a valid file name"))
+    }
+    let d = resolve_config_dir(dir)
+    let themes_dir = join_path(d, "themes")
+    fs_mkdir_all(themes_dir)
+    let raw = theme.encode()
+    fs_write_atomic(join_path(themes_dir, "${id}.json"), std.bytes.of_str(raw).view_of())
+    .Ok(theme.clone())
+}
+
+pub fn load_session_raw(dir: str) -> Option<std.json.Value> needs { std.sys.Env, std.sys.Fs } {
+    let d = resolve_config_dir(dir)
+    read_json_value(join_path(d, "session.json"))
+}
+
+pub fn save_session_raw(dir: str, v: std.json.Value) needs { std.sys.Env, std.sys.Fs } {
+    let d = resolve_config_dir(dir)
+    let raw = v.encode()
+    fs_write_atomic(join_path(d, "session.json"), std.bytes.of_str(raw).view_of())
+}
+
+pub fn Store.uid_name(mut s: Store, uid: u32) -> str needs { std.sys.Fs } {
+    if s.uid_names.lookup(uid) is .Some(v) { return v }
+    let want = "${uid}"
+    let name = want.clone()
+    let data = fs_read_text_opt("/etc/passwd") ?? ""
+    for line in data.split("\n") {
+        let fields = line.split(":")
+        if fields.len() >= 3u64 && fields[2] == want {
+            name = fields[0].clone()
+            break
+        }
+    }
+    s.uid_names.insert(uid, name.clone())
+    name
+}
+
+pub fn Store.gid_name(mut s: Store, gid: u32) -> str needs { std.sys.Fs } {
+    if s.gid_names.lookup(gid) is .Some(v) { return v }
+    let want = "${gid}"
+    let name = want.clone()
+    let data = fs_read_text_opt("/etc/group") ?? ""
+    for line in data.split("\n") {
+        let fields = line.split(":")
+        if fields.len() >= 3u64 && fields[2] == want {
+            name = fields[0].clone()
+            break
+        }
+    }
+    s.gid_names.insert(gid, name.clone())
+    name
+}

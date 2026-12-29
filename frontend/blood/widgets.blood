@@ -1,0 +1,443 @@
+namespace sucuri_ui
+
+pub fn icon_text<Msg>(key: str, icon_name: str, sz: f32, color: ui.Color, mut v: ui.View<Msg>) {
+    let st = v.style(ui.Style {
+        color: .Some(color)
+        font: lucide_font(sz)
+        pad: ui.Insets.zero()
+    })
+    v.text_box(key, lucide_glyph(icon_name), .Fixed { pt: sz + 4.0 }, .Fixed { pt: sz + 4.0 }, st)
+}
+
+pub fn toolbar_icon_btn<Msg>(
+    key: str,
+    icon_name: str,
+    active: bool,
+    pal: Palette,
+    move msg: Msg,
+    mut v: ui.View<Msg>,
+) {
+    let bg = if active { pal.bg_selected } else { ui.Color.clear() }
+    let fg = if active { pal.accent } else { pal.text_primary }
+    let st = v.style(ui.Style {
+        bg: .Some(bg)
+        hover_bg: .Some(pal.bg_hover)
+        pressed_bg: .Some(pal.bg_selected)
+        color: .Some(fg)
+        border_w: if active { 1.0 } else { 0.0 }
+        border: .Some(if active { pal.accent.with_alpha(0.55) } else { ui.Color.clear() })
+        radius: 6.0
+        font: lucide_font(15.0)
+        pad: ui.Insets.zero()
+    })
+    v.button_box(key, lucide_glyph(icon_name), .Fixed { pt: 28.0 }, .Fixed { pt: 28.0 }, st, move msg)
+}
+
+pub fn toolbar_icon_btn_tip<Msg>(
+    key: str,
+    icon_name: str,
+    active: bool,
+    tip_text: str,
+    pal: Palette,
+    move msg: Msg,
+    mut v: ui.View<Msg>,
+    mut out_tip: str,
+) {
+    let id = v.scope_id().child(key.clone())
+    if v.is_hovered(id) {
+        out_tip = tip_text.clone()
+    }
+    toolbar_icon_btn(key, icon_name, active, pal, move msg, mut v)
+}
+
+pub fn tooltip_pill<Msg>(tip: str, pal: Palette, mut v: ui.View<Msg>) {
+    if tip.is_empty() { return }
+    let wrap_st = v.style(ui.Style {
+        overlay: true
+        blocks_input: false
+        pad: ui.Insets { left: 16.0, top: 0.0, right: 16.0, bottom: 38.0, specified: true }
+    })
+    let card_st = v.style(ui.Style {
+        bg: .Some(if pal.is_dark { pal.bg_elevated } else { ui.Color.srgb(0x1eu8, 0x24u8, 0x30u8, 0.94) })
+        border_w: 1.0
+        border: .Some(pal.border_strong.with_alpha(0.55))
+        radius: 6.0
+        shadow_blur: 12.0
+        shadow_dy: 3.0
+        shadow_alpha: 0.28
+        pad: ui.Insets.xy(10.0, 5.0)
+    })
+    let t_st = v.style(ui.Style {
+        color: .Some(if pal.is_dark { pal.text_primary } else { ui.Color.srgb(0xf8u8, 0xfau8, 0xfcu8, 1.0) })
+        font: ui.Font { size_pt: 11.0 }
+    })
+    v.col("tip_wrap", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .End, style: wrap_st }, |mut v| {
+        v.row("tip_card", ui.Box { w: .Hug, h: .Hug, style: card_st }, |mut v| {
+            v.text("tip_txt", tip, t_st)
+        })
+    })
+}
+
+pub fn ribbon_btn<Msg>(
+    key: str,
+    icon_name: str,
+    label: str,
+    classic: bool,
+    active: bool,
+    pal: Palette,
+    move msg: Msg,
+    mut v: ui.View<Msg>,
+) {
+    let bg = if active { pal.bg_selected } else { ui.Color.clear() }
+    let fg = if active { pal.accent } else { pal.text_primary }
+    let ic_col = if active { pal.accent } else { pal.text_secondary }
+    let box_st = v.style(ui.Style {
+        bg: .Some(bg)
+        hover_bg: .Some(pal.bg_hover)
+        pressed_bg: .Some(pal.bg_selected)
+        border_w: if active { 1.0 } else { 0.0 }
+        border: .Some(if active { pal.accent.with_alpha(0.45) } else { ui.Color.clear() })
+        radius: 6.0
+        pad: if classic { ui.Insets.xy(8.0, 5.0) } else { ui.Insets.xy(7.0, 4.0) }
+    })
+    let lbl_st = v.style(ui.Style {
+        color: .Some(fg)
+        font: ui.Font { size_pt: if classic { 10.5 } else { 11.5 }, align: ui.TextAlign.Center }
+        pad: ui.Insets.zero()
+    })
+    if classic {
+        v.col(key, ui.Box { w: .Hug, h: .Fixed { pt: 48.0 }, min_w: 44.0, gap: 3.0, align: .Center, justify: .Center, style: box_st }, |mut v| {
+            v.on_click(move msg)
+            icon_text("ic", icon_name, 17.0, ic_col, mut v)
+            v.text("lb", label, lbl_st)
+        })
+    } else {
+        v.row(key, ui.Box { w: .Hug, h: .Fixed { pt: 28.0 }, gap: 5.0, align: .Center, style: box_st }, |mut v| {
+            v.on_click(move msg)
+            icon_text("ic", icon_name, 14.0, ic_col, mut v)
+            v.text("lb", label, lbl_st)
+        })
+    }
+}
+
+pub fn ribbon_btn_tip<Msg>(
+    key: str,
+    icon_name: str,
+    label: str,
+    tip_text: str,
+    classic: bool,
+    active: bool,
+    pal: Palette,
+    move msg: Msg,
+    mut v: ui.View<Msg>,
+    mut out_tip: str,
+) {
+    let id = v.scope_id().child(key.clone())
+    if v.hover_within(id) {
+        out_tip = tip_text.clone()
+    }
+    ribbon_btn(key, icon_name, label, classic, active, pal, move msg, mut v)
+}
+
+pub fn ribbon_group<Msg>(
+    key: str,
+    title: str,
+    classic: bool,
+    pal: Palette,
+    mut v: ui.View<Msg>,
+    body: |mut ui.View<Msg>| -> (),
+) {
+    let lbl_st = v.style(ui.Style {
+        color: .Some(pal.text_muted)
+        font: ui.Font { size_pt: 9.0, align: ui.TextAlign.Center }
+        pad: ui.Insets.zero()
+    })
+    v.col(key, ui.Box { w: .Hug, h: .Fill, gap: 2.0, align: .Center, justify: .Center }, |mut v| {
+        v.row("items", ui.Box { w: .Hug, h: .Hug, gap: 2.0, align: .Center }, body)
+        if classic {
+            v.text("glbl", title, lbl_st)
+        }
+    })
+}
+
+pub fn chrome_divider_v<Msg>(key: str, h_pt: f32, pal: Palette, mut v: ui.View<Msg>) {
+    let st = v.style(ui.Style { bg: .Some(pal.border_subtle), pad: ui.Insets.zero() })
+    v.rect(key, ui.Box { w: .Fixed { pt: 1.0 }, h: .Fixed { pt: h_pt }, style: st })
+}
+
+pub fn chrome_divider_h<Msg>(key: str, pal: Palette, mut v: ui.View<Msg>) {
+    let st = v.style(ui.Style { bg: .Some(pal.border_subtle), pad: ui.Insets.zero() })
+    v.rect(key, ui.Box { w: .Fill, h: .Fixed { pt: 1.0 }, style: st })
+}
+
+pub fn action_pill_btn<Msg>(
+    key: str,
+    label: str,
+    primary: bool,
+    danger: bool,
+    pal: Palette,
+    move msg: Msg,
+    mut v: ui.View<Msg>,
+) {
+    let bg = if danger { pal.danger } else if primary { pal.accent } else { pal.bg_elevated }
+    let fg = if danger { pal.accent_fg } else if primary { pal.accent_fg } else { pal.text_primary }
+    let st = v.style(ui.Style {
+        bg: .Some(bg)
+        hover_bg: .Some(if danger || primary { bg.with_alpha(0.88) } else { pal.bg_hover })
+        border_w: if primary || danger { 0.0 } else { 1.0 }
+        border: .Some(pal.border_subtle)
+        radius: 6.0
+        color: .Some(fg)
+        font: ui.Font { size_pt: 12.0 }
+        pad: ui.Insets.xy(12.0, 6.0)
+    })
+    v.button_styled(key, label, st, move msg)
+}
+
+pub fn setting_switch_row<Msg>(
+    key: str,
+    title: str,
+    desc: str,
+    checked: bool,
+    pal: Palette,
+    move msg: Msg,
+    mut v: ui.View<Msg>,
+) {
+    let t_st = v.style(ui.Style { color: .Some(pal.text_primary), font: ui.Font { size_pt: 12.5 } })
+    let d_st = v.style(ui.Style { color: .Some(pal.text_muted), font: ui.Font { size_pt: 10.5 } })
+    let row_st = v.style(ui.Style { pad: ui.Insets.xy(4.0, 6.0) })
+    v.row(key, ui.Box { w: .Fill, h: .Hug, gap: 10.0, align: .Center, style: row_st }, |mut v| {
+        v.col("txt", ui.Box { w: .Fill, h: .Hug, gap: 2.0 }, |mut v| {
+            v.text("t", title, t_st)
+            if !desc.is_empty() { v.text("d", desc, d_st) }
+        })
+        ui.kit.switch_compact(mut v, "sw", "", checked, move msg, ui_tokens_theme(pal))
+    })
+}
+
+pub fn setting_checkbox_row<Msg>(
+    key: str,
+    label: str,
+    checked: bool,
+    pal: Palette,
+    move msg: Msg,
+    mut v: ui.View<Msg>,
+) {
+    let cs = if checked { ui.kit.CheckState.Checked } else { ui.kit.CheckState.Unchecked }
+    ui.kit.checkbox(mut v, key, label, cs, move msg, ui_tokens_theme(pal))
+}
+
+pub fn setting_slider_row<Msg: std.Clone>(
+    key: str,
+    title: str,
+    readout: str,
+    val: f32,
+    min_v: f32,
+    max_v: f32,
+    step_v: f32,
+    pal: Palette,
+    on_change: |f32| -> Msg,
+    mut v: ui.View<Msg>,
+) {
+    let t_st = v.style(ui.Style { color: .Some(pal.text_primary), font: ui.Font { size_pt: 12.5 } })
+    let r_st = v.style(ui.Style { color: .Some(pal.accent), font: ui.Font { size_pt: 11.5 } })
+    v.row(key, ui.Box { w: .Fill, h: .Hug, gap: 10.0, align: .Center, pad: ui.Insets.xy(4.0, 5.0) }, |mut v| {
+        v.text_box("t", title, .Fill, .Hug, t_st)
+        let spec = ui.kit.SliderSpec { min: min_v, max: max_v, step: step_v, width: 160.0 }
+        ui.kit.slider(mut v, "sl", title, val, spec, ui_tokens_theme(pal), on_change)
+        v.text_box("ro", readout, .Fixed { pt: 48.0 }, .Hug, r_st)
+    })
+}
+
+pub fn dialog_card_frame<Msg: std.Clone>(
+    key: str,
+    title: str,
+    width_pt: f32,
+    pal: Palette,
+    move on_close: Msg,
+    mut v: ui.View<Msg>,
+    body: |mut ui.View<Msg>| -> (),
+) {
+    let scrim_st = v.style(ui.Style {
+        overlay: true
+        blocks_input: true
+        bg: .Some(ui.Color.srgb(0u8, 0u8, 0u8, if pal.is_dark { 0.45 } else { 0.25 }))
+    })
+    let card_st = v.style(ui.Style {
+        bg: .Some(pal.bg_surface)
+        border_w: 1.0
+        border: .Some(pal.border_strong.with_alpha(0.65))
+        radius: 10.0
+        shadow_blur: 24.0
+        shadow_dy: 10.0
+        shadow_alpha: 0.38
+        pad: ui.Insets.all(14.0)
+        clip_children: true
+    })
+    let title_st = v.style(ui.Style { color: .Some(pal.text_primary), font: ui.Font { size_pt: 14.0 } })
+    v.col(key, ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center, style: scrim_st }, |mut v| {
+        v.col("card", ui.Box { w: .Fixed { pt: width_pt }, h: .Hug, max_h: 640.0, gap: 10.0, style: card_st }, |mut v| {
+            v.row("hdr", ui.Box { w: .Fill, h: .Hug, align: .Center, gap: 8.0 }, |mut v| {
+                v.text_box("title", title, .Fill, .Hug, title_st)
+                toolbar_icon_btn("close", "x", false, pal, move on_close, mut v)
+            })
+            chrome_divider_h("hdr_div", pal, mut v)
+            body(mut v)
+        })
+    })
+}
+
+pub fn toast_corner<Msg: std.Clone>(
+    toasts: Vec<str>,
+    pal: Palette,
+    move on_dismiss: Msg,
+    mut v: ui.View<Msg>,
+) {
+    if toasts.len() == 0u64 { return }
+    let wrap_st = v.style(ui.Style { overlay: true, blocks_input: false, pad: ui.Insets.all(16.0) })
+    let card_st = v.style(ui.Style {
+        bg: .Some(pal.bg_elevated)
+        border_w: 1.0
+        border: .Some(pal.accent.with_alpha(0.55))
+        radius: 8.0
+        shadow_blur: 14.0
+        shadow_dy: 4.0
+        shadow_alpha: 0.28
+        pad: ui.Insets.xy(12.0, 8.0)
+    })
+    let t_st = v.style(ui.Style { color: .Some(pal.text_primary), font: ui.Font { size_pt: 12.0 } })
+    v.col("toasts", ui.Box { w: .Fill, h: .Fill, align: .End, justify: .End, style: wrap_st }, |mut v| {
+        let start = if toasts.len() > 3u64 { toasts.len() - 3u64 } else { 0u64 }
+        for i in start..toasts.len() {
+            v.row_ix(i, ui.Box { w: .Hug, h: .Hug, max_w: 360.0, gap: 8.0, align: .Center, style: card_st }, |mut v| {
+                icon_text("ti", "info", 14.0, pal.accent, mut v)
+                v.text("tm", toasts[i], t_st)
+                if i + 1u64 == toasts.len() {
+                    toolbar_icon_btn("td", "x", false, pal, move on_dismiss.clone(), mut v)
+                }
+            })
+        }
+    })
+}
+
+pub fn find_scroll_metric(metrics: Vec<ScrollMetric>, key: u64) -> Option<ScrollMetric> {
+    for i in 0..metrics.len() {
+        if metrics[i].key == key { return .Some(metrics[i]) }
+    }
+    .None
+}
+
+/// Scroll container that automatically renders a crisp, theme-aware vertical scrollbar
+/// whenever the content height exceeds the viewport height (`most > 0.5`).
+pub fn scroll_with_bar(
+    key: str,
+    b: ui.Box,
+    s: AppState,
+    pal: Palette,
+    mut v: ui.View<Msg>,
+    body: |mut ui.View<Msg>| -> (),
+) {
+    // Wrap in a row so the scrollbar sits cleanly beside content with zero overlap.
+    v.row("${key}_sbw", ui.Box { w: b.w, h: b.h, max_w: b.max_w, max_h: b.max_h, min_w: b.min_w, min_h: b.min_h }, |mut v| {
+        let sc_id = v.scope_id().child(key.clone()).bits
+        let inner_b = ui.Box {
+            w: .Fill
+            h: .Fill
+            gap: b.gap
+            align: b.align
+            justify: b.justify
+            pad: b.pad
+            style: b.style
+        }
+        v.scroll(key, inner_b, body)
+        match find_scroll_metric(s.scroll_metrics, sc_id) {
+            .Some(m) => {
+                if m.most > 0.5 && m.height > 20.0 {
+                    let track_h = std.num.max<f32>(20.0, m.height - 6.0)
+                    let total_h = m.height + m.most
+                    let thumb_h = std.num.max<f32>(28.0, track_h * (m.height / total_h))
+                    let max_top = std.num.max<f32>(1.0, track_h - thumb_h)
+                    let frac = std.num.min<f32>(1.0, std.num.max<f32>(0.0, m.y / m.most))
+                    let top_pad = max_top * frac
+                    let most_v = m.most
+                    let cur_y = m.y
+                    let is_dragging = s.drag_scroll_key == sc_id
+                    let track_st = v.style(ui.Style {
+                        bg: .Some(pal.border_subtle.with_alpha(if pal.is_dark { 0.42 } else { 0.62 }))
+                        hover_bg: .Some(pal.border_subtle.with_alpha(if pal.is_dark { 0.65 } else { 0.85 }))
+                        radius: 5.0
+                        pad: ui.Insets { left: 2.0, top: 3.0 + top_pad, right: 2.0, bottom: 3.0, specified: true }
+                    })
+                    let thumb_st = v.style(ui.Style {
+                        bg: .Some(if is_dragging { pal.accent } else { pal.border_strong.with_alpha(if pal.is_dark { 0.90 } else { 0.82 }) })
+                        hover_bg: .Some(pal.accent)
+                        pressed_bg: .Some(pal.accent)
+                        radius: 3.0
+                    })
+                    v.col("sbar", ui.Box { w: .Fixed { pt: 10.0 }, h: .Fill, style: track_st }, |mut v| {
+                        v.col("thumb", ui.Box { w: .Fixed { pt: 6.0 }, h: .Fixed { pt: thumb_h }, style: thumb_st }, |_v| {})
+                    })
+                    // Attach handlers AFTER `sbar` closes: `on_input_masked` targets `v.last_closed`.
+                    v.on_input_masked(ui.InputMask.of(.Wheel), |move ev| {
+                        match ev.kind {
+                            ui.InputKind.Wheel { dy, .. } => {
+                                .Send(Msg.ScrollBy { key: sc_id, dy })
+                            },
+                            _ => .Pass,
+                        }
+                    })
+                    v.on_drag(|ev| {
+                        let scale = most_v / max_top
+                        if ev.kind == ui.DragKind.Start {
+                            let local_y = ev.y - ev.rect.y
+                            let thumb_top = 3.0 + top_pad
+                            if local_y >= thumb_top && local_y <= thumb_top + thumb_h {
+                                .Some(Msg.ScrollDragStart { key: sc_id, jump: false, y: cur_y })
+                            } else {
+                                let ratio = std.num.min<f32>(1.0, std.num.max<f32>(0.0, (local_y - 3.0 - thumb_h * 0.5) / max_top))
+                                .Some(Msg.ScrollDragStart { key: sc_id, jump: true, y: ratio * most_v })
+                            }
+                        } else if ev.kind == ui.DragKind.Move {
+                            .Some(Msg.ScrollDragMove { key: sc_id, y_delta: ev.dy * scale })
+                        } else if ev.kind == ui.DragKind.End || ev.kind == ui.DragKind.Cancel {
+                            .Some(Msg.ScrollDragEnd)
+                        } else {
+                            .None
+                        }
+                    })
+                }
+            },
+            .None => (),
+        }
+    })
+}
+
+pub fn menu_row_btn<Msg>(
+    key: str,
+    icon_name: str,
+    label: str,
+    shortcut: str,
+    danger: bool,
+    pal: Palette,
+    move msg: Msg,
+    mut v: ui.View<Msg>,
+) {
+    let fg = if danger { pal.danger } else { pal.text_primary }
+    let ic = if danger { pal.danger } else { pal.text_secondary }
+    let row_st = v.style(ui.Style {
+        bg: .Some(ui.Color.clear())
+        hover_bg: .Some(pal.bg_hover)
+        radius: 5.0
+        pad: ui.Insets.xy(8.0, 5.0)
+    })
+    let lbl_st = v.style(ui.Style { color: .Some(fg), font: ui.Font { size_pt: 12.0 } })
+    let sc_st = v.style(ui.Style { color: .Some(pal.text_muted), font: ui.Font { size_pt: 10.5 } })
+    v.row(key, ui.Box { w: .Fill, h: .Hug, gap: 8.0, align: .Center, style: row_st }, |mut v| {
+        v.on_click(move msg)
+        icon_text("ic", icon_name, 14.0, ic, mut v)
+        v.text_box("lb", label, .Fill, .Hug, lbl_st)
+        if !shortcut.is_empty() {
+            v.text("sc", shortcut, sc_st)
+        }
+    })
+}

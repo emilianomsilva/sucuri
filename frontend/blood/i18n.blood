@@ -1,0 +1,917 @@
+namespace sucuri_ui
+
+@derive(Copy, Eq)
+pub enum Lang {
+    EnUS
+    PtBR
+}
+
+pub fn lang_code(l: Lang) -> str { match l { Lang.PtBR => "pt-BR", Lang.EnUS => "en-US" } }
+pub fn lang_from_code(s: str) -> Lang { if s == "pt-BR" || s == "pt_BR" || s == "pt" { Lang.PtBR } else { Lang.EnUS } }
+
+fn tr_commands(pt: bool, key: str) -> str {
+    if key == "commands.batchRename" { return if pt { "Renomear em lote…" } else { "Batch rename…" } }
+    if key == "commands.calcHash" { return if pt { "Calcular hash" } else { "Calculate hash" } }
+    if key == "commands.compress" { return if pt { "Compactar seleção" } else { "Compress selection" } }
+    if key == "commands.compress7z" { return if pt { "Compactar como 7z" } else { "Compress as 7z" } }
+    if key == "commands.compressTgz" { return if pt { "Compactar como tar.gz" } else { "Compress as tar.gz" } }
+    if key == "commands.connectServer" { return if pt { "Conectar ao servidor…" } else { "Connect to server…" } }
+    if key == "commands.copy" { return if pt { "Copiar" } else { "Copy" } }
+    if key == "commands.copyPath" { return if pt { "Copiar caminho" } else { "Copy path" } }
+    if key == "commands.copyTo" { return if pt { "Copiar para…" } else { "Copy to…" } }
+    if key == "commands.createHardLink" { return if pt { "Criar link físico" } else { "Create hard link" } }
+    if key == "commands.createLink" { return if pt { "Criar link" } else { "Create link" } }
+    if key == "commands.cut" { return if pt { "Recortar" } else { "Cut" } }
+    if key == "commands.deletePermanent" { return if pt { "Excluir permanentemente" } else { "Delete permanently" } }
+    if key == "commands.duplicate" { return if pt { "Duplicar" } else { "Duplicate" } }
+    if key == "commands.emptyTrash" { return if pt { "Esvaziar lixeira" } else { "Empty trash" } }
+    if key == "commands.errorLog" { return if pt { "Abrir log de erros" } else { "Open error log" } }
+    if key == "commands.externalEditor" { return if pt { "Abrir no editor" } else { "Open in editor" } }
+    if key == "commands.externalTerminal" { return if pt { "Abrir terminal aqui" } else { "Open terminal here" } }
+    if key == "commands.extract" { return if pt { "Extrair arquivo aqui" } else { "Extract archive here" } }
+    if key == "commands.extractTo" { return if pt { "Extrair para…" } else { "Extract to…" } }
+    if key == "commands.focusAddress" { return if pt { "Focar barra de endereço" } else { "Focus address bar" } }
+    if key == "commands.globalFinder" { return if pt { "Ir para arquivo…" } else { "Go to file…" } }
+    if key == "commands.invertSelection" { return if pt { "Inverter seleção" } else { "Invert selection" } }
+    if key == "commands.modeMinimal" { return if pt { "Barra mínima" } else { "Minimal bar" } }
+    if key == "commands.modeRibbon" { return "Ribbon" }
+    if key == "commands.moveTo" { return if pt { "Mover para…" } else { "Move to…" } }
+    if key == "commands.navBack" { return if pt { "Voltar" } else { "Go back" } }
+    if key == "commands.navForward" { return if pt { "Avançar" } else { "Go forward" } }
+    if key == "commands.navHome" { return if pt { "Ir para o início" } else { "Go home" } }
+    if key == "commands.navUp" { return if pt { "Ir para a pasta pai" } else { "Go to parent folder" } }
+    if key == "commands.newDocument" { return if pt { "Novo documento de modelo…" } else { "New document from template…" } }
+    if key == "commands.newFile" { return if pt { "Novo arquivo" } else { "New file" } }
+    if key == "commands.newFolder" { return if pt { "Nova pasta" } else { "New folder" } }
+    if key == "commands.newWindow" { return if pt { "Nova janela" } else { "New window" } }
+    if key == "commands.open" { return if pt { "Abrir" } else { "Open" } }
+    if key == "commands.openExternal" { return if pt { "Abrir com app padrão" } else { "Open with default app" } }
+    if key == "commands.openInNewWindow" { return if pt { "Abrir em nova janela" } else { "Open in new window" } }
+    if key == "commands.openLocation" { return if pt { "Abrir local do item" } else { "Open item location" } }
+    if key == "commands.openNewTab" { return if pt { "Abrir em nova aba" } else { "Open in new tab" } }
+    if key == "commands.openWith" { return if pt { "Escolher app para abrir" } else { "Choose app to open with" } }
+    if key == "commands.palette" { return if pt { "Paleta de comandos" } else { "Command palette" } }
+    if key == "commands.paneClose" { return if pt { "Fechar painel" } else { "Close pane" } }
+    if key == "commands.paneFocusDown" { return if pt { "Focar painel abaixo" } else { "Focus pane below" } }
+    if key == "commands.paneFocusLeft" { return if pt { "Focar painel à esquerda" } else { "Focus pane to the left" } }
+    if key == "commands.paneFocusRight" { return if pt { "Focar painel à direita" } else { "Focus pane to the right" } }
+    if key == "commands.paneFocusUp" { return if pt { "Focar painel acima" } else { "Focus pane above" } }
+    if key == "commands.paneNext" { return if pt { "Focar próximo painel" } else { "Focus next pane" } }
+    if key == "commands.panePrev" { return if pt { "Focar painel anterior" } else { "Focus previous pane" } }
+    if key == "commands.paneSwap" { return if pt { "Trocar com o próximo painel" } else { "Swap with next pane" } }
+    if key == "commands.paste" { return if pt { "Colar" } else { "Paste" } }
+    if key == "commands.pasteImage" { return if pt { "Colar imagem da área de transferência" } else { "Paste image from clipboard" } }
+    if key == "commands.properties" { return if pt { "Propriedades" } else { "Properties" } }
+    if key == "commands.quicklook" { return if pt { "Olhada rápida" } else { "Quick Look" } }
+    if key == "commands.redo" { return if pt { "Refazer" } else { "Redo" } }
+    if key == "commands.refresh" { return if pt { "Atualizar painel" } else { "Refresh pane" } }
+    if key == "commands.removeFromRecent" { return if pt { "Remover dos arquivos recentes" } else { "Remove from recent files" } }
+    if key == "commands.rename" { return if pt { "Renomear" } else { "Rename" } }
+    if key == "commands.restore" { return if pt { "Restaurar da lixeira" } else { "Restore from trash" } }
+    if key == "commands.restoreAll" { return if pt { "Restaurar tudo da lixeira" } else { "Restore all from trash" } }
+    if key == "commands.restoreClosedTab" { return if pt { "Restaurar aba fechada" } else { "Restore closed tab" } }
+    if key == "commands.ribbonCycle" { return if pt { "Alternar modo da barra" } else { "Cycle toolbar mode" } }
+    if key == "commands.script" { return if pt { "Script do usuário" } else { "User script" } }
+    if key == "commands.search" { return if pt { "Pesquisa recursiva" } else { "Recursive search" } }
+    if key == "commands.selectMatching" { return if pt { "Selecionar itens correspondentes…" } else { "Select items matching…" } }
+    if key == "commands.setWallpaper" { return if pt { "Definir como papel de parede" } else { "Set as wallpaper" } }
+    if key == "commands.settings" { return if pt { "Abrir configurações" } else { "Open settings" } }
+    if key == "commands.showAllTabs" { return if pt { "Mostrar todas as abas" } else { "Show all tabs" } }
+    if key == "commands.sidebar" { return if pt { "Alternar barra lateral" } else { "Toggle sidebar" } }
+    if key == "commands.sortModified" { return if pt { "Ordenar por data" } else { "Sort by date" } }
+    if key == "commands.sortName" { return if pt { "Ordenar por nome" } else { "Sort by name" } }
+    if key == "commands.sortOrder" { return if pt { "Inverter ordem" } else { "Toggle sort order" } }
+    if key == "commands.sortSize" { return if pt { "Ordenar por tamanho" } else { "Sort by size" } }
+    if key == "commands.sortStarred" { return if pt { "Ordenar por estrela" } else { "Sort by star" } }
+    if key == "commands.sortType" { return if pt { "Ordenar por tipo" } else { "Sort by type" } }
+    if key == "commands.splitHorizontal" { return if pt { "Dividir painel na horizontal" } else { "Split pane horizontally" } }
+    if key == "commands.splitVertical" { return if pt { "Dividir painel na vertical" } else { "Split pane vertically" } }
+    if key == "commands.star" { return if pt { "Favoritar" } else { "Star" } }
+    if key == "commands.tabClose" { return if pt { "Fechar aba" } else { "Close tab" } }
+    if key == "commands.tabNew" { return if pt { "Nova aba" } else { "New tab" } }
+    if key == "commands.tabNext" { return if pt { "Próxima aba" } else { "Next tab" } }
+    if key == "commands.tabPrev" { return if pt { "Aba anterior" } else { "Previous tab" } }
+    if key == "commands.themeCycle" { return if pt { "Alternar tema" } else { "Cycle theme" } }
+    if key == "commands.toggleStar" { return if pt { "Alternar estrela" } else { "Toggle star" } }
+    if key == "commands.toggleTerminal" { return if pt { "Alternar terminal" } else { "Toggle terminal" } }
+    if key == "commands.trash" { return if pt { "Mover para a lixeira" } else { "Move to trash" } }
+    if key == "commands.undo" { return if pt { "Desfazer" } else { "Undo" } }
+    if key == "commands.unstar" { return if pt { "Desfavoritar" } else { "Unstar" } }
+    if key == "commands.viewColumns" { return if pt { "Visão em colunas" } else { "Columns view" } }
+    if key == "commands.viewCycle" { return if pt { "Alternar modo de visão" } else { "Cycle view mode" } }
+    if key == "commands.viewDetails" { return if pt { "Visão detalhada" } else { "Details view" } }
+    if key == "commands.viewGrid" { return if pt { "Visão em grade" } else { "Grid view" } }
+    if key == "commands.viewHidden" { return if pt { "Alternar arquivos ocultos" } else { "Toggle hidden files" } }
+    if key == "commands.viewList" { return if pt { "Visão em lista" } else { "List view" } }
+    if key == "commands.viewTree" { return if pt { "Visão em árvore" } else { "Tree view" } }
+    if key == "commands.visibleColumns" { return if pt { "Colunas visíveis…" } else { "Visible columns…" } }
+    if key == "commands.winClose" { return if pt { "Fechar janela" } else { "Close window" } }
+    if key == "commands.winFullscreen" { return if pt { "Alternar tela cheia" } else { "Toggle fullscreen" } }
+    if key == "commands.winMax" { return if pt { "Maximizar / restaurar janela" } else { "Maximize / restore window" } }
+    if key == "commands.winMin" { return if pt { "Minimizar janela" } else { "Minimize window" } }
+    ""
+}
+
+fn tr_menu(pt: bool, key: str) -> str {
+    if key == "menu.archiveSelection" { return if pt { "Compactar seleção…" } else { "Archive selection…" } }
+    if key == "menu.batchRename" { return if pt { "Renomear em lote…" } else { "Batch rename…" } }
+    if key == "menu.bookmarkRemove" { return if pt { "Remover marcador" } else { "Remove bookmark" } }
+    if key == "menu.close" { return if pt { "Fechar menu" } else { "Close menu" } }
+    if key == "menu.connectServer" { return if pt { "Conectar ao servidor…" } else { "Connect to server…" } }
+    if key == "menu.copy" { return if pt { "Copiar" } else { "Copy" } }
+    if key == "menu.copyPath" { return if pt { "Copiar caminho" } else { "Copy path" } }
+    if key == "menu.copyTo" { return if pt { "Copiar para…" } else { "Copy to…" } }
+    if key == "menu.createHardLink" { return if pt { "Criar link físico" } else { "Create hard link" } }
+    if key == "menu.createLink" { return if pt { "Criar link" } else { "Create link" } }
+    if key == "menu.cut" { return if pt { "Recortar" } else { "Cut" } }
+    if key == "menu.deletePermanent" { return if pt { "Excluir permanentemente" } else { "Delete permanently" } }
+    if key == "menu.duplicate" { return if pt { "Duplicar" } else { "Duplicate" } }
+    if key == "menu.extract" { return if pt { "Extrair aqui" } else { "Extract here" } }
+    if key == "menu.extractTo" { return if pt { "Extrair para…" } else { "Extract to…" } }
+    if key == "menu.favoriteAdd" { return if pt { "Adicionar aos marcadores" } else { "Add to bookmarks" } }
+    if key == "menu.favoriteRemove" { return if pt { "Remover dos marcadores" } else { "Remove from bookmarks" } }
+    if key == "menu.favoriteRename" { return if pt { "Renomear marcador" } else { "Rename bookmark" } }
+    if key == "menu.favoriteResetName" { return if pt { "Usar nome da pasta" } else { "Use folder name" } }
+    if key == "menu.invertSelection" { return if pt { "Inverter seleção" } else { "Invert selection" } }
+    if key == "menu.moveTo" { return if pt { "Mover para…" } else { "Move to…" } }
+    if key == "menu.newDocument" { return if pt { "Novo documento…" } else { "New document…" } }
+    if key == "menu.newFile" { return if pt { "Novo arquivo" } else { "New file" } }
+    if key == "menu.newFolder" { return if pt { "Nova pasta" } else { "New folder" } }
+    if key == "menu.open" { return if pt { "Abrir" } else { "Open" } }
+    if key == "menu.openInEditor" { return if pt { "Abrir no editor" } else { "Open in editor" } }
+    if key == "menu.openInNewWindow" { return if pt { "Abrir em nova janela" } else { "Open in new window" } }
+    if key == "menu.openInTerminal" { return if pt { "Abrir terminal aqui" } else { "Open terminal here" } }
+    if key == "menu.openLocation" { return if pt { "Abrir local do item" } else { "Open item location" } }
+    if key == "menu.openNewTab" { return if pt { "Abrir em nova aba" } else { "Open in new tab" } }
+    if key == "menu.openWith" { return if pt { "Abrir com…" } else { "Open with…" } }
+    if key == "menu.paste" { return if pt { "Colar" } else { "Paste" } }
+    if key == "menu.pasteInto" { return if pt { "Colar na pasta" } else { "Paste into folder" } }
+    if key == "menu.properties" { return if pt { "Propriedades" } else { "Properties" } }
+    if key == "menu.quicklook" { return if pt { "Olhada rápida" } else { "Quick Look" } }
+    if key == "menu.removeFromRecent" { return if pt { "Remover dos arquivos recentes" } else { "Remove from recent files" } }
+    if key == "menu.rename" { return if pt { "Renomear" } else { "Rename" } }
+    if key == "menu.restore" { return if pt { "Restaurar" } else { "Restore" } }
+    if key == "menu.runProgram" { return if pt { "Executar como programa…" } else { "Run as program…" } }
+    if key == "menu.scripts" { return "Scripts" }
+    if key == "menu.selectAll" { return if pt { "Selecionar tudo" } else { "Select all" } }
+    if key == "menu.selectMatching" { return if pt { "Selecionar itens correspondentes…" } else { "Select items matching…" } }
+    if key == "menu.setWallpaper" { return if pt { "Definir como papel de parede" } else { "Set as wallpaper" } }
+    if key == "menu.star" { return if pt { "Estrelar" } else { "Star" } }
+    if key == "menu.trash" { return if pt { "Mover para a lixeira" } else { "Move to trash" } }
+    if key == "menu.unstar" { return if pt { "Remover estrela" } else { "Unstar" } }
+    ""
+}
+
+fn tr_other(pt: bool, key: str) -> str {
+    if key == "app.name" { return "Sucuri" }
+    if key == "appbar.pathPlaceholder" { return if pt { "Caminho…" } else { "Path…" } }
+    if key == "archive.archive" { return if pt { "Arquivo" } else { "Archive" } }
+    if key == "archive.createTitle" { return if pt { "Criar arquivo" } else { "Create archive" } }
+    if key == "archive.extractTitle" { return if pt { "Extrair arquivo" } else { "Extract archive" } }
+    if key == "archive.extractTo" { return if pt { "Extrair para" } else { "Extract to" } }
+    if key == "archive.format" { return if pt { "Formato" } else { "Format" } }
+    if key == "archive.itemsTo" { return if pt { "{n} itens → {dest}" } else { "{n} items → {dest}" } }
+    if key == "archive.name" { return if pt { "Nome" } else { "Name" } }
+    if key == "archive.password" { return if pt { "Senha (7z)" } else { "Password (7z)" } }
+    if key == "breadcrumb.filter" { return if pt { "Filtrar pastas…" } else { "Filter folders…" } }
+    if key == "breadcrumbs.current" { return if pt { "Atual" } else { "Current" } }
+    if key == "col.accessed" { return if pt { "Acessado" } else { "Accessed" } }
+    if key == "col.created" { return if pt { "Criado" } else { "Created" } }
+    if key == "col.group" { return if pt { "Grupo" } else { "Group" } }
+    if key == "col.modified" { return if pt { "Modificado" } else { "Modified" } }
+    if key == "col.name" { return if pt { "Nome" } else { "Name" } }
+    if key == "col.owner" { return if pt { "Dono" } else { "Owner" } }
+    if key == "col.permissions" { return if pt { "Permissões" } else { "Permissions" } }
+    if key == "col.size" { return if pt { "Tamanho" } else { "Size" } }
+    if key == "col.type" { return if pt { "Tipo" } else { "Type" } }
+    if key == "columns.title" { return if pt { "Colunas da lista" } else { "List columns" } }
+    if key == "columnsDialog.captionNone" { return if pt { "Nenhuma" } else { "None" } }
+    if key == "columnsDialog.captions" { return if pt { "Legendas da grade" } else { "Grid captions" } }
+    if key == "columnsDialog.hint" { return if pt { "Escolha quais colunas mostrar e sua ordem. A coluna Nome vem sempre primeiro." } else { "Choose which columns to show, and their order. The Name column always comes first." } }
+    if key == "columnsDialog.listHint" { return if pt { "Escolha quais colunas aparecem na visualização em lista." } else { "Choose which columns appear in list view." } }
+    if key == "columnsDialog.moveDown" { return if pt { "Mover para baixo" } else { "Move down" } }
+    if key == "columnsDialog.moveDownButton" { return if pt { "Mover para baixo" } else { "Move Down" } }
+    if key == "columnsDialog.moveUp" { return if pt { "Mover para cima" } else { "Move up" } }
+    if key == "columnsDialog.moveUpButton" { return if pt { "Mover para cima" } else { "Move Up" } }
+    if key == "columnsDialog.reset" { return if pt { "Redefinir padrões" } else { "Reset to defaults" } }
+    if key == "columnsDialog.resetButton" { return if pt { "Redefinir" } else { "Reset" } }
+    if key == "columnsDialog.title" { return if pt { "Colunas visíveis" } else { "Visible columns" } }
+    if key == "compress.confirmPassword" { return if pt { "Confirmar senha" } else { "Confirm password" } }
+    if key == "compress.create" { return if pt { "Compactar" } else { "Compress" } }
+    if key == "compress.format" { return if pt { "Compactação" } else { "Compression" } }
+    if key == "compress.name" { return if pt { "Nome do arquivo" } else { "Archive name" } }
+    if key == "compress.password" { return if pt { "Senha" } else { "Password" } }
+    if key == "compress.passwordMismatch" { return if pt { "As senhas não coincidem" } else { "Passwords do not match" } }
+    if key == "compress.title" { return if pt { "Compactar" } else { "Compress" } }
+    if key == "confirm.cancel" { return if pt { "Cancelar" } else { "Cancel" } }
+    if key == "confirm.close" { return if pt { "Fechar" } else { "Close" } }
+    if key == "confirm.delete" { return if pt { "Excluir" } else { "Delete" } }
+    if key == "confirm.deleteBody" { return if pt { "Excluir permanentemente {n} itens? Não há como desfazer." } else { "Permanently delete {n} items? This cannot be undone." } }
+    if key == "confirm.done" { return if pt { "Concluído" } else { "Done" } }
+    if key == "confirm.emptyTrash" { return if pt { "Esvaziar lixeira" } else { "Empty trash" } }
+    if key == "confirm.emptyTrashBody" { return if pt { "Excluir permanentemente todos os itens da lixeira? Não há como desfazer." } else { "Permanently delete all items in the trash? This cannot be undone." } }
+    if key == "confirm.title" { return if pt { "Tem certeza?" } else { "Are you sure?" } }
+    if key == "conflict.applyAll" { return if pt { "Aplicar a todos" } else { "Apply to all" } }
+    if key == "conflict.body" { return if pt { "{name} já existe no destino." } else { "{name} already exists in the destination." } }
+    if key == "conflict.keepBoth" { return if pt { "Manter ambos" } else { "Keep both" } }
+    if key == "conflict.merge" { return if pt { "Mesclar" } else { "Merge" } }
+    if key == "conflict.overwrite" { return if pt { "Sobrescrever" } else { "Replace" } }
+    if key == "conflict.skip" { return if pt { "Pular" } else { "Skip" } }
+    if key == "conflict.title" { return if pt { "Arquivo já existe" } else { "File already exists" } }
+    if key == "connect.connect" { return if pt { "Conectar" } else { "Connect" } }
+    if key == "connect.defaultPort" { return if pt { "(padrão)" } else { "(default)" } }
+    if key == "connect.hint" { return if pt { "Exemplos: sftp://usuario@host, smb://host/share, davs://host, nfs://host/export" } else { "Examples: sftp://user@host, smb://host/share, davs://host, nfs://host/export" } }
+    if key == "connect.host" { return "Host" }
+    if key == "connect.pasteUri" { return if pt { "ou cole uma uri completa…" } else { "or paste a full uri…" } }
+    if key == "connect.pathPlaceholder" { return if pt { "/home/user (opcional)" } else { "/home/user (optional)" } }
+    if key == "connect.port" { return if pt { "Porta" } else { "Port" } }
+    if key == "connect.recent" { return if pt { "Servidores recentes" } else { "Recent servers" } }
+    if key == "connect.recentUri" { return if pt { "Recente / URI completa" } else { "Recent / full URI" } }
+    if key == "connect.remotePath" { return if pt { "Caminho remoto" } else { "Remote path" } }
+    if key == "connect.removeRecent" { return if pt { "Remover dos servidores recentes" } else { "Remove from recent servers" } }
+    if key == "connect.scheme" { return if pt { "Esquema" } else { "Scheme" } }
+    if key == "connect.server" { return if pt { "Endereço do servidor" } else { "Server address" } }
+    if key == "connect.title" { return if pt { "Conectar ao servidor" } else { "Connect to server" } }
+    if key == "connect.user" { return if pt { "Usuário" } else { "User" } }
+    if key == "connect.userPlaceholder" { return if pt { "usuário (opcional)" } else { "user (optional)" } }
+    if key == "connect.windowTitle" { return if pt { "Conectar ao servidor" } else { "Connect to Server" } }
+    if key == "ctx.extractHere" { return if pt { "Extrair aqui…" } else { "Extract here…" } }
+    if key == "dialog.deletePermanently" { return if pt { "Excluir permanentemente…" } else { "Delete permanently…" } }
+    if key == "drag.copy" { return if pt { "Copiar" } else { "Copy" } }
+    if key == "drag.items" { return if pt { "{n} itens" } else { "{n} items" } }
+    if key == "drag.move" { return if pt { "Mover" } else { "Move" } }
+    if key == "drag.trash" { return if pt { "Lixeira" } else { "Trash" } }
+    if key == "emblems.title" { return if pt { "Emblemas" } else { "Emblems" } }
+    if key == "emblems.updated" { return if pt { "Emblemas atualizados" } else { "Emblems updated" } }
+    if key == "emoji.searchPlaceholder" { return if pt { "Buscar emoji…" } else { "Search emoji…" } }
+    if key == "emoji.title" { return if pt { "Selo de emoji" } else { "Emoji badge" } }
+    if key == "emojiPicker.empty" { return if pt { "Nenhum emoji encontrado" } else { "No emojis found" } }
+    if key == "emojiPicker.insert" { return if pt { "Inserir" } else { "Insert" } }
+    if key == "emojiPicker.loading" { return if pt { "Carregando emojis…" } else { "Loading emojis…" } }
+    if key == "emojiPicker.noSelection" { return if pt { "Nenhum emoji selecionado." } else { "No emoji selected." } }
+    if key == "emojiPicker.search" { return if pt { "Buscar emojis por nome ou palavra-chave…" } else { "Search emojis by name or keyword…" } }
+    if key == "emojiPicker.title" { return if pt { "Inserir emoji" } else { "Insert Emoji" } }
+    if key == "explorer.back" { return if pt { "Voltar" } else { "Back" } }
+    if key == "explorer.empty" { return if pt { "Pasta vazia" } else { "Empty folder" } }
+    if key == "explorer.error" { return if pt { "Não foi possível abrir a pasta" } else { "Could not open folder" } }
+    if key == "explorer.filterPlaceholder" { return if pt { "Filtrar…" } else { "Filter…" } }
+    if key == "explorer.forward" { return if pt { "Avançar" } else { "Forward" } }
+    if key == "explorer.pathPlaceholder" { return if pt { "Caminho" } else { "Path" } }
+    if key == "explorer.retry" { return if pt { "Tentar novamente" } else { "Retry" } }
+    if key == "explorer.up" { return if pt { "Subir" } else { "Go up" } }
+    if key == "extractTo.destPlaceholder" { return if pt { "Diretório de destino" } else { "Destination directory" } }
+    if key == "extractTo.destination" { return if pt { "Extrair para" } else { "Extract to" } }
+    if key == "extractTo.extract" { return if pt { "Extrair" } else { "Extract" } }
+    if key == "extractTo.password" { return if pt { "Senha (se criptografado)" } else { "Password (if encrypted)" } }
+    if key == "extractTo.title" { return if pt { "Extrair arquivo" } else { "Extract archive" } }
+    if key == "filter.clear" { return if pt { "Limpar filtro" } else { "Clear filter" } }
+    if key == "filter.placeholder" { return if pt { "Filtrar por nome…" } else { "Filter by name…" } }
+    if key == "filter.title" { return if pt { "Filtrar pasta" } else { "Filter folder" } }
+    if key == "finder.building" { return if pt { "Construindo índice…" } else { "Building index…" } }
+    if key == "finder.disabled" { return if pt { "Índice desativado nas Configurações" } else { "Index disabled in Settings" } }
+    if key == "finder.empty" { return if pt { "Nenhum resultado" } else { "No matches" } }
+    if key == "finder.hint" { return if pt { "Digite para buscar no índice" } else { "Type to search the index" } }
+    if key == "finder.indexed" { return if pt { "{n} entradas indexadas" } else { "{n} entries indexed" } }
+    if key == "finder.placeholder" { return if pt { "Buscar arquivos e pastas indexados…" } else { "Search indexed files and folders…" } }
+    if key == "groups.app" { return "App" }
+    if key == "groups.file" { return if pt { "Arquivos" } else { "Files" } }
+    if key == "groups.nav" { return if pt { "Navegar" } else { "Navigate" } }
+    if key == "groups.pane" { return if pt { "Painéis e abas" } else { "Panes and tabs" } }
+    if key == "groups.tools" { return if pt { "Ferramentas" } else { "Tools" } }
+    if key == "groups.view" { return if pt { "Ver" } else { "View" } }
+    if key == "moveCopy.browse" { return if pt { "Procurar…" } else { "Browse…" } }
+    if key == "moveCopy.chooseDestination" { return if pt { "Escolher destino" } else { "Choose Destination" } }
+    if key == "moveCopy.copyHere" { return if pt { "Copiar aqui" } else { "Copy here" } }
+    if key == "moveCopy.copyTitle" { return if pt { "Copiar itens" } else { "Copy items" } }
+    if key == "moveCopy.destination" { return if pt { "Pasta de destino" } else { "Destination folder" } }
+    if key == "moveCopy.destinationHint" { return if pt { "Escolha a pasta de destino." } else { "Choose the destination folder." } }
+    if key == "moveCopy.moveHere" { return if pt { "Mover aqui" } else { "Move here" } }
+    if key == "moveCopy.moveTitle" { return if pt { "Mover itens" } else { "Move items" } }
+    if key == "moveCopy.onConflict" { return if pt { "Em caso de conflito:" } else { "On conflict:" } }
+    if key == "moveCopy.selectionCount" { return if pt { "{n} itens selecionados" } else { "{n} items selected" } }
+    if key == "moveCopy.up" { return if pt { "Subir um nível" } else { "Up one level" } }
+    if key == "openWith.alwaysUse" { return if pt { "Sempre usar para este tipo" } else { "Always use for this type" } }
+    if key == "openWith.alwaysUseApp" { return if pt { "Sempre usar este aplicativo" } else { "Always use this application" } }
+    if key == "openWith.chooseApp" { return if pt { "Escolha um aplicativo" } else { "Choose an application" } }
+    if key == "openWith.chooseAppFor" { return if pt { "Escolha um aplicativo para {mime}" } else { "Choose an application for {mime}" } }
+    if key == "openWith.defaultApp" { return if pt { "Aplicativo padrão" } else { "Default application" } }
+    if key == "openWith.defaultSuffix" { return if pt { "(padrão)" } else { "(default)" } }
+    if key == "openWith.isDefault" { return if pt { "Padrão" } else { "Default" } }
+    if key == "openWith.noApps" { return if pt { "Nenhum aplicativo de área de trabalho encontrado" } else { "No desktop applications found" } }
+    if key == "openWith.noMatch" { return if pt { "Nenhum aplicativo corresponde" } else { "No applications match" } }
+    if key == "openWith.noSelection" { return if pt { "Nenhum aplicativo selecionado." } else { "No application selected." } }
+    if key == "openWith.other" { return if pt { "Outros aplicativos" } else { "Other applications" } }
+    if key == "openWith.recommended" { return if pt { "Recomendados" } else { "Recommended" } }
+    if key == "openWith.searchPlaceholder" { return if pt { "Pesquisar aplicativos…" } else { "Search applications…" } }
+    if key == "openWith.title" { return if pt { "Abrir com" } else { "Open With" } }
+    if key == "palette.empty" { return if pt { "Sem comandos correspondentes" } else { "No matching commands" } }
+    if key == "palette.noMatches" { return if pt { "Nenhum comando correspondente" } else { "No matching commands" } }
+    if key == "palette.placeholder" { return if pt { "Digite um comando…" } else { "Type a command…" } }
+    if key == "palette.title" { return if pt { "Digite um comando…" } else { "Type a command…" } }
+    if key == "palette.windowTitle" { return if pt { "Paleta de comandos" } else { "Command Palette" } }
+    if key == "pane.accent" { return if pt { "Cor de destaque" } else { "Accent color" } }
+    if key == "pane.appearance" { return if pt { "Aparência do painel" } else { "Pane appearance" } }
+    if key == "pane.close" { return if pt { "Fechar painel" } else { "Close pane" } }
+    if key == "pane.color" { return if pt { "Cor do painel" } else { "Pane color" } }
+    if key == "pane.colorGlobal" { return if pt { "Usar global" } else { "Use global" } }
+    if key == "pane.colorMenu" { return if pt { "Tema do painel" } else { "Pane theme" } }
+    if key == "pane.colorTitle" { return if pt { "Cor do painel" } else { "Pane color" } }
+    if key == "pane.fullTheme" { return if pt { "Ou aplicar um tema completo" } else { "Or apply a full theme" } }
+    if key == "pane.inherit" { return if pt { "Herdar tema global" } else { "Inherit global theme" } }
+    if key == "pane.inheritGlobal" { return if pt { "Herdar tema global" } else { "Inherit global theme" } }
+    if key == "pane.resetColor" { return if pt { "Redefinir" } else { "Reset" } }
+    if key == "pane.splitRight" { return if pt { "Dividir painel à direita" } else { "Split pane right" } }
+    if key == "pane.theme" { return if pt { "Tema do painel" } else { "Pane theme" } }
+    if key == "pane.tint" { return if pt { "Matiz de fundo" } else { "Background tint" } }
+    if key == "pane.tintStrength" { return if pt { "Intensidade da cor" } else { "Tint strength" } }
+    if key == "portal.filterLabel" { return if pt { "Filtro" } else { "Filter" } }
+    if key == "portal.nameLabel" { return if pt { "Nome" } else { "Name" } }
+    if key == "portal.noOptions" { return if pt { "Nenhuma opção." } else { "No options." } }
+    if key == "portal.openTitle" { return if pt { "Abrir" } else { "Open" } }
+    if key == "portal.optionsTitle" { return if pt { "Opções" } else { "Options" } }
+    if key == "portal.saveTitle" { return if pt { "Salvar" } else { "Save" } }
+    if key == "portal.up" { return if pt { "Subir um nível" } else { "Up one level" } }
+    if key == "preview.empty" { return if pt { "Selecione um arquivo para pré-visualizar" } else { "Select a file to preview it" } }
+    if key == "preview.failed" { return if pt { "Falha na prévia: {error}" } else { "Preview failed: {error}" } }
+    if key == "preview.fit" { return if pt { "Ajustar à página" } else { "Fit page" } }
+    if key == "preview.imageUnavailable" { return if pt { "Prévia de imagem indisponível" } else { "Image preview unavailable" } }
+    if key == "preview.loading" { return if pt { "Carregando…" } else { "Loading…" } }
+    if key == "preview.nextPage" { return if pt { "Próxima ›" } else { "Next ›" } }
+    if key == "preview.noText" { return if pt { "Nenhum texto extraível" } else { "No extractable text" } }
+    if key == "preview.openExternal" { return if pt { "Abrir externamente" } else { "Open externally" } }
+    if key == "preview.pageIndicator" { return if pt { "Página {n} / {total}" } else { "Page {n} / {total}" } }
+    if key == "preview.pages" { return if pt { "Páginas" } else { "Pages" } }
+    if key == "preview.pdfUnavailable" { return if pt { "Prévia de PDF indisponível." } else { "PDF preview unavailable." } }
+    if key == "preview.prevPage" { return if pt { "‹ Anterior" } else { "‹ Prev" } }
+    if key == "preview.svgUnavailable" { return if pt { "Prévia SVG indisponível (ilegível ou muito grande)" } else { "SVG preview unavailable (unreadable or too large)" } }
+    if key == "preview.title" { return if pt { "Pré-visualização" } else { "Preview" } }
+    if key == "preview.zoomIn" { return if pt { "Ampliar" } else { "Zoom in" } }
+    if key == "preview.zoomOut" { return if pt { "Reduzir" } else { "Zoom out" } }
+    if key == "quicklook.backendNote" { return if pt { "Sem prévia disponível para este tipo de arquivo" } else { "No preview available for this file type" } }
+    if key == "quicklook.loading" { return if pt { "Carregando prévia…" } else { "Loading preview…" } }
+    if key == "quicklook.unavailable" { return if pt { "Prévia indisponível" } else { "Preview unavailable" } }
+    if key == "rename.andMore" { return if pt { "+ {n}…" } else { "+ {n} more…" } }
+    if key == "rename.applied" { return if pt { "{n} itens renomeados" } else { "Renamed {n} items" } }
+    if key == "rename.apply" { return if pt { "Aplicar" } else { "Apply" } }
+    if key == "rename.cancel" { return if pt { "Cancelar" } else { "Cancel" } }
+    if key == "rename.conflict" { return if pt { "conflito" } else { "conflict" } }
+    if key == "rename.defaultPattern" { return "{name}_{n:3}.{ext}" }
+    if key == "rename.dialogTitle" { return if pt { "Renomear em lote" } else { "Batch Rename" } }
+    if key == "rename.find" { return if pt { "Localizar (regex)" } else { "Find (regex)" } }
+    if key == "rename.findLabel" { return if pt { "Localizar" } else { "Find" } }
+    if key == "rename.invalidRegex" { return if pt { "Expressão regular inválida" } else { "Invalid regular expression" } }
+    if key == "rename.invalidRegexError" { return if pt { "Expressão regular inválida." } else { "Invalid regular expression." } }
+    if key == "rename.noSelection" { return if pt { "Selecione arquivos no painel ativo primeiro" } else { "Select files in the active pane first" } }
+    if key == "rename.original" { return "Original" }
+    if key == "rename.pattern" { return if pt { "Padrão" } else { "Pattern" } }
+    if key == "rename.patternHint" { return "{name} {ext} {n} {n:3} {date} {created} {modified} {artist} {title} {album} {camera} {track}" }
+    if key == "rename.preview" { return if pt { "Prévia" } else { "Preview" } }
+    if key == "rename.renamed" { return if pt { "Renomeado" } else { "Renamed" } }
+    if key == "rename.replace" { return if pt { "Substituir" } else { "Replace" } }
+    if key == "rename.replaceWith" { return if pt { "Substituir por" } else { "Replace with" } }
+    if key == "rename.selection" { return if pt { "{n} itens selecionados" } else { "{n} items selected" } }
+    if key == "rename.startIndex" { return if pt { "Índice inicial" } else { "Start index" } }
+    if key == "rename.title" { return if pt { "Renomear em lote" } else { "Batch rename" } }
+    if key == "rename.useRegex" { return if pt { "Usar expressão regular" } else { "Use regular expression" } }
+    if key == "ribbon.archive" { return if pt { "Arquivo" } else { "Archive" } }
+    if key == "ribbon.general" { return if pt { "Geral" } else { "General" } }
+    if key == "ribbon.groupBatch" { return if pt { "Lote" } else { "Batch" } }
+    if key == "ribbon.groupClipboard" { return if pt { "Área de transferência" } else { "Clipboard" } }
+    if key == "ribbon.groupExternal" { return if pt { "Externo" } else { "External" } }
+    if key == "ribbon.groupInfo" { return "Info" }
+    if key == "ribbon.groupLayout" { return "Layout" }
+    if key == "ribbon.groupManage" { return if pt { "Gerenciar" } else { "Manage" } }
+    if key == "ribbon.groupNavigate" { return if pt { "Navegar" } else { "Navigate" } }
+    if key == "ribbon.groupNew" { return if pt { "Novo" } else { "New" } }
+    if key == "ribbon.groupOrganize" { return if pt { "Organizar" } else { "Organize" } }
+    if key == "ribbon.groupSearch" { return if pt { "Pesquisa" } else { "Search" } }
+    if key == "ribbon.groupShow" { return if pt { "Exibir" } else { "Show" } }
+    if key == "ribbon.groupSort" { return if pt { "Ordenar" } else { "Sort" } }
+    if key == "ribbon.groupSplit" { return if pt { "Dividir" } else { "Split" } }
+    if key == "ribbon.home" { return if pt { "Início" } else { "Home" } }
+    if key == "ribbon.image" { return if pt { "Imagem" } else { "Image" } }
+    if key == "ribbon.panes" { return if pt { "Painéis" } else { "Panes" } }
+    if key == "ribbon.tools" { return if pt { "Ferramentas" } else { "Tools" } }
+    if key == "ribbon.trash" { return if pt { "Lixeira" } else { "Trash" } }
+    if key == "ribbon.view" { return if pt { "Ver" } else { "View" } }
+    if key == "run.enterCommand" { return if pt { "Digite um comando" } else { "Enter a command" } }
+    if key == "run.title" { return if pt { "Executar programa" } else { "Run program" } }
+    if key == "runProgram.arguments" { return if pt { "Argumentos" } else { "Arguments" } }
+    if key == "runProgram.body" { return if pt { "Como você quer abri-lo?" } else { "How do you want to open it?" } }
+    if key == "runProgram.confirm" { return if pt { "Executar este programa?" } else { "Run this program?" } }
+    if key == "runProgram.confirmNamed" { return if pt { "Executar “{name}”? Ele é executável." } else { "Run “{name}”? It is executable." } }
+    if key == "runProgram.dialogTitle" { return if pt { "Executar programa" } else { "Run Program" } }
+    if key == "runProgram.display" { return if pt { "Exibir" } else { "Display" } }
+    if key == "runProgram.emptyProgram" { return if pt { "O programa está vazio." } else { "Program is empty." } }
+    if key == "runProgram.heading" { return if pt { "Arquivo executável" } else { "Executable file" } }
+    if key == "runProgram.inTerminal" { return if pt { "Executar em um terminal" } else { "Run inside a terminal" } }
+    if key == "runProgram.invalidArguments" { return if pt { "Argumentos inválidos: {error}" } else { "Invalid arguments: {error}" } }
+    if key == "runProgram.program" { return if pt { "Programa" } else { "Program" } }
+    if key == "runProgram.run" { return if pt { "Executar" } else { "Run" } }
+    if key == "runProgram.runInTerminal" { return if pt { "Executar no Terminal" } else { "Run in Terminal" } }
+    if key == "runProgram.title" { return if pt { "“{name}” é um arquivo de texto executável." } else { "“{name}” is an executable text file." } }
+    if key == "selectMatching.emptyPattern" { return if pt { "O padrão está vazio." } else { "Pattern is empty." } }
+    if key == "selectMatching.hint" { return if pt { "Curingas: * e ?. Sem curingas, corresponde a qualquer nome que contenha o texto." } else { "Wildcards: * and ?. Without wildcards, matches any name containing the text." } }
+    if key == "selectMatching.matchingCount" { return if pt { "{n} correspondentes" } else { "{n} matching" } }
+    if key == "selectMatching.pattern" { return if pt { "Padrão" } else { "Pattern" } }
+    if key == "selectMatching.placeholderHint" { return if pt { "Texto glob ou fuzzy comparado com os nomes de arquivo." } else { "Glob or fuzzy text matched against file names." } }
+    if key == "selectMatching.select" { return if pt { "Selecionar itens correspondentes" } else { "Select matching items" } }
+    if key == "selectMatching.selectButton" { return if pt { "Selecionar" } else { "Select" } }
+    if key == "selectMatching.title" { return if pt { "Selecionar itens correspondentes" } else { "Select items matching" } }
+    if key == "selectMatching.windowTitle" { return if pt { "Selecionar itens correspondentes" } else { "Select Matching Items" } }
+    if key == "status.calcSize" { return if pt { "Calcular tamanho" } else { "Calculate size" } }
+    if key == "status.calculateSizes" { return if pt { "Calcular tamanhos" } else { "Calculate sizes" } }
+    if key == "status.calculating" { return if pt { "calculando tamanhos…" } else { "calculating sizes…" } }
+    if key == "status.file" { return if pt { "arquivo" } else { "file" } }
+    if key == "status.files" { return if pt { "arquivos" } else { "files" } }
+    if key == "status.folder" { return if pt { "pasta" } else { "folder" } }
+    if key == "status.folders" { return if pt { "pastas" } else { "folders" } }
+    if key == "status.items" { return "{files} {filesLabel}, {dirs} {dirsLabel}" }
+    if key == "status.selected" { return if pt { "{n} selecionados" } else { "{n} selected" } }
+    if key == "status.size" { return if pt { "{size} em arquivos" } else { "{size} in files" } }
+    if key == "status.transferring" { return if pt { "{count} em transferência" } else { "{count} transferring" } }
+    if key == "status.undo" { return if pt { "Desfazer" } else { "Undo" } }
+    if key == "tabs.close" { return if pt { "Fechar aba" } else { "Close tab" } }
+    if key == "tabs.duplicate" { return if pt { "Duplicar aba" } else { "Duplicate tab" } }
+    if key == "tabs.label" { return if pt { "Abas" } else { "Tabs" } }
+    if key == "tabs.new" { return if pt { "Nova aba" } else { "New tab" } }
+    if key == "tabs.overview" { return if pt { "Visão geral das abas" } else { "Tabs overview" } }
+    if key == "tabs.paneLabel" { return if pt { "Painel {n}" } else { "Pane {n}" } }
+    if key == "tabsOverview.empty" { return if pt { "Nenhuma aba aberta." } else { "No open tabs." } }
+    if key == "tabsOverview.noSelection" { return if pt { "Nenhuma aba selecionada." } else { "No tab selected." } }
+    if key == "tabsOverview.title" { return if pt { "Mostrar todas as abas" } else { "Show All Tabs" } }
+    if key == "templates.create" { return if pt { "Criar" } else { "Create" } }
+    if key == "templates.empty" { return if pt { "Nenhum modelo encontrado na pasta Modelos." } else { "No templates found in the Templates folder." } }
+    if key == "templates.newEmpty" { return if pt { "Novo documento vazio" } else { "New empty document" } }
+    if key == "templates.newEmptyFile" { return if pt { "Novo arquivo vazio" } else { "New Empty File" } }
+    if key == "templates.noSelection" { return if pt { "Nenhum modelo selecionado." } else { "No template selected." } }
+    if key == "templates.noTemplates" { return if pt { "Nenhum modelo encontrado." } else { "No templates found." } }
+    if key == "templates.title" { return if pt { "Novo documento de modelo" } else { "New document from template" } }
+    if key == "templates.windowTitle" { return if pt { "Novo documento a partir de modelo" } else { "New Document from Template" } }
+    if key == "terminal.close" { return if pt { "Fechar terminal" } else { "Close terminal" } }
+    if key == "terminal.dockBottom" { return if pt { "Ancorar embaixo" } else { "Dock at the bottom" } }
+    if key == "terminal.dockHere" { return if pt { "Solte para ancorar o terminal aqui" } else { "Drop to dock terminal here" } }
+    if key == "terminal.dockRight" { return if pt { "Ancorar à direita" } else { "Dock on the right" } }
+    if key == "terminal.minimize" { return if pt { "Minimizar" } else { "Minimize" } }
+    if key == "terminal.title" { return "Terminal" }
+    if key == "time.dayAgo" { return if pt { "há {n} d" } else { "{n}d ago" } }
+    if key == "time.hourAgo" { return if pt { "há {n} h" } else { "{n}h ago" } }
+    if key == "time.justNow" { return if pt { "agora mesmo" } else { "just now" } }
+    if key == "time.minAgo" { return if pt { "há {n} min" } else { "{n}m ago" } }
+    if key == "toolbar.chromeMode" { return if pt { "Modo do Chrome" } else { "Chrome mode" } }
+    if key == "toolbar.hidden" { return if pt { "Ocultos" } else { "Hidden" } }
+    if key == "toolbar.newFile" { return if pt { "Novo arquivo" } else { "New file" } }
+    if key == "toolbar.newFolder" { return if pt { "Nova pasta" } else { "New folder" } }
+    if key == "toolbar.palette" { return if pt { "Paleta de comandos" } else { "Command palette" } }
+    if key == "toolbar.refresh" { return if pt { "Atualizar" } else { "Refresh" } }
+    if key == "toolbar.search" { return if pt { "Pesquisa (recursiva)" } else { "Search (recursive)" } }
+    if key == "toolbar.settings" { return if pt { "Configurações" } else { "Settings" } }
+    if key == "toolbar.sidebar" { return if pt { "Alternar barra lateral" } else { "Toggle sidebar" } }
+    if key == "toolbar.splitH" { return if pt { "Dividir na horizontal" } else { "Split horizontal" } }
+    if key == "toolbar.splitV" { return if pt { "Dividir na vertical" } else { "Split vertical" } }
+    if key == "toolbar.transfers" { return if pt { "Transferências em segundo plano" } else { "Background transfers" } }
+    if key == "transfers.cancel" { return if pt { "Cancelar" } else { "Cancel" } }
+    if key == "transfers.conflict" { return if pt { "conflito" } else { "conflict" } }
+    if key == "transfers.conflictTitle" { return if pt { "Conflito" } else { "Conflict" } }
+    if key == "transfers.copyLabel" { return if pt { "Copiar {n} {label}" } else { "Copy {n} {label}" } }
+    if key == "transfers.empty" { return if pt { "Sem transferências em segundo plano" } else { "No background transfers" } }
+    if key == "transfers.failed" { return if pt { "Falha na transferência: {error}" } else { "Transfer failed: {error}" } }
+    if key == "transfers.failedCount" { return if pt { "{n} falharam" } else { "{n} failed" } }
+    if key == "transfers.failedToast" { return if pt { "{n} itens falharam na transferência" } else { "{n} items failed to transfer" } }
+    if key == "transfers.failures" { return if pt { "Falhas" } else { "Failures" } }
+    if key == "transfers.itemMany" { return if pt { "itens" } else { "items" } }
+    if key == "transfers.itemOne" { return "item" }
+    if key == "transfers.keepBoth" { return if pt { "Manter ambos" } else { "Keep Both" } }
+    if key == "transfers.moveLabel" { return if pt { "Mover {n} {label}" } else { "Move {n} {label}" } }
+    if key == "transfers.pause" { return if pt { "Pausar" } else { "Pause" } }
+    if key == "transfers.paused" { return if pt { "pausada" } else { "paused" } }
+    if key == "transfers.resolveFailed" { return if pt { "Falha ao resolver: {error}" } else { "Resolve failed: {error}" } }
+    if key == "transfers.resume" { return if pt { "Continuar" } else { "Resume" } }
+    if key == "transfers.retry" { return if pt { "Tentar novamente" } else { "Retry" } }
+    if key == "transfers.started" { return if pt { "Transferência iniciada" } else { "Transfer started" } }
+    if key == "transfers.title" { return if pt { "Transferências" } else { "Transfers" } }
+    if key == "transfers.verbose" { return if pt { "Mostrar taxas de transferência" } else { "Show transfer rates" } }
+    if key == "trash.banner" { return if pt { "Lixeira" } else { "Trash" } }
+    if key == "trash.emptyTrash" { return if pt { "Esvaziar lixeira" } else { "Empty trash" } }
+    if key == "trash.restoreAll" { return if pt { "Restaurar tudo" } else { "Restore all" } }
+    if key == "trash.restoreSelected" { return if pt { "Restaurar" } else { "Restore" } }
+    if key == "view.columns" { return if pt { "Colunas" } else { "Columns" } }
+    if key == "view.details" { return if pt { "Detalhes" } else { "Details" } }
+    if key == "view.grid" { return if pt { "Grade" } else { "Grid" } }
+    if key == "view.list" { return if pt { "Lista" } else { "List" } }
+    if key == "view.tree" { return if pt { "Árvore" } else { "Tree" } }
+    if key == "xcontent.audioText" { return if pt { "Um tocador de música foi detectado neste dispositivo." } else { "A music player was detected on this device." } }
+    if key == "xcontent.blurayText" { return if pt { "Um disco de vídeo Blu-ray foi detectado neste dispositivo." } else { "A Blu-ray video disc was detected on this device." } }
+    if key == "xcontent.dismiss" { return if pt { "Dispensar" } else { "Dismiss" } }
+    if key == "xcontent.dvdText" { return if pt { "Um DVD de vídeo foi detectado neste dispositivo." } else { "A video DVD was detected on this device." } }
+    if key == "xcontent.ebookText" { return if pt { "Um leitor de livros digitais foi detectado neste dispositivo." } else { "An ebook reader was detected on this device." } }
+    if key == "xcontent.imageText" { return if pt { "Fotos foram detectadas neste dispositivo." } else { "Photos were detected on this device." } }
+    if key == "xcontent.openMusic" { return if pt { "Abrir músicas" } else { "Open music" } }
+    if key == "xcontent.openPhotos" { return if pt { "Abrir fotos" } else { "Open photos" } }
+    if key == "xcontent.openVideo" { return if pt { "Abrir vídeo" } else { "Open video" } }
+    if key == "xcontent.ostreeText" { return if pt { "Um repositório OSTree foi detectado neste dispositivo." } else { "An OSTree repository was detected on this device." } }
+    if key == "xcontent.pictureText" { return if pt { "Um CD de fotos (Picture CD) foi detectado neste dispositivo." } else { "A Picture CD was detected on this device." } }
+    if key == "xcontent.runSoftware" { return if pt { "Executar software autorun" } else { "Run autorun software" } }
+    if key == "xcontent.softwareText" { return if pt { "Software foi detectado neste dispositivo." } else { "Software was detected on this device." } }
+    if key == "xcontent.vcdText" { return if pt { "Um CD de vídeo foi detectado neste dispositivo." } else { "A video CD was detected on this device." } }
+    if key == "xcontent.win32Text" { return if pt { "Software do Windows foi detectado neste dispositivo." } else { "Windows software was detected on this device." } }
+    ""
+}
+
+fn tr_props(pt: bool, key: str) -> str {
+    if key == "props.accessed" { return if pt { "Acessado" } else { "Accessed" } }
+    if key == "props.album" { return if pt { "Álbum" } else { "Album" } }
+    if key == "props.aperture" { return if pt { "Abertura" } else { "Aperture" } }
+    if key == "props.apply" { return if pt { "Aplicar" } else { "Apply" } }
+    if key == "props.applyRecursive" { return if pt { "Aplicar recursivamente" } else { "Apply recursively" } }
+    if key == "props.artist" { return if pt { "Artista" } else { "Artist" } }
+    if key == "props.asAdmin" { return if pt { "como administrador" } else { "as administrator" } }
+    if key == "props.audioCodec" { return if pt { "Codec de áudio" } else { "Audio codec" } }
+    if key == "props.bitRate" { return if pt { "Taxa de bits" } else { "Bit rate" } }
+    if key == "props.camera" { return if pt { "Câmera" } else { "Camera" } }
+    if key == "props.channels" { return if pt { "Canais" } else { "Channels" } }
+    if key == "props.chmodFail" { return if pt { "Falha no chmod: {error}" } else { "chmod failed: {error}" } }
+    if key == "props.close" { return if pt { "Fechar" } else { "Close" } }
+    if key == "props.comment" { return if pt { "Comentário" } else { "Comment" } }
+    if key == "props.container" { return if pt { "Contêiner" } else { "Container" } }
+    if key == "props.copyright" { return if pt { "Direitos autorais" } else { "Copyright" } }
+    if key == "props.created" { return if pt { "Criado" } else { "Created" } }
+    if key == "props.description" { return if pt { "Descrição" } else { "Description" } }
+    if key == "props.dimensions" { return if pt { "Dimensões" } else { "Dimensions" } }
+    if key == "props.duration" { return if pt { "Duração" } else { "Duration" } }
+    if key == "props.emblems" { return if pt { "Emblemas" } else { "Emblems" } }
+    if key == "props.emojiAll" { return if pt { "Todos os emojis…" } else { "All emojis…" } }
+    if key == "props.emojiApply" { return if pt { "Aplicar" } else { "Apply" } }
+    if key == "props.emojiBadge" { return if pt { "Badge de emoji" } else { "Emoji badge" } }
+    if key == "props.emojiPlaceholder" { return if pt { "Digite ou cole um emoji…" } else { "Type or paste an emoji…" } }
+    if key == "props.emojiRemove" { return if pt { "Remover" } else { "Remove" } }
+    if key == "props.executable" { return if pt { "Executável como programa" } else { "Executable as program" } }
+    if key == "props.execute" { return if pt { "Executar" } else { "Execute" } }
+    if key == "props.exposure" { return if pt { "Exposição" } else { "Exposure" } }
+    if key == "props.focal" { return if pt { "Distância focal" } else { "Focal length" } }
+    if key == "props.frameRate" { return if pt { "Taxa de quadros" } else { "Frame rate" } }
+    if key == "props.gps" { return "GPS" }
+    if key == "props.group" { return if pt { "Grupo" } else { "Group" } }
+    if key == "props.imageProps" { return if pt { "Propriedades da Imagem" } else { "Image Properties" } }
+    if key == "props.iso" { return "ISO" }
+    if key == "props.items" { return if pt { "Conteúdo" } else { "Contents" } }
+    if key == "props.linkTarget" { return if pt { "Destino do link" } else { "Link target" } }
+    if key == "props.mTitle" { return if pt { "Título" } else { "Title" } }
+    if key == "props.mediaProps" { return if pt { "Propriedades de Áudio/Vídeo" } else { "Audio/Video Properties" } }
+    if key == "props.mode" { return if pt { "Modo (octal)" } else { "Mode (octal)" } }
+    if key == "props.modified" { return if pt { "Modificado" } else { "Modified" } }
+    if key == "props.noEntry" { return if pt { "Nenhuma entrada selecionada." } else { "No entry selected." } }
+    if key == "props.octal" { return if pt { "Modo octal: {mode}" } else { "Octal: {mode}" } }
+    if key == "props.openingExternal" { return if pt { "Abrindo externamente…" } else { "Opening externally…" } }
+    if key == "props.opensWith" { return if pt { "Abre com" } else { "Opens with" } }
+    if key == "props.originalFolder" { return if pt { "Pasta original" } else { "Original folder" } }
+    if key == "props.other" { return if pt { "Outros" } else { "Other" } }
+    if key == "props.owner" { return if pt { "Dono (uid:gid)" } else { "Owner (uid:gid)" } }
+    if key == "props.parentFolder" { return if pt { "Pasta pai" } else { "Parent folder" } }
+    if key == "props.path" { return if pt { "Caminho" } else { "Path" } }
+    if key == "props.permGroup" { return if pt { "Grupo" } else { "Group" } }
+    if key == "props.permOther" { return if pt { "Outros usuários" } else { "Other users" } }
+    if key == "props.permOwner" { return if pt { "Dono" } else { "Owner" } }
+    if key == "props.permissions" { return if pt { "Permissões" } else { "Permissions" } }
+    if key == "props.permissionsSet" { return if pt { "Permissões definidas como {octal}" } else { "Permissions set to {octal}" } }
+    if key == "props.rating" { return if pt { "Classificação" } else { "Rating" } }
+    if key == "props.read" { return if pt { "Ler" } else { "Read" } }
+    if key == "props.recursive" { return if pt { "Aplicar aos arquivos e pastas contidos" } else { "Apply to enclosed files and folders" } }
+    if key == "props.sampleRate" { return if pt { "Taxa de amostragem" } else { "Sample rate" } }
+    if key == "props.shotOn" { return if pt { "Data da foto" } else { "Taken on" } }
+    if key == "props.size" { return if pt { "Tamanho" } else { "Size" } }
+    if key == "props.software" { return "Software" }
+    if key == "props.title" { return if pt { "Propriedades" } else { "Properties" } }
+    if key == "props.trackNum" { return if pt { "Faixa" } else { "Track" } }
+    if key == "props.type" { return if pt { "Tipo" } else { "Type" } }
+    if key == "props.typeFile" { return if pt { "Arquivo" } else { "File" } }
+    if key == "props.typeFolder" { return if pt { "Pasta" } else { "Folder" } }
+    if key == "props.videoCodec" { return if pt { "Codec de vídeo" } else { "Video codec" } }
+    if key == "props.write" { return if pt { "Escrever" } else { "Write" } }
+    if key == "props.year" { return if pt { "Ano" } else { "Year" } }
+    ""
+}
+
+fn tr_search(pt: bool, key: str) -> str {
+    if key == "search.content" { return if pt { "Conteúdo" } else { "File contents" } }
+    if key == "search.copyPath" { return if pt { "Copiar caminho" } else { "Copy path" } }
+    if key == "search.dateAny" { return if pt { "Qualquer data" } else { "Any time" } }
+    if key == "search.dateCustom" { return if pt { "Período personalizado…" } else { "Custom range…" } }
+    if key == "search.dateMonth" { return if pt { "Último mês" } else { "Past month" } }
+    if key == "search.dateToday" { return if pt { "Hoje" } else { "Today" } }
+    if key == "search.dateWeek" { return if pt { "Última semana" } else { "Past week" } }
+    if key == "search.dateYear" { return if pt { "Último ano" } else { "Past year" } }
+    if key == "search.dateYesterday" { return if pt { "Ontem" } else { "Yesterday" } }
+    if key == "search.empty" { return if pt { "Sem resultados" } else { "No results" } }
+    if key == "search.enterQuery" { return if pt { "Digite uma consulta." } else { "Enter a query." } }
+    if key == "search.hint" { return if pt { "Enter abre · Esc fecha" } else { "Enter opens · Esc closes" } }
+    if key == "search.indexStatus" { return if pt { "Status do índice" } else { "Index status" } }
+    if key == "search.names" { return if pt { "Nomes de arquivo" } else { "File names" } }
+    if key == "search.placeholder" { return if pt { "Pesquisar arquivos…" } else { "Search files…" } }
+    if key == "search.rebuild" { return if pt { "Reconstruir índice" } else { "Rebuild index" } }
+    if key == "search.rebuilding" { return if pt { "Reconstrução do índice iniciada…" } else { "Index rebuild started…" } }
+    if key == "search.recursive" { return if pt { "Recursiva" } else { "Recursive" } }
+    if key == "search.recursiveHint" { return if pt { "Pesquisar também dentro de subpastas." } else { "Search inside subfolders as well." } }
+    if key == "search.results" { return if pt { "{n} resultados" } else { "{n} results" } }
+    if key == "search.scope" { return if pt { "Escopo" } else { "Scope" } }
+    if key == "search.searching" { return if pt { "Pesquisando…" } else { "Searching…" } }
+    if key == "search.stop" { return if pt { "Parar" } else { "Stop" } }
+    if key == "search.stopped" { return if pt { "Interrompida · {n} resultados" } else { "Stopped · {n} results" } }
+    if key == "search.title" { return if pt { "Pesquisa" } else { "Search" } }
+    if key == "search.typeAll" { return if pt { "Todos os tipos" } else { "All types" } }
+    if key == "search.typeAudio" { return if pt { "Áudio" } else { "Audio" } }
+    if key == "search.typeDocuments" { return if pt { "Documentos" } else { "Documents" } }
+    if key == "search.typeFolders" { return if pt { "Pastas" } else { "Folders" } }
+    if key == "search.typeImages" { return if pt { "Imagens" } else { "Images" } }
+    if key == "search.typeLabel" { return if pt { "Tipo:" } else { "Type:" } }
+    if key == "search.typePdf" { return "PDF" }
+    if key == "search.typeSpreadsheets" { return if pt { "Planilhas" } else { "Spreadsheets" } }
+    if key == "search.typeText" { return if pt { "Texto" } else { "Text" } }
+    if key == "search.typeVideos" { return if pt { "Vídeos" } else { "Videos" } }
+    ""
+}
+
+fn tr_settings(pt: bool, key: str) -> str {
+    if key == "settings.about" { return if pt { "Sobre" } else { "About" } }
+    if key == "settings.aboutAuthorLabel" { return if pt { "Desenvolvido por" } else { "Developer" } }
+    if key == "settings.aboutAuthorValue" { return "Emiliano M. Silva 🇧🇷" }
+    if key == "settings.aboutBuildDateLabel" { return if pt { "Data de compilação" } else { "Build date" } }
+    if key == "settings.aboutBuildDateValue" { return "dev" }
+    if key == "settings.aboutDescription" { return if pt { "Navegador de arquivos rápido e elegante, licenciado sob a GNU Affero General Public License (AGPL)." } else { "Fast, elegant file navigator licensed under the GNU Affero General Public License (AGPL)." } }
+    if key == "settings.aboutLicenseLabel" { return if pt { "Licença" } else { "License" } }
+    if key == "settings.aboutLicenseValue" { return "GNU AGPL-3.0 (AGPL)" }
+    if key == "settings.aboutVersionLabel" { return if pt { "Versão" } else { "Version" } }
+    if key == "settings.aboutVersionValue" { return "0.1.3" }
+    if key == "settings.accent" { return if pt { "Cor de destaque" } else { "Accent override" } }
+    if key == "settings.accentNone" { return if pt { "Usar destaque do tema" } else { "Use theme accent" } }
+    if key == "settings.appIcon" { return if pt { "Ícone do aplicativo" } else { "App icon" } }
+    if key == "settings.appIconAuto" { return if pt { "Automático (seguir esquema de cores)" } else { "Auto (follow color scheme)" } }
+    if key == "settings.appIconDark" { return if pt { "Escuro" } else { "Dark" } }
+    if key == "settings.appIconLight" { return if pt { "Claro" } else { "Light" } }
+    if key == "settings.appearance" { return if pt { "Aparência" } else { "Appearance" } }
+    if key == "settings.autoSaveHint" { return if pt { "As alterações são aplicadas e salvas automaticamente." } else { "Changes are applied and saved automatically." } }
+    if key == "settings.bandwidth" { return if pt { "Limite de banda" } else { "Bandwidth limit" } }
+    if key == "settings.build" { return "Build" }
+    if key == "settings.cache" { return if pt { "Cache de miniaturas (MB)" } else { "Thumbnail cache (MB)" } }
+    if key == "settings.clear" { return if pt { "Limpar" } else { "Clear" } }
+    if key == "settings.confirmDelete" { return if pt { "Confirmar exclusão permanente" } else { "Confirm permanent delete" } }
+    if key == "settings.conflict" { return if pt { "Política padrão de conflito" } else { "Default conflict policy" } }
+    if key == "settings.conflictAsk" { return if pt { "Perguntar" } else { "Ask" } }
+    if key == "settings.conflictKeepBoth" { return if pt { "Manter ambos" } else { "Keep both" } }
+    if key == "settings.conflictOverwrite" { return if pt { "Sobrescrever" } else { "Overwrite" } }
+    if key == "settings.conflictSkip" { return if pt { "Pular" } else { "Skip" } }
+    if key == "settings.ctrlWheelZoom" { return if pt { "Zoom com Ctrl + roda do mouse" } else { "Ctrl + wheel zoom" } }
+    if key == "settings.customKeys" { return if pt { "Atalhos personalizados" } else { "Custom keybindings" } }
+    if key == "settings.dateDmy" { return if pt { "DD/MM/AAAA" } else { "DD/MM/YYYY" } }
+    if key == "settings.dateDmyShort" { return if pt { "DD/MM/AA" } else { "DD/MM/YY" } }
+    if key == "settings.dateFormat" { return if pt { "Formato de data" } else { "Date format" } }
+    if key == "settings.dateIso" { return if pt { "ISO (AAAA-MM-DD)" } else { "ISO (YYYY-MM-DD)" } }
+    if key == "settings.dateLocale" { return if pt { "Local do sistema" } else { "System locale" } }
+    if key == "settings.dateMdy" { return if pt { "MM/DD/AAAA" } else { "MM/DD/YYYY" } }
+    if key == "settings.dateMdyShort" { return if pt { "MM/DD/AA" } else { "MM/DD/YY" } }
+    if key == "settings.dateRelative" { return if pt { "Relativa" } else { "Relative" } }
+    if key == "settings.defaultManager" { return if pt { "Gerenciador de arquivos padrão" } else { "Default file manager" } }
+    if key == "settings.defaultManagerFail" { return if pt { "Não foi possível mudar a associação" } else { "Could not change file association" } }
+    if key == "settings.defaultManagerOff" { return if pt { "O padrão do sistema abre pastas" } else { "System default opens folders" } }
+    if key == "settings.defaultManagerOn" { return if pt { "Sucuri abre pastas" } else { "Sucuri opens folders" } }
+    if key == "settings.defaultView" { return if pt { "Visão padrão" } else { "Default view" } }
+    if key == "settings.density" { return if pt { "Densidade" } else { "Density" } }
+    if key == "settings.densityComfortable" { return if pt { "Confortável" } else { "Comfortable" } }
+    if key == "settings.densityCompact" { return if pt { "Compacta" } else { "Compact" } }
+    if key == "settings.densitySpacious" { return if pt { "Espaçosa" } else { "Spacious" } }
+    if key == "settings.depthAll" { return if pt { "Todas as camadas (recursivo)" } else { "All layers (recursive)" } }
+    if key == "settings.depthOne" { return if pt { "1 camada" } else { "1 layer" } }
+    if key == "settings.depthThree" { return if pt { "3 camadas" } else { "3 layers" } }
+    if key == "settings.depthTwo" { return if pt { "2 camadas" } else { "2 layers" } }
+    if key == "settings.desktopShortcut" { return if pt { "Atalho na área de trabalho" } else { "Desktop shortcut" } }
+    if key == "settings.editor" { return if pt { "Editor externo" } else { "External editor" } }
+    if key == "settings.files" { return if pt { "Arquivos" } else { "Files" } }
+    if key == "settings.folderCounts" { return if pt { "Mostrar contagem de pastas" } else { "Show folder counts" } }
+    if key == "settings.folderDepth" { return if pt { "Profundidade do tamanho das pastas" } else { "Folder size depth" } }
+    if key == "settings.folderSizes" { return if pt { "Mostrar tamanho de pastas" } else { "Show folder sizes" } }
+    if key == "settings.fontSize" { return if pt { "Tamanho da fonte" } else { "Font size" } }
+    if key == "settings.hint.bandwidth" { return if pt { "Velocidade máxima de cópia/movimentação. 0 = ilimitado." } else { "Maximum copy/move speed. 0 means unlimited." } }
+    if key == "settings.hint.cache" { return if pt { "Espaço em disco para miniaturas, as mais antigas saem primeiro. Aplicado ao reiniciar." } else { "Disk space for thumbnails, oldest evicted first. Applied on restart." } }
+    if key == "settings.hint.ctrlWheelZoom" { return if pt { "Segure Ctrl e role a roda do mouse sobre um painel para aumentar ou diminuir os itens." } else { "Hold Ctrl and scroll the mouse wheel over a pane to enlarge or shrink items." } }
+    if key == "settings.hint.desktopShortcut" { return if pt { "Criar ou remover um atalho do Sucuri na área de trabalho." } else { "Create or remove a Sucuri shortcut on the Desktop." } }
+    if key == "settings.hint.folderDepth" { return if pt { "Quantas camadas de subpastas são incluídas no tamanho das pastas. 0 conta todas as camadas." } else { "How many subfolder layers are included in folder sizes. 0 counts all layers." } }
+    if key == "settings.hint.ignore" { return if pt { "Nomes de diretórios ignorados na busca, no cálculo de tamanhos e na indexação." } else { "Directory names skipped when searching, sizing and indexing." } }
+    if key == "settings.hint.ribbonCollapsed" { return if pt { "Estilo Office: mantém só a fileira de abas até você clicar numa aba." } else { "Office-style: keep only the tab row until you click a tab." } }
+    if key == "settings.hint.searchIndex" { return if pt { "Mantém um índice estilo locate para o Ctrl+P achar arquivos na hora." } else { "Keeps a locate-style index so Ctrl+P finds files instantly." } }
+    if key == "settings.hint.searchRoots" { return if pt { "Pastas indexadas, separadas por vírgula. Vazio indexa a pasta home." } else { "Folders to index, comma separated. Empty indexes your home folder." } }
+    if key == "settings.hint.sizeMode" { return if pt { "Quando os tamanhos de pasta são calculados: sempre, só em sistemas locais, ou só quando você pedir." } else { "When folder sizes are calculated: always, only on local filesystems, or only when you ask." } }
+    if key == "settings.hint.workers" { return if pt { "Threads que percorrem pastas para calcular tamanhos. Vale após reiniciar." } else { "Threads that walk folders for sizes. Takes effect after a restart." } }
+    if key == "settings.iconColors" { return if pt { "Cores personalizadas" } else { "Custom icon colors" } }
+    if key == "settings.iconPack" { return if pt { "Pacote de ícones" } else { "Icon pack" } }
+    if key == "settings.ignore" { return if pt { "Pastas ignoradas (separadas por vírgula)" } else { "Ignored folders (comma separated)" } }
+    if key == "settings.importTheme" { return if pt { "Importar tema JSON" } else { "Import theme JSON" } }
+    if key == "settings.inheritColor" { return if pt { "Divisões herdam a cor do painel" } else { "New splits inherit pane color" } }
+    if key == "settings.keyConflict" { return if pt { "Já usado por {id}" } else { "Already used by {id}" } }
+    if key == "settings.language" { return if pt { "Idioma" } else { "Language" } }
+    if key == "settings.layout" { return if pt { "Layout e painéis" } else { "Layout and panes" } }
+    if key == "settings.mouseExtraButtons" { return if pt { "Botões voltar/avançar do mouse" } else { "Mouse back/forward buttons" } }
+    if key == "settings.nautilusShortcuts" { return if pt { "Atalhos comuns do Nautilus" } else { "Common Nautilus shortcuts" } }
+    if key == "settings.openFolderOnDndHover" { return if pt { "Abrir pasta sob o cursor durante arrastar e soltar" } else { "Open folder hovered during drag and drop" } }
+    if key == "settings.performance" { return if pt { "Desempenho" } else { "Performance" } }
+    if key == "settings.profile" { return if pt { "Perfil de atalhos" } else { "Shortcut profile" } }
+    if key == "settings.profileDefault" { return if pt { "Padrão: mapa completo" } else { "Default: full keymap" } }
+    if key == "settings.profileFinder" { return if pt { "Finder: Enter abre, Ctrl+O abre também" } else { "Finder: Enter opens, Ctrl+O opens too" } }
+    if key == "settings.profileVim" { return if pt { "Vim: j/k movem, h volta, l abre" } else { "Vim: j/k move, h back, l open" } }
+    if key == "settings.record" { return if pt { "Gravar" } else { "Record" } }
+    if key == "settings.recording" { return if pt { "Pressione as teclas…" } else { "Press keys…" } }
+    if key == "settings.reduceMotion" { return if pt { "Reduzir movimento" } else { "Reduce motion" } }
+    if key == "settings.reset" { return if pt { "Restaurar padrões" } else { "Reset to defaults" } }
+    if key == "settings.restoreSession" { return if pt { "Restaurar sessão anterior ao iniciar" } else { "Restore previous session on startup" } }
+    if key == "settings.ribbonClassic" { return if pt { "Clássico" } else { "Classic" } }
+    if key == "settings.ribbonCollapsed" { return if pt { "Recolher corpo da ribbon" } else { "Collapse ribbon body" } }
+    if key == "settings.ribbonDensity" { return if pt { "Densidade do ribbon" } else { "Ribbon density" } }
+    if key == "settings.ribbonSimplified" { return if pt { "Simplificado" } else { "Simplified" } }
+    if key == "settings.saved" { return if pt { "Configurações salvas" } else { "Settings saved" } }
+    if key == "settings.scheme" { return if pt { "Esquema de cor" } else { "Color scheme" } }
+    if key == "settings.schemeDark" { return if pt { "Escuro" } else { "Dark" } }
+    if key == "settings.schemeLight" { return if pt { "Claro" } else { "Light" } }
+    if key == "settings.schemeSystem" { return if pt { "Sistema" } else { "System" } }
+    if key == "settings.searchIndex" { return if pt { "Índice de busca (estilo locate)" } else { "Search index (locate-style)" } }
+    if key == "settings.searchRoots" { return if pt { "Raízes do índice" } else { "Index roots" } }
+    if key == "settings.searchRootsPlaceholder" { return if pt { "vazio = pasta home" } else { "empty = home folder" } }
+    if key == "settings.shortcutConflict" { return if pt { "Usado por {other}" } else { "Used by {other}" } }
+    if key == "settings.shortcuts" { return if pt { "Atalhos" } else { "Shortcuts" } }
+    if key == "settings.shortcutsHint" { return if pt { "Clique em um atalho e pressione a nova combinação (Esc cancela)." } else { "Click a shortcut, then press the new key combination (Esc cancels)." } }
+    if key == "settings.showHidden" { return if pt { "Mostrar arquivos ocultos" } else { "Show hidden files" } }
+    if key == "settings.sidebar" { return if pt { "Mostrar barra lateral" } else { "Show sidebar" } }
+    if key == "settings.sidebarLeft" { return if pt { "Esquerda" } else { "Left" } }
+    if key == "settings.sidebarRight" { return if pt { "Direita" } else { "Right" } }
+    if key == "settings.singleClick" { return if pt { "Clique único abre" } else { "Single click to open" } }
+    if key == "settings.sizeAlways" { return if pt { "Sempre" } else { "Always" } }
+    if key == "settings.sizeDemand" { return if pt { "Sob demanda" } else { "On demand" } }
+    if key == "settings.sizeLocal" { return if pt { "Só discos locais" } else { "Local drives only" } }
+    if key == "settings.sizeMode" { return if pt { "Cálculo de tamanho de pasta" } else { "Folder size calculation" } }
+    if key == "settings.sizeUnit" { return if pt { "Unidade de tamanho" } else { "Size unit" } }
+    if key == "settings.sortFoldersFirst" { return if pt { "Ordenar pastas antes dos arquivos" } else { "Sort folders before files" } }
+    if key == "settings.statusBar" { return if pt { "Mostrar barra de status" } else { "Show status bar" } }
+    if key == "settings.sucuriShortcuts" { return if pt { "Atalhos do Sucuri" } else { "Sucuri shortcuts" } }
+    if key == "settings.systemFiles" { return if pt { "Mostrar arquivos do sistema" } else { "Show system files" } }
+    if key == "settings.systemIcons" { return if pt { "Usar tema de ícones do sistema" } else { "Use system icon theme" } }
+    if key == "settings.systemIconsHint" { return if pt { "Quando ativo, os ícones do sistema vencem e os pacotes só aparecem onde não houver ícone do sistema. Escolher um pacote desliga isto." } else { "When on, your desktop icons win and packs only show where no system icon exists. Picking a pack turns this off." } }
+    if key == "settings.terminal" { return if pt { "Terminal externo" } else { "External terminal" } }
+    if key == "settings.terminalAuto" { return if pt { "Seguir tema do app" } else { "Follow app theme" } }
+    if key == "settings.terminalTheme" { return if pt { "Tema do terminal" } else { "Terminal theme" } }
+    if key == "settings.theme" { return if pt { "Tema" } else { "Theme" } }
+    if key == "settings.themeImported" { return if pt { "Tema “{name}” importado" } else { "Theme “{name}” imported" } }
+    if key == "settings.themeInvalid" { return if pt { "Arquivo de tema inválido" } else { "Invalid theme file" } }
+    if key == "settings.thumbnails" { return if pt { "Mostrar miniaturas" } else { "Show thumbnails" } }
+    if key == "settings.title" { return if pt { "Configurações" } else { "Settings" } }
+    if key == "settings.toolbarMinimal" { return if pt { "Barra mínima" } else { "Minimal bar" } }
+    if key == "settings.toolbarMode" { return if pt { "Modo da barra" } else { "Toolbar mode" } }
+    if key == "settings.toolbarRibbon" { return "Ribbon" }
+    if key == "settings.unlimited" { return if pt { "ilimitado" } else { "unlimited" } }
+    if key == "settings.useTrash" { return if pt { "Usar lixeira por padrão" } else { "Use trash by default" } }
+    if key == "settings.windowOpacity" { return if pt { "Opacidade da janela" } else { "Window opacity" } }
+    if key == "settings.workers" { return if pt { "Workers de tamanho" } else { "Size workers" } }
+    ""
+}
+
+fn tr_sidebar(pt: bool, key: str) -> str {
+    if key == "sidebar.addBookmark" { return if pt { "Adicionar pasta atual aos marcadores" } else { "Add current folder as bookmark" } }
+    if key == "sidebar.bookmarks" { return if pt { "Marcadores" } else { "Bookmarks" } }
+    if key == "sidebar.desktop" { return if pt { "Área de trabalho" } else { "Desktop" } }
+    if key == "sidebar.documents" { return if pt { "Documentos" } else { "Documents" } }
+    if key == "sidebar.downloads" { return "Downloads" }
+    if key == "sidebar.drives" { return if pt { "Discos" } else { "Drives" } }
+    if key == "sidebar.eject" { return if pt { "Ejetar" } else { "Eject" } }
+    if key == "sidebar.favorites" { return if pt { "Marcadores" } else { "Bookmarks" } }
+    if key == "sidebar.folders" { return if pt { "Pastas" } else { "Folders" } }
+    if key == "sidebar.free" { return if pt { "livres" } else { "free" } }
+    if key == "sidebar.home" { return if pt { "Início" } else { "Home" } }
+    if key == "sidebar.more" { return if pt { "+{n}" } else { "+{n} more" } }
+    if key == "sidebar.mount" { return if pt { "Montar" } else { "Mount" } }
+    if key == "sidebar.music" { return if pt { "Música" } else { "Music" } }
+    if key == "sidebar.narrower" { return if pt { "Estreitar sidebar" } else { "Narrower sidebar" } }
+    if key == "sidebar.network" { return if pt { "Rede" } else { "Network" } }
+    if key == "sidebar.noBookmarks" { return if pt { "Sem marcadores — use ☆ num painel ou ＋ aqui." } else { "No bookmarks — use ☆ in a pane or ＋ here." } }
+    if key == "sidebar.pictures" { return if pt { "Imagens" } else { "Pictures" } }
+    if key == "sidebar.places" { return if pt { "Locais" } else { "Places" } }
+    if key == "sidebar.recent" { return if pt { "Recentes" } else { "Recent" } }
+    if key == "sidebar.recentFiles" { return if pt { "Arquivos recentes" } else { "Recent files" } }
+    if key == "sidebar.removeBookmark" { return if pt { "Remover marcador" } else { "Remove bookmark" } }
+    if key == "sidebar.renameBookmark" { return if pt { "Renomear marcador" } else { "Rename bookmark" } }
+    if key == "sidebar.resize" { return if pt { "Redimensionar barra lateral" } else { "Resize sidebar" } }
+    if key == "sidebar.starred" { return if pt { "Estrelados" } else { "Starred" } }
+    if key == "sidebar.templates" { return if pt { "Modelos" } else { "Templates" } }
+    if key == "sidebar.trash" { return if pt { "Lixeira" } else { "Trash" } }
+    if key == "sidebar.unmount" { return if pt { "Desmontar" } else { "Unmount" } }
+    if key == "sidebar.videos" { return if pt { "Vídeos" } else { "Videos" } }
+    if key == "sidebar.wider" { return if pt { "Alargar sidebar" } else { "Wider sidebar" } }
+    ""
+}
+
+fn tr_toast(pt: bool, key: str) -> str {
+    if key == "toast.actionFail" { return if pt { "Não foi possível executar o script" } else { "Could not run the script" } }
+    if key == "toast.actionStarted" { return if pt { "{name} iniciado" } else { "Started {name}" } }
+    if key == "toast.backend" { return if pt { "{label} precisa do backend desktop" } else { "{label} needs the desktop backend" } }
+    if key == "toast.compressFail" { return if pt { "Não foi possível criar o arquivo" } else { "Could not create archive" } }
+    if key == "toast.compressed" { return if pt { "{name} criado" } else { "Created {name}" } }
+    if key == "toast.compressing" { return if pt { "Compactando {name}…" } else { "Compressing {name}…" } }
+    if key == "toast.copied" { return if pt { "Caminho copiado" } else { "Path copied" } }
+    if key == "toast.copiedItems" { return if pt { "{n} itens copiados" } else { "Copied {n} items" } }
+    if key == "toast.copy" { return if pt { "Cópia na fila" } else { "Copy queued" } }
+    if key == "toast.crashRecovered" { return if pt { "Sessão recuperada após um encerramento inesperado" } else { "Recovered the session after an unexpected exit" } }
+    if key == "toast.createFail" { return if pt { "Falha ao criar: {error}" } else { "Create failed: {error}" } }
+    if key == "toast.createLinkDone" { return if pt { "{n} links criados" } else { "Created {n} link(s)" } }
+    if key == "toast.createLinkFail" { return if pt { "Não foi possível criar {n} links" } else { "Could not create {n} link(s)" } }
+    if key == "toast.created" { return if pt { "{name} criado" } else { "Created {name}" } }
+    if key == "toast.cut" { return if pt { "Recorte na fila" } else { "Cut queued" } }
+    if key == "toast.deleteFail" { return if pt { "Não foi possível excluir {n} itens" } else { "Could not delete {n} items" } }
+    if key == "toast.deleted" { return if pt { "{n} itens excluídos" } else { "Deleted {n} items" } }
+    if key == "toast.deletedPartial" { return if pt { "Excluídos {ok}/{total} itens: {error}" } else { "Deleted {ok}/{total} items: {error}" } }
+    if key == "toast.duplicateFail" { return if pt { "Não foi possível duplicar {n} itens" } else { "Could not duplicate {n} item(s)" } }
+    if key == "toast.duplicated" { return if pt { "{n} itens duplicados" } else { "Duplicated {n} item(s)" } }
+    if key == "toast.ejectFail" { return if pt { "Não foi possível ejetar a unidade" } else { "Could not eject the drive" } }
+    if key == "toast.emblemsFail" { return if pt { "Não foi possível atualizar os emblemas" } else { "Could not update emblems" } }
+    if key == "toast.emojiFail" { return if pt { "Não foi possível atualizar o badge de emoji" } else { "Could not update emoji badge" } }
+    if key == "toast.emojiSet" { return if pt { "Selo de emoji definido como {emoji}" } else { "Emoji badge set to {emoji}" } }
+    if key == "toast.emptyTrashFail" { return if pt { "Não foi possível esvaziar a lixeira" } else { "Could not empty trash" } }
+    if key == "toast.extractFail" { return if pt { "Não foi possível extrair o arquivo" } else { "Could not extract archive" } }
+    if key == "toast.extracted" { return if pt { "Extraído em {name}" } else { "Extracted to {name}" } }
+    if key == "toast.extracting" { return if pt { "Extraindo {name}…" } else { "Extracting {name}…" } }
+    if key == "toast.favAdded" { return if pt { "Adicionado aos marcadores" } else { "Added to bookmarks" } }
+    if key == "toast.favRemoved" { return if pt { "Removido dos marcadores" } else { "Removed from bookmarks" } }
+    if key == "toast.favRenamed" { return if pt { "Marcador renomeado" } else { "Bookmark renamed" } }
+    if key == "toast.hashCopied" { return if pt { "SHA-256 copiado" } else { "SHA-256 copied to clipboard" } }
+    if key == "toast.hashFail" { return if pt { "Não foi possível calcular o hash" } else { "Could not hash selection" } }
+    if key == "toast.hashNeedFile" { return if pt { "Selecione um arquivo para o hash" } else { "Select a file to hash" } }
+    if key == "toast.mountFail" { return if pt { "Não foi possível montar o dispositivo" } else { "Could not mount the device" } }
+    if key == "toast.mountFailDetail" { return if pt { "Falha ao montar: {error}" } else { "Mount failed: {error}" } }
+    if key == "toast.mounted" { return if pt { "Montado {uri}" } else { "Mounted {uri}" } }
+    if key == "toast.moved" { return if pt { "{n} itens movidos" } else { "Moved {n} items" } }
+    if key == "toast.newFileFail" { return if pt { "Não foi possível criar o arquivo" } else { "Could not create file" } }
+    if key == "toast.newFolderFail" { return if pt { "Não foi possível criar a pasta" } else { "Could not create folder" } }
+    if key == "toast.newWindowFail" { return if pt { "Não foi possível abrir uma nova janela" } else { "Could not open a new window" } }
+    if key == "toast.nothingSelected" { return if pt { "Nada selecionado" } else { "Nothing selected" } }
+    if key == "toast.nothingToPaste" { return if pt { "Área de transferência vazia" } else { "Clipboard is empty" } }
+    if key == "toast.nothingToRedo" { return if pt { "Nada a refazer" } else { "Nothing to redo" } }
+    if key == "toast.nothingToUndo" { return if pt { "Nada a desfazer" } else { "Nothing to undo" } }
+    if key == "toast.openExternalFail" { return if pt { "Não foi possível abrir com o app do sistema" } else { "Could not open with the system app" } }
+    if key == "toast.openingWith" { return if pt { "Abrindo com {name}" } else { "Opening with {name}" } }
+    if key == "toast.pasteFail" { return if pt { "Não foi possível colar" } else { "Could not paste" } }
+    if key == "toast.pasted" { return if pt { "Colagem iniciada" } else { "Paste started" } }
+    if key == "toast.pastedImage" { return if pt { "Colado {name}" } else { "Pasted {name}" } }
+    if key == "toast.pathsCopied" { return if pt { "{n} caminhos copiados" } else { "{n} paths copied" } }
+    if key == "toast.permissionsChanged" { return if pt { "Permissões atualizadas" } else { "Permissions updated" } }
+    if key == "toast.permissionsFail" { return if pt { "Não foi possível alterar as permissões" } else { "Could not change permissions" } }
+    if key == "toast.redoFail" { return if pt { "Falha ao refazer: {error}" } else { "Redo failed: {error}" } }
+    if key == "toast.redone" { return if pt { "Refeito" } else { "Redone" } }
+    if key == "toast.renameFail" { return if pt { "Não foi possível renomear o item" } else { "Could not rename item" } }
+    if key == "toast.renamed" { return if pt { "Renomeado para {name}" } else { "Renamed to {name}" } }
+    if key == "toast.renamedItems" { return if pt { "{n} itens renomeados" } else { "Renamed {n} items" } }
+    if key == "toast.restoreFail" { return if pt { "Não foi possível restaurar {n} itens" } else { "Could not restore {n} items" } }
+    if key == "toast.restored" { return if pt { "{n} itens restaurados" } else { "Restored {n} items" } }
+    if key == "toast.sameFolderPaste" { return if pt { "Não é possível colar na mesma pasta ou em subpasta" } else { "Cannot paste into the same or nested folder" } }
+    if key == "toast.selectFirst" { return if pt { "Selecione itens primeiro" } else { "Select items first" } }
+    if key == "toast.starFail" { return if pt { "Não foi possível alterar a estrela" } else { "Could not change star" } }
+    if key == "toast.templateCreated" { return if pt { "Criado a partir do modelo {name}" } else { "Created from template {name}" } }
+    if key == "toast.templateFail" { return if pt { "Falha ao copiar modelo: {error}" } else { "Template copy failed: {error}" } }
+    if key == "toast.trashEmptied" { return if pt { "Lixeira esvaziada" } else { "Trash emptied" } }
+    if key == "toast.trashFail" { return if pt { "Não foi possível mover {n} itens para a lixeira" } else { "Could not trash {n} items" } }
+    if key == "toast.trashed" { return if pt { "{n} itens movidos para a lixeira" } else { "Moved {n} items to trash" } }
+    if key == "toast.trashedPartial" { return if pt { "Enviados {ok}/{total} itens à lixeira: {error}" } else { "Trashed {ok}/{total} items: {error}" } }
+    if key == "toast.undoFail" { return if pt { "Falha ao desfazer: {error}" } else { "Undo failed: {error}" } }
+    if key == "toast.undone" { return if pt { "Desfeito" } else { "Undone" } }
+    if key == "toast.unmountFail" { return if pt { "Não foi possível desmontar a unidade" } else { "Could not unmount the drive" } }
+    if key == "toast.wallpaperFail" { return if pt { "Não foi possível definir o papel de parede" } else { "Could not set wallpaper" } }
+    if key == "toast.wallpaperSet" { return if pt { "Papel de parede atualizado" } else { "Wallpaper updated" } }
+    ""
+}
+
+pub fn tr(lang: Lang, key: str) -> str {
+    let pt = lang == Lang.PtBR
+    let r = ""
+    r = tr_commands(pt, key)
+    if r != "" { return r }
+    r = tr_menu(pt, key)
+    if r != "" { return r }
+    r = tr_other(pt, key)
+    if r != "" { return r }
+    r = tr_props(pt, key)
+    if r != "" { return r }
+    r = tr_search(pt, key)
+    if r != "" { return r }
+    r = tr_settings(pt, key)
+    if r != "" { return r }
+    r = tr_sidebar(pt, key)
+    if r != "" { return r }
+    r = tr_toast(pt, key)
+    if r != "" { return r }
+    key.clone()
+}
+
+pub fn tr_fallback(lang: Lang, key: str, fallback: str) -> str {
+    let r = tr(lang, key)
+    if r == key { fallback } else { r }
+}
+
+test "i18n covers en_US and pt_BR" {
+    assert(tr(Lang.EnUS, "app.name") == "Sucuri")
+    assert(tr(Lang.PtBR, "commands.copy") == "Copiar")
+    assert(tr(Lang.EnUS, "commands.copy") == "Copy")
+}

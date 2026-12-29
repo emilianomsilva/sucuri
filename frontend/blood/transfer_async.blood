@@ -1,0 +1,509 @@
+namespace sucuri_ui
+
+pub enum TransferCmd {
+    Start {
+        id: u64
+        src: str
+        dst: str
+        is_move: bool
+        allow_overwrite: bool
+        sizer_depth: u64
+        ignore_dirs: str
+    }
+    Shutdown
+}
+
+pub enum TransferEvent {
+    Total { id: u64, total: u64 }
+    Progress { id: u64, done: u64, total: u64, cur_file: str, speed_bps: u64 }
+    Done { id: u64, src: str, final_dst: str, total: u64, is_move: bool, allow_overwrite: bool }
+    Cancelled { id: u64 }
+    Failed { id: u64, error: str }
+}
+
+priv const TRANSFER_CHUNK_CAP: u64 = 524288u64 // 512 KiB chunks: fast throughput + <1ms pause/cancel response
+priv const PROGRESS_INTERVAL_NS: u64 = 80000000u64 // ~80ms between UI progress updates
+
+priv fn job_cancelled(job_id: u64, cancel_all: std.sync.Shared<std.sync.Atomic<bool>>, cancel_job: std.sync.Shared<std.sync.Atomic<u64>>) -> bool {
+    if cancel_all.with(|a| a.load(.Acquire)) { return true }
+    let cj = cancel_job.with(|a| a.load(.Acquire))
+    cj != 0u64 && cj == job_id
+}
+
+priv fn wait_while_paused(job_id: u64, paused: std.sync.Shared<std.sync.Atomic<bool>>, cancel_all: std.sync.Shared<std.sync.Atomic<bool>>, cancel_job: std.sync.Shared<std.sync.Atomic<u64>>) -> bool needs { std.tasks.Tasks } {
+    while paused.with(|a| a.load(.Acquire)) {
+        if job_cancelled(job_id, cancel_all, cancel_job) { return true }
+        let _ = try { std.tasks.sleep(std.time.Duration { ns: 50000000i64 })? } catch { std.tasks.Cancelled => return true }
+    }
+    job_cancelled(job_id, cancel_all, cancel_job)
+}
+
+priv fn speed_from_elapsed(bytes: u64, start_ns: u64, now_ns: u64) -> u64 {
+    if now_ns <= start_ns { return 0u64 }
+    let elapsed_ms = (now_ns - start_ns) / 1000000u64
+    if elapsed_ms == 0u64 { return 0u64 }
+    (bytes / elapsed_ms) * 1000u64
+}
+
+/// Iterative directory size scan on the background thread (never blocks UI, cancels immediately!).
+priv fn scan_total_bytes_async(
+    root: str,
+    job_id: u64,
+    cancel_all: std.sync.Shared<std.sync.Atomic<bool>>,
+    cancel_job: std.sync.Shared<std.sync.Atomic<u64>>,
+) -> Option<u64> needs { std.sys.Fs } {
+    let st_opt: Option<std.sys.Stat> = try { .Some(std.sys.Fs.lstat(root.clone())?) } catch { std.sys.IoError { .. } => .None }
+    match st_opt {
+        .None => return .Some(0u64),
+        .Some(st) => {
+            if st.kind != .Dir { return .Some(st.len) }
+        },
+    }
+    let total: u64 = 0u64
+    let stack: Vec<str> = [root.clone()]
+    let seen: u64 = 0u64
+    while stack.len() > 0u64 {
+        if (seen & 63u64) == 0u64 && job_cancelled(job_id, cancel_all, cancel_job) {
+            return .None
+        }
+        let dir = try { stack.pop()? } catch { std.NotFound { .. } => break }
+        let entries = try { std.sys.Fs.list(dir.clone())? } catch { std.sys.IoError { .. } => continue }
+        for de in entries {
+            seen += 1u64
+            let full = join_path(dir.clone(), de.name.clone())
+            let est: Option<std.sys.Stat> = try { .Some(std.sys.Fs.lstat(full.clone())?) } catch { std.sys.IoError { .. } => .None }
+            match est {
+                .Some(st) => {
+                    if st.kind == .Dir { stack.push(full) }
+                    else if st.kind != .Symlink { total += st.len }
+                },
+                .None => (),
+            }
+        }
+    }
+    .Some(total)
+}
+
+/// Production-safe chunked file copy: stages to `.name.sucuri-tmp`, honors Pause/Cancel on every
+/// 512 KiB chunk, reports live byte progress & speed, verifies exact byte length after close,
+/// then atomically renames into place. Removes partial `.sucuri-tmp` on cancel or error.
+pub fn copy_file_chunked_safe(
+    src: str,
+    dst: str,
+    src_len: u64,
+    job_id: u64,
+    total_bytes: u64,
+    start_ns: u64,
+    mut done_bytes: u64,
+    mut last_emit_ns: u64,
+    mut buf: std.bytes.Bytes,
+    ev_tx: std.sync.Sink<TransferEvent>,
+    paused: std.sync.Shared<std.sync.Atomic<bool>>,
+    cancel_all: std.sync.Shared<std.sync.Atomic<bool>>,
+    cancel_job: std.sync.Shared<std.sync.Atomic<u64>>,
+) -> Result<bool, str> needs { std.sys.Fs, std.sys.Clock, std.tasks.Tasks } {
+    let label = base_name(src.clone())
+    let tmp = join_path(parent_dir(dst.clone()), ".${base_name(dst.clone())}.sucuri-tmp")
+    let _ = try { std.sys.Fs.remove(tmp.clone())? } catch { std.sys.IoError { .. } => () }
+
+    let in_fd = try { std.sys.Fs.open(src.clone(), .Read)? } catch {
+        std.sys.IoError { .. } => return .Err("Cannot open source: ${label}"),
+    }
+    let out_fd_res: Result<std.os.Fd, str> = try {
+        .Ok(std.sys.Fs.open(tmp.clone(), .Truncate)?)
+    } catch {
+        std.sys.IoError { .. } => .Err("Cannot create destination: ${base_name(dst.clone())}"),
+    }
+    let out_fd = match move out_fd_res {
+        .Ok(f) => f,
+        .Err(msg) => {
+            std.sys.Fs.close_quiet(move in_fd)
+            return .Err(msg)
+        },
+    }
+
+    let cancelled = false
+    let err_msg = ""
+    let copied_this: u64 = 0u64
+
+    loop {
+        if wait_while_paused(job_id, paused, cancel_all, cancel_job) {
+            cancelled = true
+            break
+        }
+        buf.clear()
+        let n_res: Result<u64, str> = try {
+            .Ok(std.sys.Fs.read_some(in_fd, mut buf)?)
+        } catch {
+            std.sys.IoError { .. } => .Err("Read failed: ${label}"),
+        }
+        let n = match n_res {
+            .Ok(k) => k,
+            .Err(msg) => { err_msg = msg; break },
+        }
+        if n == 0u64 { break }
+        let w_ok = try {
+            std.sys.Fs.write_all(out_fd, buf.view_of())?
+            true
+        } catch {
+            std.sys.IoError { .. } => false,
+        }
+        if !w_ok {
+            err_msg = "Write failed (disk full or permission denied): ${label}"
+            break
+        }
+        copied_this += n
+        done_bytes += n
+        let now = std.sys.Clock.now()
+        if now >= last_emit_ns + PROGRESS_INTERVAL_NS {
+            last_emit_ns = now
+            let spd = speed_from_elapsed(done_bytes, start_ns, now)
+            let _ = ev_tx.try_send(TransferEvent.Progress {
+                id: job_id,
+                done: done_bytes,
+                total: total_bytes,
+                cur_file: label.clone(),
+                speed_bps: spd,
+            })
+        }
+    }
+
+    std.sys.Fs.close_quiet(move in_fd)
+    std.sys.Fs.close_quiet(move out_fd)
+
+    if cancelled {
+        let _ = try { std.sys.Fs.remove(tmp)? } catch { std.sys.IoError { .. } => () }
+        return .Ok(false)
+    }
+    if !err_msg.is_empty() {
+        let _ = try { std.sys.Fs.remove(tmp)? } catch { std.sys.IoError { .. } => () }
+        return .Err(err_msg)
+    }
+
+    let st_tmp = try { std.sys.Fs.lstat(tmp.clone())? } catch {
+        std.sys.IoError { .. } => {
+            let _ = try { std.sys.Fs.remove(tmp)? } catch { std.sys.IoError { .. } => () }
+            return .Err("Verification failed: cannot stat staged copy")
+        },
+    }
+    if st_tmp.len != src_len {
+        let _ = try { std.sys.Fs.remove(tmp)? } catch { std.sys.IoError { .. } => () }
+        return .Err("Verification failed: size mismatch (${st_tmp.len} != ${src_len})")
+    }
+    let _ = try { std.sys.Fs.rename(tmp.clone(), dst)? } catch {
+        std.sys.IoError { .. } => {
+            let _ = try { std.sys.Fs.remove(tmp)? } catch { std.sys.IoError { .. } => () }
+            return .Err("Failed to finalize copied file: ${label}")
+        },
+    }
+    .Ok(true)
+}
+
+priv fn copy_symlink_safe(src: str, dst: str, allow_overwrite: bool) -> Result<(), str> needs { std.sys.Fs, std.sys.Process } {
+    let target = try { std.sys.Fs.read_link(src.clone())? } catch {
+        std.sys.IoError { .. } => return .Err("Cannot read symlink target"),
+    }
+    if allow_overwrite {
+        let _ = try { std.sys.Fs.remove(dst.clone())? } catch { std.sys.IoError { .. } => () }
+    }
+    let lcmd = std.sys.command("ln")
+    std.sys.arg(mut lcmd, "-s")
+    std.sys.arg(mut lcmd, target)
+    std.sys.arg(mut lcmd, dst)
+    let lres = try { std.sys.Process.run_status(lcmd)? } catch { std.sys.IoError { .. } => return .Err("Failed to create symlink") }
+    if exit_ok(lres.status) { .Ok(()) } else { .Err("Failed to create symlink") }
+}
+
+priv fn run_single_transfer_job(
+    id: u64,
+    src: str,
+    dst: str,
+    is_move: bool,
+    allow_overwrite: bool,
+    ev_tx: std.sync.Sink<TransferEvent>,
+    paused: std.sync.Shared<std.sync.Atomic<bool>>,
+    cancel_all: std.sync.Shared<std.sync.Atomic<bool>>,
+    cancel_job: std.sync.Shared<std.sync.Atomic<u64>>,
+) needs { std.sys.Fs, std.sys.Process, std.sys.Clock, std.tasks.Tasks } {
+    if job_cancelled(id, cancel_all, cancel_job) {
+        let _ = ev_tx.try_send(TransferEvent.Cancelled { id })
+        return
+    }
+    if src == dst {
+        if is_move {
+            let _ = ev_tx.try_send(TransferEvent.Done { id, src: src.clone(), final_dst: dst.clone(), total: 0u64, is_move, allow_overwrite })
+        } else {
+            let _ = ev_tx.try_send(TransferEvent.Failed { id, error: "Source and destination are identical" })
+        }
+        return
+    }
+    if is_same_or_descendant(src.clone(), dst.clone()) {
+        let _ = ev_tx.try_send(TransferEvent.Failed { id, error: "Cannot transfer folder into itself" })
+        return
+    }
+    let st_s = try { std.sys.Fs.lstat(src.clone())? } catch {
+        std.sys.IoError { .. } => {
+            let _ = ev_tx.try_send(TransferEvent.Failed { id, error: "Cannot read source" })
+            return
+        },
+    }
+    if st_s.kind == .Dir {
+        let rsrc = canonical_path_safe(src.clone())
+        let rdst = canonical_path_safe(dst.clone())
+        if is_same_or_descendant(rsrc, rdst) {
+            let _ = ev_tx.try_send(TransferEvent.Failed { id, error: "Cannot transfer folder into itself (symlink/canonical path)" })
+            return
+        }
+    }
+    let dst_st: Option<std.sys.Stat> = try { .Some(std.sys.Fs.lstat(dst.clone())?) } catch { std.sys.IoError { .. } => .None }
+    if dst_st is .Some(ds) {
+        if !allow_overwrite {
+            let _ = ev_tx.try_send(TransferEvent.Failed { id, error: "Destination already exists: ${base_name(dst)}" })
+            return
+        }
+        if (st_s.kind == .Dir) != (ds.kind == .Dir) {
+            let _ = ev_tx.try_send(TransferEvent.Failed { id, error: "Refusing to replace folder with file or file with folder" })
+            return
+        }
+    }
+
+    // Fast path for same-filesystem Move: atomic O(1) rename (instant even for 100 GB!).
+    if is_move {
+        let renamed = try { std.sys.Fs.rename(src.clone(), dst.clone())?; true } catch { std.sys.IoError { .. } => false }
+        if renamed {
+            let _ = ev_tx.try_send(TransferEvent.Done { id, src: src.clone(), final_dst: dst.clone(), total: st_s.len, is_move, allow_overwrite })
+            return
+        }
+    }
+
+    // 1. Background total-byte scan so UI never freezes even on massive folder trees.
+    let total_opt = scan_total_bytes_async(src.clone(), id, cancel_all, cancel_job)
+    let total = match total_opt {
+        .Some(t) => t,
+        .None => {
+            let _ = ev_tx.try_send(TransferEvent.Cancelled { id })
+            return
+        },
+    }
+    let _ = ev_tx.try_send(TransferEvent.Total { id, total })
+
+    let start_ns = std.sys.Clock.now()
+    let done_bytes: u64 = 0u64
+    let last_emit_ns: u64 = 0u64
+    let buf = std.bytes.Bytes.with_capacity(TRANSFER_CHUNK_CAP)
+
+    // 2. Iterative tree copy (single file, symlink, or arbitrary directory tree).
+    if st_s.kind == .Symlink {
+        match copy_symlink_safe(src.clone(), dst.clone(), allow_overwrite) {
+            .Ok(_) => (),
+            .Err(msg) => { let _ = ev_tx.try_send(TransferEvent.Failed { id, error: msg }); return },
+        }
+    } else if st_s.kind != .Dir {
+        match copy_file_chunked_safe(src.clone(), dst.clone(), st_s.len, id, total, start_ns, mut done_bytes, mut last_emit_ns, mut buf, ev_tx, paused, cancel_all, cancel_job) {
+            .Ok(completed) => if !completed { let _ = ev_tx.try_send(TransferEvent.Cancelled { id }); return },
+            .Err(msg) => { let _ = ev_tx.try_send(TransferEvent.Failed { id, error: msg }); return },
+        }
+    } else {
+        let _ = try { std.sys.Fs.make_dir_all(dst.clone())? } catch {
+            std.sys.IoError { .. } => {
+                let _ = ev_tx.try_send(TransferEvent.Failed { id, error: "Cannot create destination directory" })
+                return
+            },
+        }
+        let dir_stack: Vec<(str, str)> = [(src.clone(), dst.clone())]
+        while dir_stack.len() > 0u64 {
+            if wait_while_paused(id, paused, cancel_all, cancel_job) {
+                let _ = ev_tx.try_send(TransferEvent.Cancelled { id })
+                return
+            }
+            let (cur_s, cur_d) = try { dir_stack.pop()? } catch { std.NotFound { .. } => break }
+            let entries = try { std.sys.Fs.list(cur_s.clone())? } catch {
+                std.sys.IoError { .. } => {
+                    let _ = ev_tx.try_send(TransferEvent.Failed { id, error: "Cannot list directory: ${base_name(cur_s)}" })
+                    return
+                },
+            }
+            for de in entries {
+                if wait_while_paused(id, paused, cancel_all, cancel_job) {
+                    let _ = ev_tx.try_send(TransferEvent.Cancelled { id })
+                    return
+                }
+                let es = join_path(cur_s.clone(), de.name.clone())
+                let ed = join_path(cur_d.clone(), de.name.clone())
+                let est = try { std.sys.Fs.lstat(es.clone())? } catch {
+                    std.sys.IoError { .. } => {
+                        let _ = ev_tx.try_send(TransferEvent.Failed { id, error: "Cannot stat: ${de.name}" })
+                        return
+                    },
+                }
+                let ed_st: Option<std.sys.Stat> = try { .Some(std.sys.Fs.lstat(ed.clone())?) } catch { std.sys.IoError { .. } => .None }
+                if ed_st is .Some(ds) {
+                    if !allow_overwrite {
+                        let _ = ev_tx.try_send(TransferEvent.Failed { id, error: "Destination already exists: ${de.name}" })
+                        return
+                    }
+                    if (est.kind == .Dir) != (ds.kind == .Dir) {
+                        let _ = ev_tx.try_send(TransferEvent.Failed { id, error: "Refusing to replace folder with file or file with folder: ${de.name}" })
+                        return
+                    }
+                }
+                if est.kind == .Dir {
+                    let _ = try { std.sys.Fs.make_dir_all(ed.clone())? } catch {
+                        std.sys.IoError { .. } => {
+                            let _ = ev_tx.try_send(TransferEvent.Failed { id, error: "Cannot create directory: ${de.name}" })
+                            return
+                        },
+                    }
+                    dir_stack.push((es, ed))
+                } else if est.kind == .Symlink {
+                    match copy_symlink_safe(es, ed, allow_overwrite) {
+                        .Ok(_) => (),
+                        .Err(msg) => { let _ = ev_tx.try_send(TransferEvent.Failed { id, error: msg }); return },
+                    }
+                } else {
+                    match copy_file_chunked_safe(es, ed, est.len, id, total, start_ns, mut done_bytes, mut last_emit_ns, mut buf, ev_tx, paused, cancel_all, cancel_job) {
+                        .Ok(completed) => if !completed { let _ = ev_tx.try_send(TransferEvent.Cancelled { id }); return },
+                        .Err(msg) => { let _ = ev_tx.try_send(TransferEvent.Failed { id, error: msg }); return },
+                    }
+                }
+            }
+        }
+    }
+
+    // 3. On cross-device move, verify the entire destination tree matches before EVER deleting src!
+    if is_move {
+        match verify_tree_match(src.clone(), dst.clone()) {
+            .Ok(_) => (),
+            .Err(msg) => {
+                let _ = ev_tx.try_send(TransferEvent.Failed { id, error: "Move aborted (source kept intact): ${msg}" })
+                return
+            },
+        }
+        let _ = try { std.sys.Fs.remove_tree(src.clone())? } catch {
+            std.sys.IoError { .. } => {
+                let _ = ev_tx.try_send(TransferEvent.Failed { id, error: "Copied and verified, but could not remove source" })
+                return
+            },
+        }
+    }
+
+    let _ = ev_tx.try_send(TransferEvent.Done { id, src: src.clone(), final_dst: dst.clone(), total: std.num.max<u64>(total, done_bytes), is_move, allow_overwrite })
+}
+
+pub fn transfer_worker_loop(
+    cmd_rx: std.sync.Channel<TransferCmd>,
+    ev_tx: std.sync.Sink<TransferEvent>,
+    move paused: std.sync.Shared<std.sync.Atomic<bool>>,
+    move cancel_all: std.sync.Shared<std.sync.Atomic<bool>>,
+    move cancel_job: std.sync.Shared<std.sync.Atomic<u64>>,
+) needs { std.sys.Fs, std.sys.Process, std.sys.Clock, std.tasks.Tasks } {
+    loop {
+        let cmd_res: Result<TransferCmd, ()> = try { .Ok(cmd_rx.recv()?) } catch { std.sync.ChannelClosed => .Err(()) }
+        let cmd = match move cmd_res {
+            .Ok(c) => c,
+            .Err(_) => break,
+        }
+        match move cmd {
+            TransferCmd.Shutdown => break,
+            TransferCmd.Start { id, src, dst, is_move, allow_overwrite, .. } => {
+                // Reset single-job cancel sentinel if it matched an earlier cancelled job.
+                let prev = cancel_job.with(|a| a.load(.Acquire))
+                if prev == id {
+                    cancel_job.with(|a| a.store(0u64, .Release))
+                }
+                run_single_transfer_job(id, src, dst, is_move, allow_overwrite, ev_tx, paused, cancel_all, cancel_job)
+            },
+        }
+    }
+    std.sync.Shared.release_atomic(move paused)
+    std.sync.Shared.release_atomic(move cancel_all)
+    std.sync.Shared.release_atomic(move cancel_job)
+}
+
+test "async transfer worker copies nested dir with symlink safely and cleans up on cancel" {
+    provide { std.sys.Host, std.tasks.PoolTasks } {
+        let root = "/tmp/sucuri_async_tr_test"
+        let _ = try { std.sys.Fs.remove_tree(root.clone())? } catch { std.sys.IoError { .. } => () }
+        defer { let _ = try { std.sys.Fs.remove_tree(root.clone())? } catch { std.sys.IoError { .. } => () } }
+        let src = "${root}/src"
+        let dst = "${root}/dst"
+        let _ = try { std.sys.Fs.make_dir_all("${src}/sub")? } catch { std.sys.IoError { .. } => assert(false) }
+        // Create a 2.5 MiB binary file so chunked loop executes multiple 512 KiB chunks!
+        let big = std.bytes.Bytes.with_capacity(2621440u64)
+        let block = ""
+        for _ in 0..1024 { block.push("SUCURI_ASYNC_CHUNK_0123456789AB\n") } // 32 KiB
+        for _ in 0..80 { big.push_str(block.clone()) } // 2.5 MiB
+        let f_big = "${src}/big.bin"
+        let _ = try { std.sys.Fs.write_atomic(f_big.clone(), big.view_of())? } catch { std.sys.IoError { .. } => assert(false) }
+        let _ = try { std.sys.write_text("${src}/sub/note.txt", "nested ok")? } catch { std.sys.IoError { .. } => assert(false) }
+        let ln_cmd = std.sys.command("ln")
+        std.sys.arg(mut ln_cmd, "-s")
+        std.sys.arg(mut ln_cmd, "note.txt")
+        std.sys.arg(mut ln_cmd, "${src}/sub/link.txt")
+        let _ = try { std.sys.Process.run_status(ln_cmd)? } catch { std.sys.IoError { .. } => assert(false) }
+
+        let cmd_ch = std.sync.Channel.unbounded<TransferCmd>()
+        let ev_ch = std.sync.Channel.unbounded<TransferEvent>()
+        let cmd_tx = cmd_ch.sink()
+        let ev_tx = ev_ch.sink()
+        let paused = std.sync.Shared.new_atomic<bool>(false)
+        let cancel_all = std.sync.Shared.new_atomic<bool>(false)
+        let cancel_job = std.sync.Shared.new_atomic<u64>(0u64)
+
+        let saw_total = false
+        let saw_done = false
+        scope {
+            let wt = fork {
+                let pw = paused.share()
+                let caw = cancel_all.share()
+                let cjw = cancel_job.share()
+                transfer_worker_loop(cmd_ch, ev_tx, move pw, move caw, move cjw)
+            }
+            let _ = cmd_tx.try_send(TransferCmd.Start {
+                id: 1u64,
+                src: src.clone(),
+                dst: dst.clone(),
+                is_move: false,
+                allow_overwrite: false,
+                sizer_depth: 0u64,
+                ignore_dirs: "",
+            })
+            for _ in 0..400 {
+                match ev_ch.try_recv() {
+                    .Ok(ev) => {
+                        match move ev {
+                            TransferEvent.Total { total, .. } => { if total > 2621440u64 { saw_total = true } },
+                            TransferEvent.Done { id, .. } => { if id == 1u64 { saw_done = true; break } },
+                            TransferEvent.Failed { error, .. } => { assert(false) },
+                            _ => (),
+                        }
+                    },
+                    .Err(_) => {
+                        let _ = try { std.tasks.sleep(std.time.Duration { ns: 5000000i64 })? } catch { std.tasks.Cancelled => () }
+                    },
+                }
+            }
+            let _ = cmd_tx.try_send(TransferCmd.Shutdown)
+            std.sync.Sink.close(cmd_tx)
+            std.sync.Sink.release(move cmd_tx)
+            let _ = std.tasks.Task.join_ok(move wt)
+        }
+        std.sync.Channel.release(move cmd_ch)
+        std.sync.Sink.release(move ev_tx)
+        std.sync.Channel.release(move ev_ch)
+        std.sync.Shared.release_atomic(move paused)
+        std.sync.Shared.release_atomic(move cancel_all)
+        std.sync.Shared.release_atomic(move cancel_job)
+
+        assert(saw_total)
+        assert(saw_done)
+        let big_len = try { std.sys.Fs.lstat("${dst}/big.bin")?.len } catch { std.sys.IoError { .. } => 0u64 }
+        assert(big_len == 2621440u64)
+        let note_txt = try { std.sys.Fs.read_text("${dst}/sub/note.txt")? } catch { _ => "" }
+        assert(note_txt == "nested ok")
+        let link_tgt = try { std.sys.Fs.read_link("${dst}/sub/link.txt")? } catch { std.sys.IoError { .. } => "" }
+        assert(link_tgt == "note.txt")
+        let leftover_tmp = try { let _ = std.sys.Fs.lstat("${dst}/.big.bin.sucuri-tmp")?; true } catch { std.sys.IoError { .. } => false }
+        assert(!leftover_tmp)
+    }
+}

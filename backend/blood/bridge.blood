@@ -1,0 +1,1129 @@
+namespace sucuri_bridge
+
+pub struct TabState {
+    pub pane: str
+    pub tab: str
+    pub path: str
+    pub opts: std.json.Value
+    pub sig: str
+    pub sig_valid: bool
+    pub quick_mtime: i64
+    pub quick_changed: i64
+    pub quick_len: u64
+    pub quick_ino: u64
+}
+
+pub struct TransferJob {
+    pub id: i64,
+    pub kind: str,
+    pub dest_dir: str,
+    pub items: Vec<(str, str)>,
+    pub policy: str,
+    pub done: i64,
+    pub failures: Vec<str>,
+    pub sources: Vec<str>,
+    pub pending: bool,
+    pub conflict_index: i64,
+    pub conflict_id: str,
+    pub paused: bool,
+    pub cancelled: bool,
+    pub running: bool,
+    pub progress_started: bool,
+    pub next_index: u64,
+    pub one_shot: str,
+}
+
+pub struct BridgeState {
+    pub store: Store,
+    pub config_dir: str,
+    pub initialized: bool,
+    pub hello_done: bool,
+    pub seq: u64,
+    pub tabs: Vec<TabState>,
+    pub active_tabs: Map<str, str>,
+    pub pending_select: str,
+    pub ignore_dirs: Vec<str>,
+    pub sizer_depth: i64,
+    pub preview_seq: i64,
+    pub job_seq: i64,
+    pub next_transfer_id: i64,
+    pub transfers: Vec<TransferJob>,
+    pub finder_job: str,
+    pub finder_paths: Vec<str>,
+    pub pty: Option<PtyState>,
+    pub pty_ids: Map<str, bool>,
+    pub drive_sig: str,
+    pub drive_next_ns: u64,
+    pub drives_cache_drives: std.json.Value,
+    pub drives_cache_mountables: std.json.Value,
+    pub drives_cache_valid: bool,
+    pub drives_cache_next_ns: u64,
+    pub emoji_data: EmojiData,
+    pub watch_next_ns: u64,
+    pub watch_seq: u64,
+    pub worker_mode: bool,
+    pub worker_module: str,
+    pub current_request_id: str,
+    pub worker_watches: Vec<WatchSub>,
+    pub worker_watch_next_ns: u64,
+}
+
+pub struct WatchSub {
+    pub sub: str,
+    pub path: str,
+    pub sig: str,
+}
+
+pub struct PtyState {
+    pub id: str,
+    pub master: i32,
+    pub pid: i32,
+    pub open: bool,
+    pub closed: bool,
+}
+
+pub fn state_new() -> BridgeState needs { std.sys.Env, std.sys.Fs } {
+    let store = Store.new()
+    let cfg = store.config_dir.clone()
+    BridgeState {
+        store: store,
+        config_dir: cfg,
+        initialized: false,
+        hello_done: false,
+        seq: 0u64,
+        tabs: Vec.new(),
+        active_tabs: Map.new(),
+        pending_select: "",
+        ignore_dirs: [".git", "node_modules", "$$RECYCLE.BIN"],
+        sizer_depth: 0i64,
+        preview_seq: 0i64,
+        job_seq: 0i64,
+        next_transfer_id: 0i64,
+        transfers: Vec.new(),
+        finder_job: "",
+        finder_paths: Vec.new(),
+        pty: Option.None,
+        pty_ids: Map.new(),
+        drive_sig: "",
+        drive_next_ns: 0u64,
+        drives_cache_drives: jlist(Vec.new()),
+        drives_cache_mountables: jlist(Vec.new()),
+        drives_cache_valid: false,
+        drives_cache_next_ns: 0u64,
+        emoji_data: emoji_data_new(),
+        watch_next_ns: 0u64,
+        watch_seq: 0u64,
+        worker_mode: false,
+        worker_module: "",
+        current_request_id: "",
+        worker_watches: Vec.new(),
+        worker_watch_next_ns: 0u64,
+    }
+}
+
+pub fn emit(mut state: BridgeState, event: str, params: std.json.Value) needs { std.sys.Stdio } {
+    let seq = state.seq
+    state.seq += 1u64
+    if state.worker_mode {
+        if event == "bridge.search_batch" {
+            let hits = vget(params, "hits") ?? jlist(Vec.new())
+            let done = vget(params, "done") ?? jbool(true)
+            let jid = vget(params, "job_id") ?? jstr("")
+            send_worker_event(seq, "search.batch", Option.Some(jid), Option.None, jobj([("hits", hits), ("done", done)]))
+            return
+        }
+        if event == "bridge.transfer_progress" {
+            let jid = vget(params, "job_id") ?? ji64(0)
+            send_worker_event(seq, "transfer.progress", Option.Some(jid), Option.None, params)
+            return
+        }
+        if event == "bridge.transfer_conflict" {
+            let jid = vget(params, "job_id") ?? ji64(0)
+            send_worker_event(seq, "transfer.conflict", Option.Some(jid), Option.None, params)
+            return
+        }
+        if event == "bridge.transfer_done" {
+            let jid = vget(params, "job_id") ?? ji64(0)
+            send_worker_event(seq, "transfer.done", Option.Some(jid), Option.None, params)
+            return
+        }
+        if event == "bridge.transfer_cancelled" {
+            let jid = vget(params, "job_id") ?? ji64(0)
+            send_worker_event(seq, "transfer.cancelled", Option.Some(jid), Option.None, params)
+            return
+        }
+        if event == "bridge.pty_data" {
+            let id = vstr(params, "session_id")
+            let chunk = vstr(params, "chunk")
+            send_worker_event(seq, "pty.data", Option.Some(jstr(id.clone())), Option.Some(jstr(id.clone())), jobj([("id", jstr(id)), ("chunk", jstr(chunk))]))
+            return
+        }
+        if event == "bridge.pty_exit" {
+            let id = vstr(params, "session_id")
+            let code = vi64(params, "exit_code", -1)
+            send_worker_event(seq, "pty.exit", Option.Some(jstr(id.clone())), Option.Some(jstr(id.clone())), jobj([("id", jstr(id)), ("exit_code", ji64(code))]))
+            return
+        }
+        return
+    }
+    send_event(seq, event, params.clone())
+}
+
+pub fn toast(mut state: BridgeState, message: str) needs { std.sys.Stdio } {
+    emit(mut state, "bridge.toast", jobj([
+        ("pane_id", jstr("")),
+        ("message", jstr(message)),
+        ("timeout_ms", ji64(4000)),
+    ]))
+}
+
+pub fn toast_error(mut state: BridgeState, e: BridgeError, fallback: str) needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } {
+    let msg = if e.message.is_empty() { fallback.clone() } else { e.message.clone() }
+    log_error("bridge", msg.clone())
+    toast(mut state, msg)
+}
+
+pub fn log_protocol_error(code: str, msg: str) needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } {
+    log_error("bridge.protocol", "${code}: ${msg}")
+}
+
+pub fn invalidate_drives_cache(mut state: BridgeState) {
+    state.drives_cache_valid = false
+    state.drives_cache_next_ns = 0u64
+}
+
+pub fn cached_drives(mut state: BridgeState) -> (std.json.Value, std.json.Value) needs { std.sys.Clock, WinSys, std.sys.Fs, std.sys.Process, std.sys.Env, NativeSys } {
+    let now = std.sys.Clock.now()
+    if state.drives_cache_valid && now < state.drives_cache_next_ns {
+        return (state.drives_cache_drives.clone(), state.drives_cache_mountables.clone())
+    }
+    let pair = collect_drives_json_pair()
+    state.drives_cache_drives = pair.0.clone()
+    state.drives_cache_mountables = pair.1.clone()
+    state.drives_cache_valid = true
+    state.drives_cache_next_ns = now + 5000000000u64
+    pair
+}
+
+fn emit_drives_changed(mut state: BridgeState) needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe, std.sys.Clock } {
+    invalidate_drives_cache(mut state)
+    let pair = cached_drives(mut state)
+    state.drive_sig = drive_signature()
+    emit(mut state, "bridge.drives", jobj([("drives", pair.0)]))
+    emit(mut state, "bridge.mountable", jobj([("devices", pair.1)]))
+}
+
+pub fn bridge_methods() -> Vec<str> {
+    [
+        "protocol.hello", "protocol.shutdown", "bridge.init", "ui.navigate", "ui.open_paths",
+        "ui.action", "ui.settings_changed", "ui.layout_changed", "ui.bookmarks_changed",
+        "ui.request_thumbnail", "ui.request_preview", "ui.request_pdf_page", "ui.tree_list",
+        "ui.templates_list", "ui.sizer_request", "ui.search_start", "ui.search_stop",
+        "ui.global_find", "ui.transfer_control", "ui.transfer_resolve", "ui.pty_open",
+        "ui.pty_input", "ui.pty_resize", "ui.pty_close", "ui.clipboard_read",
+        "ui.clipboard_read_files", "ui.close",
+    ]
+}
+
+pub fn bridge_events() -> Vec<str> {
+    [
+        "bridge.ready", "bridge.settings", "bridge.themes", "bridge.window_state", "bridge.layout",
+        "bridge.places", "bridge.bookmarks", "bridge.drives", "bridge.mountable", "bridge.actions",
+        "bridge.entries", "bridge.tree_entries", "bridge.folder_sizes", "bridge.select_paths",
+        "bridge.thumbnail", "bridge.preview_text", "bridge.preview_markdown", "bridge.preview_image",
+        "bridge.preview_pdf", "bridge.preview_meta", "bridge.emoji_results", "bridge.search_batch",
+        "bridge.global_finder_results", "bridge.transfer_progress", "bridge.transfer_conflict",
+        "bridge.transfer_done", "bridge.transfer_cancelled", "bridge.pty_data", "bridge.pty_exit",
+        "bridge.open_with_apps", "bridge.properties", "bridge.text_result", "bridge.toast",
+        "bridge.message",
+    ]
+}
+
+fn hello_result() -> std.json.Value {
+    jobj([
+        ("protocol_version", ji64(1)),
+        ("bridge", jstr("sucuri-bridge")),
+        ("bridge_version", jstr("0.1.3")),
+        ("capabilities", jobj([
+            ("methods", jarr_str(bridge_methods())),
+            ("events", jarr_str(bridge_events())),
+        ])),
+        ("limits", jobj([("max_frame_bytes", ju64(MAX_FRAME_BYTES))])),
+    ])
+}
+
+// ---------- settings/layout helpers ----------
+
+fn apply_perf_settings(mut state: BridgeState, settings: std.json.Value) {
+    if vobj(settings, "performance") is .Some(perf) {
+        if vget(perf, "ignoreDirs") is .Some(dirs) {
+            let out: Vec<str> = []
+            for it in list_items(dirs) {
+                if it.as_str() is .Some(s) { out.push(s) }
+            }
+            state.ignore_dirs = out
+        }
+        if perf.get_view("sizerDepth") is .Some(v) {
+            let n = v.as_i64() ?? 0i64
+            if n < 0i64 { n = 0i64 }
+            if n > 64i64 { n = 64i64 }
+            state.sizer_depth = n
+        }
+    }
+}
+
+fn load_window_state(state: BridgeState) -> Option<std.json.Value> needs { std.sys.Fs } {
+    read_json_value(join_path(state.config_dir.clone(), "window.json"))
+}
+
+fn save_window_state(state: BridgeState, st: std.json.Value) needs { std.sys.Fs } {
+    fs_mkdir_all(state.config_dir.clone())
+    let pretty = pretty_json(st)
+    let out = pretty.clone()
+    out.push("\n")
+    fs_write_atomic(join_path(state.config_dir.clone(), "window.json"), std.bytes.of_str(out).view_of())
+}
+
+fn save_session(state: BridgeState, layout: std.json.Value) needs { std.sys.Fs, std.sys.Env } {
+    let raw = layout.encode()
+    fs_write_atomic(join_path(state.config_dir.clone(), "session.json"), std.bytes.of_str(raw).view_of())
+}
+
+// ---------- navigation ----------------
+
+fn tab_index(state: BridgeState, pane: str, tab: str) -> i64 {
+    for i in 0..state.tabs.len() {
+        if state.tabs[i].pane == pane && state.tabs[i].tab == tab { return i.to_i64() }
+    }
+    -1i64
+}
+
+fn tab_key_index(state: BridgeState, pane: str, tab: str) -> i64 {
+    for i in 0..state.tabs.len() {
+        if same_path(state.tabs[i].pane, pane) && state.tabs[i].tab == tab { return i.to_i64() }
+    }
+    -1i64
+}
+
+fn dir_signature(path: str) -> str needs { std.sys.Fs } {
+    let st = try { std.sys.Fs.lstat(path.clone())? } catch { std.sys.IoError { .. } => return "" }
+    if st.kind != .Dir { return "" }
+    let out = ""
+    let des = try { std.sys.Fs.list(path)? } catch { std.sys.IoError { .. } => return "" }
+    for de in des {
+        let full = join_path(path.clone(), de.name.clone())
+        let s = try { std.sys.Fs.lstat(full)? } catch { std.sys.IoError { .. } => continue }
+        out.push(de.name.clone())
+        out.push("|")
+        out.push(std.text.show(s.len.to_i64()))
+        out.push("|")
+        out.push(std.text.show(s.modified.ns))
+        out.push("\n")
+    }
+    out
+}
+
+fn dir_quick(path: str) -> (i64, i64, u64, u64) needs { std.sys.Fs } {
+    let st = try { std.sys.Fs.lstat(path)? } catch { std.sys.IoError { .. } => return (0i64, 0i64, 0u64, 0u64) }
+    if st.kind != .Dir { return (0i64, 0i64, 0u64, 0u64) }
+    (st.modified.ns, st.changed.ns, st.len, st.inode)
+}
+
+fn opts_copy(opts: std.json.Value) -> std.json.Value {
+    if opts.is_object() { opts } else { jobj([]) }
+}
+
+fn deliver_listing(mut state: BridgeState, pane: str, tab: str, path: str, res: std.json.Value) needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } {
+    let entries = vget(res, "entries") ?? jlist(Vec.new())
+    let file_count = vget(res, "fileCount") ?? ji64(0)
+    let dir_count = vget(res, "dirCount") ?? ji64(0)
+    let direct_bytes = vget(res, "directBytes") ?? ji64(0)
+    emit(mut state, "bridge.entries", jobj([
+        ("pane_id", jstr(pane.clone())),
+        ("tab_id", jstr(tab.clone())),
+        ("path", jstr(path.clone())),
+        ("entries", entries),
+        ("fileCount", file_count),
+        ("dirCount", dir_count),
+        ("directBytes", direct_bytes),
+    ]))
+    if !state.pending_select.is_empty() {
+        let pend = state.pending_select.clone()
+        if same_path(dir_name(pend.clone()), clean_path(path.clone())) {
+            state.pending_select = ""
+            emit(mut state, "bridge.select_paths", jobj([
+                ("pane_id", jstr(pane.clone())),
+                ("paths", jarr_str([pend])),
+            ]))
+        }
+    }
+}
+
+fn navigate_internal(mut state: BridgeState, pane: str, tab: str, path_in: str, opts_in: std.json.Value, allow_create: bool) needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } fails { BridgeError } {
+    if path_in.is_empty() { return }
+    let opts = opts_copy(opts_in)
+    let idx = tab_key_index(state, pane.clone(), tab.clone())
+    if idx < 0i64 {
+        if !allow_create { return }
+        state.tabs.push(TabState {
+            pane: pane.clone(), tab: tab.clone(), path: path_in.clone(), opts: opts.clone(),
+            sig: "", sig_valid: false, quick_mtime: 0i64, quick_changed: 0i64, quick_len: 0u64, quick_ino: 0u64,
+        })
+        idx = (state.tabs.len() - 1u64).to_i64()
+    }
+    let ti = idx.to_u64()
+    state.tabs[ti].path = path_in.clone()
+    state.tabs[ti].opts = opts.clone()
+    state.active_tabs.insert(pane.clone(), tab.clone())
+    if is_abs_path(path_in.clone()) {
+        state.store.add_recent(path_in.clone())
+    }
+    if is_abs_path(path_in.clone()) {
+        let q = dir_quick(path_in.clone())
+        state.tabs[ti].quick_mtime = q.0
+        state.tabs[ti].quick_changed = q.1
+        state.tabs[ti].quick_len = q.2
+        state.tabs[ti].quick_ino = q.3
+    } else {
+        state.tabs[ti].quick_mtime = 0i64
+        state.tabs[ti].quick_changed = 0i64
+        state.tabs[ti].quick_len = 0u64
+        state.tabs[ti].quick_ino = 0u64
+    }
+    state.tabs[ti].sig = ""
+    state.tabs[ti].sig_valid = false
+    let res = fs_list(mut state.store, path_in.clone(), opts)?
+    let cur = tab_index(state, pane.clone(), tab.clone())
+    if cur >= 0i64 {
+        if state.tabs[cur.to_u64()].path == path_in {
+            deliver_listing(mut state, pane, tab, path_in, res)
+        }
+    }
+}
+
+fn refresh_tab(mut state: BridgeState, idx: u64) needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } {
+    if idx >= state.tabs.len() { return }
+    let pane = state.tabs[idx].pane.clone()
+    let tab = state.tabs[idx].tab.clone()
+    let path = state.tabs[idx].path.clone()
+    let opts = state.tabs[idx].opts.clone()
+    if path.is_empty() { return }
+    let _ = try { navigate_internal(mut state, pane.clone(), tab.clone(), path, opts, false)? } catch { BridgeError { .. } => () }
+}
+
+fn refresh_all_tabs(mut state: BridgeState) needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } {
+    let n = state.tabs.len()
+    for i in 0..n { refresh_tab(mut state, i) }
+}
+
+fn refresh_active_pane(mut state: BridgeState, pane: str) needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } {
+    let n = state.tabs.len()
+    if pane.is_empty() {
+        refresh_all_tabs(mut state)
+        return
+    }
+    for i in 0..n {
+        if state.tabs[i].pane == pane { refresh_tab(mut state, i) }
+    }
+}
+
+fn active_tab_for_pane(state: BridgeState, pane: str) -> (str, std.json.Value) {
+    if state.active_tabs.lookup(pane.clone()) is .Some(t) {
+        let idx = tab_key_index(state, pane.clone(), t.clone())
+        if idx >= 0i64 {
+            let o = state.tabs[idx.to_u64()].opts.clone()
+            return (t, o)
+        }
+    }
+    for i in 0..state.tabs.len() {
+        if state.tabs[i].pane == pane {
+            return (state.tabs[i].tab.clone(), state.tabs[i].opts.clone())
+        }
+    }
+    ("tab-1", jobj([]))
+}
+
+pub fn tick(mut state: BridgeState) needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe, std.sys.Clock } {
+    transfer_tick(mut state)
+    let now = std.sys.Clock.now()
+    // File watch polling: throttle plus quick directory stat gate, with a
+    // periodic full signature scan to catch in-place file modifications.
+    if state.watch_next_ns == 0u64 || now >= state.watch_next_ns {
+        let interval_ms = 120i64
+        if env_var("SUCURI_WATCH_POLL_MS") is .Some(ms) {
+            let n = try { std.num.parse_i64(ms)? } catch { _ => 120i64 }
+            if n >= 10i64 { interval_ms = n }
+        }
+        state.watch_next_ns = now + (interval_ms.to_u64() * 1000000u64)
+        state.watch_seq += 1u64
+        let full_scan = (state.watch_seq % 5u64) == 0u64
+        let n = state.tabs.len()
+        for i in 0..n {
+            if !is_abs_path(state.tabs[i].path.clone()) { continue }
+            let path = state.tabs[i].path.clone()
+            let q = dir_quick(path.clone())
+            let quick_changed = q.0 != state.tabs[i].quick_mtime ||
+                q.1 != state.tabs[i].quick_changed ||
+                q.2 != state.tabs[i].quick_len ||
+                q.3 != state.tabs[i].quick_ino
+            if quick_changed {
+                state.tabs[i].quick_mtime = q.0
+                state.tabs[i].quick_changed = q.1
+                state.tabs[i].quick_len = q.2
+                state.tabs[i].quick_ino = q.3
+                refresh_tab(mut state, i)
+            } else if full_scan {
+                let sig = dir_signature(path.clone())
+                if !state.tabs[i].sig_valid {
+                    state.tabs[i].sig = sig
+                    state.tabs[i].sig_valid = true
+                } else if sig != state.tabs[i].sig {
+                    state.tabs[i].sig = sig
+                    refresh_tab(mut state, i)
+                }
+            }
+        }
+    }
+    tick_pty(state)
+    if now >= state.drive_next_ns {
+        let interval_ms = 1500i64
+        if env_var("SUCURI_DRIVES_POLL_MS") is .Some(ms) {
+            let n = try { std.num.parse_i64(ms)? } catch { _ => 1500i64 }
+            if n >= 20i64 { interval_ms = n }
+        }
+        state.drive_next_ns = now + (interval_ms.to_u64() * 1000000u64)
+        let sig = drive_signature()
+        if !state.drive_sig.is_empty() && sig != state.drive_sig {
+            state.drive_sig = sig
+            invalidate_drives_cache(mut state)
+            let pair = cached_drives(mut state)
+            emit(mut state, "bridge.drives", jobj([("drives", pair.0)]))
+            emit(mut state, "bridge.mountable", jobj([("devices", pair.1)]))
+        }
+    }
+}
+
+// ---------- init / handlers ----------
+
+fn handle_init(mut state: BridgeState, params: std.json.Value) -> std.json.Value needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe, std.sys.Clock } fails { BridgeError } {
+    if state.initialized {
+        return jobj([("already_initialized", jbool(true))])
+    }
+    state.initialized = true
+    if load_window_state(state) is .Some(ws) {
+        emit(mut state, "bridge.window_state", jobj([("state", ws)]))
+    }
+    let cfg = vstr(params, "config_dir")
+    if !cfg.is_empty() { state.config_dir = cfg }
+    let initial_path = vfirst(params, ["initial_path", "path"])
+    let explicit = !initial_path.is_empty()
+    let settings = load_settings_raw(state.config_dir.clone())
+    apply_perf_settings(mut state, settings.clone())
+    emit(mut state, "bridge.settings", jobj([("settings", settings.clone())]))
+    let layout = vobj(settings, "layout")
+    let restore = true
+    if layout is .Some(l) {
+        if l.get_view("restoreSession") is .Some(v) {
+            if v.as_bool() is .Some(b) { restore = b }
+        }
+    }
+    let start_path = if initial_path.is_empty() { home_dir() } else { initial_path.clone() }
+    let session_started = false
+    if restore && !explicit {
+        if load_session_raw(state.config_dir.clone()) is .Some(sess) {
+            if sess.is_object() && sess.len() > 0u64 {
+                let layout_obj = sess.clone()
+                if vobj(sess, "layout") is .Some(l) { layout_obj = l }
+                if layout_obj.is_object() && layout_obj.len() > 0u64 {
+                    emit(mut state, "bridge.layout", jobj([("layout", layout_obj)]))
+                    session_started = true
+                }
+            }
+        }
+    }
+    if !session_started {
+        if explicit {
+            let st: Option<std.sys.Stat> = try { Option.Some(std.sys.Fs.stat(start_path.clone())?) } catch { std.sys.IoError { .. } => Option.None }
+            let dir = if st is .Some(s) { if s.kind == .Dir { start_path.clone() } else { dir_name(start_path.clone()) } } else { start_path.clone() }
+            state.active_tabs.insert("pane-1", "tab-1")
+            let _ = try { navigate_internal(mut state, "pane-1", "tab-1", dir, jobj([]), true)?; true } catch { e => {
+                toast_error(mut state, e, "Failed to list directory")
+                false
+            } }
+        } else {
+            state.active_tabs.insert("pane-1", "tab-1")
+            let _ = try { navigate_internal(mut state, "pane-1", "tab-1", start_path, jobj([]), true)? } catch { BridgeError { .. } => () }
+        }
+    }
+    // Metadata events
+    state.drive_sig = drive_signature()
+    let drive_pair = cached_drives(mut state)
+    emit(mut state, "bridge.themes", jobj([("themes", jlist(list_themes(state.config_dir.clone())))]))
+    emit(mut state, "bridge.places", jobj([("places", system_places_json(mut state.store))]))
+    let bms: Vec<std.json.Value> = []
+    for b in state.store.bookmarks() {
+        bms.push(jobj([("path", jstr(b.path)), ("label", jstr(b.label))]))
+    }
+    emit(mut state, "bridge.bookmarks", jobj([("bookmarks", jlist(bms))]))
+    emit(mut state, "bridge.drives", jobj([("drives", drive_pair.0)]))
+    emit(mut state, "bridge.mountable", jobj([("devices", drive_pair.1)]))
+    emit(mut state, "bridge.actions", jobj([("actions", user_actions_json(state.config_dir.clone()))]))
+    emit(mut state, "bridge.ready", jobj([("initialized", jbool(true))]))
+    jobj([("accepted", jbool(true))])
+}
+
+fn handle_settings_changed(mut state: BridgeState, params: std.json.Value) -> std.json.Value needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } fails { BridgeError } {
+    let settings = match vobj(params, "settings") {
+        .Some(s) => s,
+        .None => jobj([]),
+    }
+    apply_perf_settings(mut state, settings.clone())
+    let raw = settings.encode()
+    fs_write_atomic(join_path(state.config_dir.clone(), "settings.json"), std.bytes.of_str(raw).view_of())
+    jobj([])
+}
+
+fn handle_layout_changed(mut state: BridgeState, params: std.json.Value) -> std.json.Value needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } fails { BridgeError } {
+    let layout = match vobj(params, "layout") {
+        .Some(l) => l,
+        .None => params,
+    }
+    save_session(state, layout.clone())
+    reconcile_layout(mut state, layout)
+    jobj([])
+}
+
+fn reconcile_layout(mut state: BridgeState, layout: std.json.Value) {
+    // Keep existing tabs that still appear in the layout; update active tabs.
+    if !layout.is_object() { return }
+    let root = layout.clone()
+    if vget(layout, "root") is .Some(r) { root = r }
+    let valid: Map<str, bool> = Map.new()
+    let active: Map<str, str> = Map.new()
+    collect_layout_tabs(root, mut valid, mut active)
+    if valid.len() == 0u64 { return }
+    let kept: Vec<TabState> = []
+    for i in 0..state.tabs.len() {
+        let key = "${state.tabs[i].pane}\n${state.tabs[i].tab}"
+        if valid.contains(key) { kept.push(TabState {
+            pane: state.tabs[i].pane.clone(), tab: state.tabs[i].tab.clone(),
+            path: state.tabs[i].path.clone(), opts: state.tabs[i].opts.clone(),
+            sig: state.tabs[i].sig.clone(), sig_valid: state.tabs[i].sig_valid,
+            quick_mtime: state.tabs[i].quick_mtime, quick_changed: state.tabs[i].quick_changed,
+            quick_len: state.tabs[i].quick_len, quick_ino: state.tabs[i].quick_ino,
+        }) }
+    }
+    state.tabs = kept
+    active.for_each { pane, tab => state.active_tabs.insert(pane.clone(), tab.clone()) }
+}
+
+fn collect_layout_tabs(v: std.json.Value, mut valid: Map<str, bool>, mut active: Map<str, str>) {
+    if !v.is_object() { return }
+    if vstr(v, "type") == "split" || vget(v, "first") is .Some(_) || vget(v, "second") is .Some(_) {
+        if vget(v, "first") is .Some(a) { collect_layout_tabs(a, mut valid, mut active) }
+        if vget(v, "second") is .Some(b) { collect_layout_tabs(b, mut valid, mut active) }
+        return
+    }
+    let pane = vstr(v, "id")
+    if pane.is_empty() { return }
+    let at = vstr(v, "active_tab_id")
+    if !at.is_empty() { active.insert(pane.clone(), at.clone()) }
+    for tv in vlist(v, "tabs") {
+        let id = vstr(tv, "id")
+        if !id.is_empty() { valid.insert("${pane}\n${id}", true) }
+    }
+}
+
+fn handle_bookmarks_changed(mut state: BridgeState, params: std.json.Value) -> std.json.Value needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } fails { BridgeError } {
+    let bms: Vec<Bookmark> = []
+    for it in vlist(params, "bookmarks") {
+        let p = vstr(it, "path")
+        if p.is_empty() { continue }
+        let l0 = vstr(it, "label")
+        let l = if l0.is_empty() { vstr(it, "name") } else { l0 }
+        bms.push(Bookmark { path: p, label: l })
+    }
+    state.store.set_bookmarks(bms)
+    jobj([])
+}
+
+fn handle_close(mut state: BridgeState, params: std.json.Value) -> std.json.Value needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } fails { BridgeError } {
+    if vobj(params, "window_state") is .Some(ws) {
+        save_window_state(state, ws)
+    }
+    if vobj(params, "session_layout") is .Some(layout) {
+        save_session(state, layout)
+    }
+    if vobj(params, "settings") is .Some(settings) {
+        apply_perf_settings(mut state, settings.clone())
+        let raw = settings.encode()
+        fs_write_atomic(join_path(state.config_dir.clone(), "settings.json"), std.bytes.of_str(raw).view_of())
+    }
+    jobj([])
+}
+
+// ---------- dispatch ----------
+
+pub fn handle_hello(state: BridgeState, params: std.json.Value) -> Result<std.json.Value, BridgeError> {
+    if vget(params, "protocol_version") is .Some(v) {
+        let ver = v.as_i64() ?? -1i64
+        if ver == 1i64 { return .Ok(hello_result()) }
+    }
+    .Err(berr(ERR_UNSUPPORTED_VER, "protocol version is not supported (expected 1)"))
+}
+
+pub fn dispatch(mut state: BridgeState, method: str, params_in: std.json.Value, mut pty_cmds: std.sync.Channel<PtyCmd>) -> std.json.Value needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } fails { BridgeError } {
+    let params = if params_in.is_object() { params_in } else { jobj([]) }
+    if method == "bridge.init" { return handle_init(mut state, params)? }
+    if method == "ui.navigate" {
+        let pane0 = vfirst(params, ["pane_id", "pane"])
+        let pane = if pane0.is_empty() { "pane-1" } else { pane0 }
+        let tab0 = vfirst(params, ["tab_id", "tab"])
+        let tab = if tab0.is_empty() { "tab-1" } else { tab0 }
+        let path = vstr(params, "path")
+        let opts = vobj(params, "opts") ?? jobj([])
+        state.active_tabs.insert(pane.clone(), tab.clone())
+        let _ = try { navigate_internal(mut state, pane, tab, path, opts, true)? } catch { e => { toast_error(mut state, e, "Failed to list directory") } }
+        return jobj([])
+    }
+    if method == "ui.open_paths" {
+        let paths = vstrs(params, "paths")
+        for p in paths {
+            let _ = open_path(p.clone())
+            if is_abs_path(p.clone()) { state.store.add_recent(p) }
+        }
+        return jobj([])
+    }
+    if method == "ui.action" { return handle_action_command(mut state, params)? }
+    if method == "ui.settings_changed" { return handle_settings_changed(mut state, params)? }
+    if method == "ui.layout_changed" { return handle_layout_changed(mut state, params)? }
+    if method == "ui.bookmarks_changed" { return handle_bookmarks_changed(mut state, params)? }
+    if method == "ui.tree_list" {
+        let path = vstr(params, "path")
+        if path.is_empty() { fail invalidf("ui.tree_list requires path") }
+        let opts = vobj(params, "opts") ?? jobj([])
+        let res = try { fs_list(mut state.store, path.clone(), opts)? } catch { e => {
+            emit(mut state, "bridge.tree_entries", jobj([
+                ("path", jstr(path.clone())), ("entries", jlist(Vec.new())), ("error", jstr(e.message.clone())),
+            ]))
+            return jobj([])
+        } }
+        emit(mut state, "bridge.tree_entries", jobj([
+            ("path", jstr(path.clone())),
+            ("entries", vget(res, "entries") ?? jlist(Vec.new())),
+        ]))
+        return jobj([])
+    }
+    if method == "ui.templates_list" { return handle_templates_list(mut state)? }
+    if method == "ui.request_thumbnail" { return handle_thumbnail_request(mut state, params) }
+    if method == "ui.request_preview" { return handle_preview_request(mut state, params) }
+    if method == "ui.request_pdf_page" { return handle_pdf_page_request(mut state, params) }
+    if method == "ui.sizer_request" { return handle_sizer_request(mut state, params)? }
+    if method == "ui.search_start" { return handle_search_start(mut state, params)? }
+    if method == "ui.search_stop" { return jobj([]) }
+    if method == "ui.global_find" { return handle_global_find(mut state, params)? }
+    if method == "ui.transfer_control" { return handle_transfer_control(mut state, params)? }
+    if method == "ui.transfer_resolve" { let _ = handle_transfer_resolve(mut state, params); return jobj([]) }
+    if method == "ui.pty_open" { return handle_pty_open(mut state, mut pty_cmds, params)? }
+    if method == "ui.pty_input" { return handle_pty_input(mut state, mut pty_cmds, params)? }
+    if method == "ui.pty_resize" { return handle_pty_resize(mut state, mut pty_cmds, params)? }
+    if method == "ui.pty_close" { return handle_pty_close(mut state, mut pty_cmds, params)? }
+    if method == "ui.clipboard_read" {
+        return jobj([("text", jstr(read_clipboard_text()))])
+    }
+    if method == "ui.clipboard_read_files" {
+        let (paths, cut) = read_file_clipboard()
+        return jobj([("paths", jarr_str(paths)), ("cut", jbool(cut))])
+    }
+    if method == "ui.close" { return handle_close(mut state, params)? }
+    if method == "protocol.hello" { return hello_result() }
+    if method == "protocol.shutdown" { return jobj([]) }
+    fail berr(ERR_UNSUPPORTED_METHOD, "method ${method} is not supported")
+}
+
+// ---------- actions ----------
+
+fn action_mutate(mut state: BridgeState, p: std.json.Value) needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } {
+    let res = try { fs_mutate(mut state.store, p)? } catch { e => {
+        toast_error(mut state, e, "Operation failed")
+        return
+    } }
+    refresh_all_tabs(mut state)
+    let _ = res
+}
+
+fn handle_action_command(mut state: BridgeState, params: std.json.Value) -> std.json.Value needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } fails { BridgeError } {
+    let action_id = vfirst(params, ["action_id", "action", "id"])
+    if action_id.is_empty() { fail invalidf("ui.action requires action_id") }
+    let payload = match vobj(params, "payload") {
+        .Some(p) => p,
+        .None => match vobj(params, "data") {
+            .Some(p) => p,
+            .None => jobj([]),
+        },
+    }
+    handle_action(mut state, action_id, payload)
+    jobj([])
+}
+
+fn handle_action(mut state: BridgeState, action_id: str, payload: std.json.Value) needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } {
+    if action_id == "system.mount" || action_id == "system.unmount" || action_id == "system.eject" {
+        let r = if action_id == "system.mount" {
+            let dev = vfirst(payload, ["device", "path"])
+            try { system_mount(dev)?; true } catch { e => { toast_error(mut state, e, "Device operation failed"); false } }
+        } else if action_id == "system.unmount" {
+            let p0 = vfirst(payload, ["path", "device"])
+            try { system_unmount(p0)?; true } catch { e => { toast_error(mut state, e, "Device operation failed"); false } }
+        } else {
+            let p0 = vfirst(payload, ["path", "device"])
+            try { system_eject(p0)?; true } catch { e => { toast_error(mut state, e, "Device operation failed"); false } }
+        }
+        if r {
+            emit_drives_changed(mut state)
+        }
+        return
+    }
+    if action_id == "gvfs.mount_remote" {
+        let uri = vstr(payload, "uri")
+        if uri.is_empty() || !uri.contains("://") {
+            toast_error(mut state, berr(ERR_INVALID_PATH, "invalid remote URI"), "Device operation failed")
+            return
+        }
+        let r = run_capture("gio", ["mount", uri], "")
+        if !r.ok {
+            toast_error(mut state, berr(ERR_IO_ERROR, "mount failed"), "Device operation failed")
+            return
+        }
+        emit_drives_changed(mut state)
+        return
+    }
+    if action_id.starts_with("system.run_action:") {
+        let id = action_id[18..].clone()
+        let paths = vstrs(payload, "paths")
+        let _ = run_user_action(state.config_dir.clone(), id, paths, vstr(payload, "dir"))
+        return
+    }
+    if action_id == "fs.restore" {
+        let paths = vstrs(payload, "paths")
+        if paths.len() == 0u64 {
+            let p0 = vstr(payload, "path")
+            if !p0.is_empty() { action_mutate(mut state, jobj([("kind", jstr("restore")), ("path", jstr(p0))])) }
+        } else {
+            for p0 in paths {
+                action_mutate(mut state, jobj([("kind", jstr("restore")), ("path", jstr(p0))]))
+            }
+        }
+        return
+    }
+    if action_id == "fs.restore_all" || action_id == "fs.empty_trash" {
+        let kind = if action_id == "fs.restore_all" { "restore_all" } else { "empty_trash" }
+        action_mutate(mut state, jobj([("kind", jstr(kind))]))
+        return
+    }
+    if action_id == "fs.remove_recent" {
+        let paths = vstrs(payload, "paths")
+        if paths.len() == 0u64 {
+            let p0 = vstr(payload, "path")
+            if !p0.is_empty() {
+                let _ = state.store.remove_recent(p0)
+                refresh_active_pane(mut state, "")
+            }
+        } else {
+            for p0 in paths {
+                let _ = state.store.remove_recent(p0)
+            }
+            refresh_active_pane(mut state, "")
+        }
+        return
+    }
+    if action_id == "file.openLocation" {
+        let target = vstr(payload, "path")
+        if target.is_empty() {
+            let paths = vstrs(payload, "paths")
+            if paths.len() > 0u64 { target = paths[0].clone() }
+        }
+        if target.is_empty() { return }
+        let pane = vstr(payload, "pane_id")
+        if pane.is_empty() { pane = "pane-1" }
+        let (tab, opts) = active_tab_for_pane(state, pane.clone())
+        let _ = try { navigate_internal(mut state, pane, tab, dir_name(target), opts, true)? } catch { BridgeError { .. } => () }
+        return
+    }
+    if action_id == "fs.mutate" || action_id == "fs.rename" {
+        let p = if action_id == "fs.rename" {
+            let o = std.json.object()
+            for kv in obj_items(payload) { o.push(kv.0, kv.1) }
+            o.push("kind", jstr("rename"))
+            o.finish()
+        } else { payload.clone() }
+        action_mutate(mut state, p)
+        return
+    }
+    if action_id == "fs.trash" || action_id == "fs.delete" {
+        let kind = if action_id == "fs.trash" { "trash" } else { "delete" }
+        for p0 in vstrs(payload, "paths") {
+            action_mutate(mut state, jobj([
+                ("kind", jstr(kind)), ("path", jstr(p0)), ("recursive", jbool(true)),
+            ]))
+        }
+        return
+    }
+    if action_id == "file.newFolder" || action_id == "file.newFile" {
+        let kind = if action_id == "file.newFolder" { "mkdir" } else { "mkfile" }
+        let base = vfirst(payload, ["path", "dir"])
+        let target = vfirst(payload, ["target", "name"])
+        action_mutate(mut state, jobj([("kind", jstr(kind)), ("path", jstr(base)), ("target", jstr(target))]))
+        return
+    }
+    if action_id == "file.symlink" || action_id == "file.hardlink" {
+        let kind = if action_id == "file.symlink" { "symlink" } else { "hardlink" }
+        let o = std.json.object()
+        for kv in obj_items(payload) { o.push(kv.0, kv.1) }
+        o.push("kind", jstr(kind))
+        action_mutate(mut state, o.finish())
+        return
+    }
+    if action_id == "file.batchRename" {
+        let dir = vstr(payload, "dir")
+        for st in vlist(payload, "steps") {
+            let oldn = vstr(st, "old")
+            let newn = vstr(st, "new")
+            if oldn.is_empty() || newn.is_empty() || oldn == newn { continue }
+            action_mutate(mut state, jobj([
+                ("kind", jstr("rename")),
+                ("path", jstr(join_path(dir.clone(), oldn))),
+                ("target", jstr(newn)),
+            ]))
+        }
+        return
+    }
+    if action_id == "file.toggleStar" {
+        let path = vstr(payload, "path")
+        if path.is_empty() { return }
+        let meta = fs_get_metadata(mut state.store, jobj([("path", jstr(path.clone()))]))
+        let starred = vbool(meta, "starred", false)
+        state.store.set_starred(path, !starred)
+        refresh_active_pane(mut state, "")
+        return
+    }
+    if action_id == "file.properties" {
+        let path = vstr(payload, "path")
+        if path.is_empty() { return }
+        let entry = try { fs_stat(mut state.store, jobj([("path", jstr(path.clone()))]))? } catch { e => {
+            toast_error(mut state, e, "Properties unavailable")
+            return
+        } }
+        let media = fs_probe_media(path)
+        emit(mut state, "bridge.properties", jobj([("entry", entry), ("media", media)]))
+        return
+    }
+    if action_id == "emoji.search" {
+        let req = vstr(payload, "request_id")
+        let emojis = search_emojis(mut state.emoji_data, vstr(payload, "query"), vstr(payload, "category"), vi64(payload, "limit", 240))
+        emit(mut state, "bridge.emoji_results", jobj([
+            ("request_id", jstr(req)),
+            ("emojis", vget(emojis, "emojis") ?? jlist(Vec.new())),
+        ]))
+        return
+    }
+    if action_id == "fs.set_emoji" {
+        let p0 = vstr(payload, "path")
+        let em = vstr(payload, "emoji")
+        state.store.set_emoji(p0, em)
+        refresh_active_pane(mut state, "")
+        return
+    }
+    if action_id == "fs.apply_properties" {
+        let path = vstr(payload, "path")
+        if path.is_empty() { return }
+        let octal = vstr(payload, "octal")
+        if !octal.is_empty() {
+            let res = try { fs_mutate(mut state.store, jobj([
+                ("kind", jstr("chmod")), ("path", jstr(path.clone())), ("target", jstr(octal)),
+            ]))? } catch { e => {
+                toast_error(mut state, e, "Failed to change permissions")
+                jobj([("ok", jbool(false))])
+            } }
+            if !vbool(res, "ok", false) {
+                toast(mut state, "Failed to change permissions")
+            }
+        }
+        let owner = vstr(payload, "owner")
+        let group = vstr(payload, "group")
+        if !owner.is_empty() || !group.is_empty() {
+            let res = try { fs_mutate(mut state.store, jobj([
+                ("kind", jstr("chown")), ("path", jstr(path.clone())),
+                ("owner", jstr(owner)), ("group", jstr(group)),
+            ]))? } catch { e => {
+                toast_error(mut state, e, "Failed to change ownership")
+                jobj([("ok", jbool(false))])
+            } }
+            if !vbool(res, "ok", false) {
+                toast(mut state, "Failed to change ownership")
+            }
+        }
+        if vget(payload, "emoji") is .Some(em) {
+            if em.as_str() is .Some(em_s) {
+                state.store.set_emoji(path.clone(), em_s)
+            }
+        }
+        refresh_active_pane(mut state, "")
+        return
+    }
+    if action_id == "tools.hash" {
+        let path = vstr(payload, "path")
+        if path.is_empty() { return }
+        let res = compute_hash(path.clone(), "sha256")
+        let title = "SHA-256 — ${base_name(path)}"
+        emit(mut state, "bridge.text_result", jobj([
+            ("title", jstr(title)),
+            ("text", jstr(vstr(res, "digest"))),
+        ]))
+        return
+    }
+    if action_id == "archive.create" || action_id == "archive.extract" || action_id == "archive.extractHere" {
+        let method = if action_id == "archive.extractHere" { "archive.extract" } else { action_id.clone() }
+        let p = payload.clone()
+        if action_id == "archive.extractHere" {
+            let o = std.json.object()
+            for kv in obj_items(payload) { o.push(kv.0, kv.1) }
+            o.push("archive", jstr(vstr(payload, "path")))
+            o.push("dest_dir", jstr(vstr(payload, "dir")))
+            p = o.finish()
+        }
+        let res = try { archive_dispatch(mut state, method, p)? } catch { e => {
+            toast(mut state, e.message.clone())
+            return
+        } }
+        if vbool(res, "ok", false) {
+            let done_path = vstr(res, "path")
+            if done_path.is_empty() { toast(mut state, "Archive ready") } else { toast(mut state, "Archive ready: ${done_path}") }
+            refresh_active_pane(mut state, "")
+        } else { toast(mut state, "Archive operation failed") }
+        return
+    }
+    if action_id == "transfer.start" || action_id == "file.paste" {
+        handle_transfer_start_action(mut state, action_id, payload)
+        return
+    }
+    if action_id == "file.openWith" {
+        let path = vstr(payload, "path")
+        if path.is_empty() { return }
+        let res = open_with_info(path.clone())
+        emit(mut state, "bridge.open_with_apps", jobj([
+            ("path", jstr(path)),
+            ("mime", vget(res, "mime") ?? jstr("")),
+            ("apps", vget(res, "apps") ?? jlist(Vec.new())),
+        ]))
+        return
+    }
+    if action_id == "system.open_with_app" {
+        let path = vstr(payload, "path")
+        let app = vfirst(payload, ["app_id", "app"])
+        let _ = launch_with_app(path.clone(), app.clone())
+        if vbool(payload, "set_default", false) {
+            let _ = run_capture("xdg-mime", ["default", app, vstr(payload, "mime")], "")
+        }
+        return
+    }
+    if action_id == "file.openEditor" {
+        let path = vstr(payload, "path")
+        let app = vfirst(payload, ["app", "editor"])
+        if app.is_empty() {
+            app = env_var("VISUAL") ?? (env_var("EDITOR") ?? "")
+        }
+        if app.is_empty() {
+            if open_path(path.clone()).is_object() { }
+        } else {
+            let _ = spawn_detached(app, [path], "")
+        }
+        return
+    }
+    if action_id == "tools.openTerminalHere" {
+        let target = vstr(payload, "path")
+        let dir = vstr(payload, "dir")
+        if !target.is_empty() && fs_exists(target.clone()) {
+            let st = try { std.sys.Fs.lstat(target.clone())? } catch { std.sys.IoError { .. } => return }
+            if st.kind == .Dir { dir = target }
+        }
+        let app = vstr(payload, "app")
+        if app.is_empty() { app = env_var("TERMINAL") ?? "x-terminal-emulator" }
+        let _ = spawn_detached(app, Vec.new(), dir)
+        return
+    }
+    if action_id == "system.log_error" {
+        log_error(vstr(payload, "category"), vstr(payload, "message"))
+        return
+    }
+    if action_id == "clipboard.write_files" {
+        let _ = write_file_clipboard(vstrs(payload, "paths"), vbool(payload, "cut", false))
+        return
+    }
+    if action_id == "clipboard.write_text" {
+        let _ = write_clipboard_text(vstr(payload, "text"))
+        return
+    }
+    if action_id == "system.run_program" {
+        let _ = spawn_detached(vstr(payload, "path"), Vec.new(), "")
+        return
+    }
+    if action_id == "system.run_program_in_terminal" {
+        let path = vstr(payload, "path")
+        let app = vstr(payload, "app")
+        if app.is_empty() { app = env_var("TERMINAL") ?? "x-terminal-emulator" }
+        let _ = spawn_detached(app, ["-e", path], "")
+        return
+    }
+    if action_id == "system.open_terminal" || action_id == "tools.openTerminalHere" {
+        // handled above for tools.openTerminalHere; keep this path for direct actions.
+        let target = vstr(payload, "path")
+        let dir = vstr(payload, "dir")
+        if !target.is_empty() && fs_exists(target.clone()) {
+            let st = try { std.sys.Fs.lstat(target.clone())? } catch { std.sys.IoError { .. } => return }
+            if st.kind == .Dir { dir = target }
+        }
+        let app = vstr(payload, "app")
+        if app.is_empty() { app = env_var("TERMINAL") ?? "x-terminal-emulator" }
+        let _ = spawn_detached(app, Vec.new(), dir)
+        return
+    }
+    if action_id == "system.setWallpaper" {
+        let path = vstr(payload, "path")
+        let uri = "file://${path}"
+        let r1 = run_capture("gsettings", ["set", "org.gnome.desktop.background", "picture-uri", uri.clone()], "")
+        let r2 = run_capture("gsettings", ["set", "org.gnome.desktop.background", "picture-uri-dark", uri], "")
+        let _ = r1
+        let _ = r2
+        return
+    }
+    if action_id == "system.set_default_manager" {
+        let _ = set_default_manager(vbool(payload, "enable", true), state.store.data_dir.clone())
+        return
+    }
+    if action_id == "config.import_theme" {
+        match import_theme(state.config_dir.clone(), payload) {
+            .Ok(_) => (),
+            .Err(e) => toast_error(mut state, e, "Theme import failed"),
+        }
+        return
+    }
+    // Unknown actions are no-ops.
+}
+
+// ---------- handlers for modules implemented in other files ----------
+
+fn handle_templates_list(mut state: BridgeState) -> std.json.Value needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } fails { BridgeError } {
+    let dir0 = state.store.user_dir("XDG_TEMPLATES_DIR")
+    let dir = if dir0.is_empty() { join_path(home_dir(), "Templates") } else { dir0 }
+    let templates: Vec<str> = []
+    let entries = try { std.sys.Fs.list(dir.clone())? } catch { std.sys.IoError { .. } => Vec.new() }
+    for de in entries {
+        if de.kind == .Dir || de.name.starts_with(".") { continue }
+        if lower(de.name.clone()).ends_with(".trashinfo") || de.name.starts_with("lost+found") { continue }
+        templates.push(join_path(dir.clone(), de.name.clone()))
+    }
+    jobj([
+        ("templates_dir", jstr(dir)),
+        ("templates", jarr_str(templates)),
+    ])
+}

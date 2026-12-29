@@ -1,0 +1,344 @@
+namespace sucuri_bridge
+
+fn archive_ext_for_format(format: str) -> str {
+    let f = lower(format)
+    if f == "tar.gz" || f == "tgz" { return ".tar.gz" }
+    if f == "tar.xz" || f == "txz" { return ".tar.xz" }
+    if f == "tar.bz2" || f == "tbz2" { return ".tar.bz2" }
+    if f == "7z" { return ".7z" }
+    if f == "tar" { return ".tar" }
+    ".zip"
+}
+
+fn archive_format_of(path: str, explicit: str) -> str {
+    if !explicit.is_empty() { return lower(explicit) }
+    let l = lower(path)
+    if l.ends_with(".tar.gz") || l.ends_with(".tgz") { return "tar.gz" }
+    if l.ends_with(".tar.xz") || l.ends_with(".txz") { return "tar.xz" }
+    if l.ends_with(".tar.bz2") || l.ends_with(".tbz2") { return "tar.bz2" }
+    if l.ends_with(".tar") { return "tar" }
+    if l.ends_with(".7z") { return "7z" }
+    "zip"
+}
+
+fn slash_path(p: str) -> str { p.replace("\\", "/") }
+
+fn rel_name_for(base: str, root: str, path: str) -> str {
+    let b = slash_path(base)
+    let p = slash_path(path)
+    if p == b { return base_name(path) }
+    if p.starts_with("${b}/") { return p[(b.len() + 1u64)..].clone() }
+    let r = slash_path(root)
+    let rd = dir_name(r)
+    if p.starts_with("${rd}/") { return p[(rd.len() + 1u64)..].clone() }
+    base_name(path)
+}
+
+fn add_zip_member(mut arc: zip.Archive, src: str, base: str) needs { std.sys.Fs, std.sys.Host } fails { BridgeError } {
+    let st = try { std.sys.Fs.lstat(src.clone())? } catch { e => fail io_to_bridge(e) }
+    if st.kind == .Symlink { return }
+    let name = rel_name_for(base, src.clone(), src.clone())
+    if st.kind == .Dir {
+        add_zip_dir(mut arc, src, base, name)?
+        return
+    }
+    let data = try { std.sys.Fs.read(src.clone())? } catch { e => fail io_to_bridge(e) }
+    try { arc.put(name, data.view_of(), .Deflated)? } catch { _ => fail berr(ERR_IO_ERROR, "cannot write zip entry") }
+}
+
+fn add_zip_dir(mut arc: zip.Archive, dir: str, base: str, prefix: str) needs { std.sys.Fs, std.sys.Host } fails { BridgeError } {
+    let entries = try { std.sys.Fs.list(dir.clone())? } catch { e => fail io_to_bridge(e) }
+    for de in entries {
+        let full = join_path(dir.clone(), de.name.clone())
+        let st = try { std.sys.Fs.lstat(full.clone())? } catch { e => fail io_to_bridge(e) }
+        if st.kind == .Symlink { continue }
+        let name = "${prefix}/${de.name}"
+        if st.kind == .Dir {
+            let _ = try { arc.put("${name}/", Vec.new().view_of(), .Stored)? } catch { _ => () }
+            add_zip_dir(mut arc, full, base, name)?
+        } else {
+            let data = try { std.sys.Fs.read(full.clone())? } catch { e => fail io_to_bridge(e) }
+            try { arc.put(name, data.view_of(), .Deflated)? } catch { _ => fail berr(ERR_IO_ERROR, "cannot write zip entry") }
+        }
+    }
+}
+
+fn add_tar_path(mut w: tar.Writer, src: str, name: str, mut out: Vec<u8>) needs { std.sys.Fs, std.sys.Host } fails { BridgeError } {
+    let st = try { std.sys.Fs.lstat(src.clone())? } catch { e => fail io_to_bridge(e) }
+    if st.kind == .Symlink {
+        let target = try { std.sys.Fs.read_link(src.clone())? } catch { e => fail io_to_bridge(e) }
+        let h = tar.Header.symlink(name, target)
+        try { w.write_entry(h, Vec.new().view_of(), mut out)? } catch { _ => fail berr(ERR_IO_ERROR, "cannot write tar entry") }
+        return
+    }
+    if st.kind == .Dir {
+        let h = tar.Header.dir("${name}/")
+        try { w.write_entry(h, Vec.new().view_of(), mut out)? } catch { _ => fail berr(ERR_IO_ERROR, "cannot write tar entry") }
+        let entries = try { std.sys.Fs.list(src.clone())? } catch { e => fail io_to_bridge(e) }
+        for de in entries {
+            add_tar_path(mut w, join_path(src.clone(), de.name.clone()), "${name}/${de.name}", mut out)?
+        }
+        return
+    }
+    let data = try { std.sys.Fs.read(src.clone())? } catch { e => fail io_to_bridge(e) }
+    let h = tar.Header.file(name.clone(), data.len())
+    try { w.write_entry(h, data.view_of(), mut out)? } catch { _ => fail berr(ERR_IO_ERROR, "cannot write tar entry") }
+}
+
+fn archive_create(mut state: BridgeState, p: std.json.Value) -> std.json.Value needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } fails { BridgeError } {
+    let archive_path = vfirst(p, ["archive_path", "outPath"])
+    let base_dir_in = vfirst(p, ["dest_dir", "baseDir"])
+    let format_in = vstr(p, "format")
+    let passphrase = vstr(p, "passphrase")
+    let srcs = vstrs(p, "srcs")
+    let format = format_in.clone()
+    let base_dir = base_dir_in.clone()
+    if archive_path.is_empty() {
+        let name = vstr(p, "name")
+        if name.is_empty() { name = "archive" }
+        if !name.contains(".") { name = "${name}${archive_ext_for_format(format.clone())}" }
+        if base_dir.is_empty() { fail invalidf("archive.create requires dest_dir or archive_path") }
+        archive_path = join_path(base_dir.clone(), name)
+    }
+    if format.is_empty() { format = archive_format_of(archive_path.clone(), "") }
+    if base_dir.is_empty() { base_dir = dir_name(archive_path.clone()) }
+    fs_mkdir_all(dir_name(archive_path.clone()))
+    let members = srcs
+    if members.len() == 0u64 {
+        let entries = try { std.sys.Fs.list(base_dir.clone())? } catch { e => fail io_to_bridge(e) }
+        for de in entries { members.push(join_path(base_dir.clone(), de.name.clone())) }
+    }
+    if format == "zip" {
+        if !passphrase.is_empty() { fail invalidf("passphrase-protected zip requires external zip tool") }
+        let arc = zip.Archive.new()
+        for src in members {
+            add_zip_member(mut arc, src, base_dir.clone())?
+        }
+        let bytes = zip.Archive.to_bytes(arc)
+        fs_write_atomic(archive_path.clone(), bytes.view_of())
+    } else if format == "tar" || format == "tar.gz" {
+        let out: Vec<u8> = []
+        let w = tar.Writer.new()
+        for src in members {
+            let name = rel_name_for(base_dir.clone(), src.clone(), src.clone())
+            add_tar_path(mut w, src, name, mut out)?
+        }
+        try { w.finish(mut out)? } catch { _ => fail berr(ERR_IO_ERROR, "cannot finish tar archive") }
+        if format == "tar.gz" {
+            let gz = std.compress.gzip.compress(out.view_of())
+            fs_write_atomic(archive_path.clone(), gz.view_of())
+        } else {
+            fs_write_atomic(archive_path.clone(), out.view_of())
+        }
+    } else if format == "tar.xz" || format == "tar.bz2" || format == "tar" {
+        let flag = if format == "tar.xz" { "-cJf" } else if format == "tar.bz2" { "-cjf" } else { "-cf" }
+        let joined: Vec<str> = []
+        for src in members { joined.push(rel_name_for(base_dir.clone(), src.clone(), src.clone())) }
+        let args: Vec<str> = [flag, archive_path.clone(), "-C", base_dir.clone()]
+        for j in joined { args.push(j.clone()) }
+        let r = run_capture("tar", args, base_dir)
+        if !r.ok { fail berr(ERR_IO_ERROR, "archive create failed: ${r.stderr.trim()}") }
+    } else if format == "7z" {
+        let args: Vec<str> = ["a", "-y"]
+        if !passphrase.is_empty() { args.push("-p${passphrase}") }
+        args.push(archive_path.clone())
+        for src in members { args.push(src.clone()) }
+        let r = run_capture("7z", args, base_dir)
+        if !r.ok { fail berr(ERR_IO_ERROR, "archive create failed: ${r.stderr.trim()}") }
+    } else {
+        fail invalidf("unsupported archive format \"${format}\"")
+    }
+    jobj([("path", jstr(archive_path)), ("ok", jbool(true))])
+}
+
+fn archive_bytes_for(state: BridgeState, path: str, format: str) -> Vec<u8> needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } fails { BridgeError } {
+    let raw = try { x_read(path.clone())? } catch { e => fail e }
+    if format == "tar.gz" {
+        return try { std.compress.gzip.decompress(raw.view_of(), 268435456u64)? } catch { _ => fail berr(ERR_IO_ERROR, "invalid gzip archive") }
+    }
+    raw
+}
+
+fn safe_extract_path(dest: str, name: str) -> str fails { BridgeError } {
+    let n = slash_path(name)
+    if n.starts_with("/") || n.contains("..") && ("/${n}/".contains("/../")) {
+        fail berr(ERR_INVALID_PATH, "unsafe archive entry \"${name}\"")
+    }
+    let out = dest.clone()
+    let parts = n.split("/")
+    let kept: Vec<str> = []
+    for p in parts {
+        if p.is_empty() || p == "." { continue }
+        if p == ".." { fail berr(ERR_INVALID_PATH, "unsafe archive entry \"${name}\"") }
+        kept.push(p.clone())
+    }
+    if kept.len() == 0u64 { return dest.clone() }
+    let rel = kept[0].clone()
+    for i in 1..kept.len() { rel = "${rel}/${kept[i]}" }
+    join_path(dest, rel.replace("/", if is_windows_host() { "\\" } else { "/" }))
+}
+
+fn archive_list_zip(path: str) -> std.json.Value needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } fails { BridgeError } {
+    let raw = x_read(path)?
+    let arc: Option<zip.Archive> = try { Option.Some(zip.Archive.from_bytes(raw.view_of())?) } catch { _ => fail berr(ERR_IO_ERROR, "cannot open archive") }
+    if arc is .None { fail berr(ERR_IO_ERROR, "cannot open archive") }
+    let a = arc ?? zip.Archive.new()
+    let entries = zip.Archive.into_entries(move a)
+    let vals: Vec<std.json.Value> = []
+    for e in entries {
+        vals.push(jobj([
+            ("name", jstr(e.path.clone())),
+            ("size", ji64(e.uncompressed_size.to_i64())),
+            ("isDir", jbool(e.path.ends_with("/"))),
+        ]))
+    }
+    jobj([("entries", jlist(vals))])
+}
+
+fn archive_list_tar(state: BridgeState, path: str, format: str) -> std.json.Value needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } fails { BridgeError } {
+    let data = archive_bytes_for(state, path.clone(), format)?
+    let r = tar.Reader.with_options(tar.Options.raw())
+    r.push(data)
+    r.finish()
+    let vals: Vec<std.json.Value> = []
+    loop {
+        let step = try { r.next()? } catch { _ => fail berr(ERR_IO_ERROR, "cannot read tar archive") }
+        match step {
+            .Entry { header } => {
+                vals.push(jobj([
+                    ("name", jstr(header.path.clone())),
+                    ("size", ji64(header.size.to_i64())),
+                    ("isDir", jbool(header.kind == .Directory || header.path.ends_with("/"))),
+                ]))
+            },
+            .Data { .. } => (),
+            .EntryEnd => (),
+            .End => break,
+            .NeedMore => break,
+        }
+    }
+    jobj([("entries", jlist(vals))])
+}
+
+fn archive_list(state: BridgeState, p: std.json.Value) -> std.json.Value needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } fails { BridgeError } {
+    let path = vfirst(p, ["path", "archive", "archive_path"])
+    if path.is_empty() { fail invalidf("archive path is required") }
+    let format = archive_format_of(path.clone(), "")
+    if format == "zip" { return archive_list_zip(path)? }
+    if format == "tar" || format == "tar.gz" { return archive_list_tar(state, path, format)? }
+    let args: Vec<str> = if format == "tar.xz" || format == "tar.bz2" { ["-tf", path.clone()] } else { ["l", "-slt", path.clone()] }
+    let tool = if format == "tar.xz" || format == "tar.bz2" { "tar" } else { "7z" }
+    let r = run_capture(tool, args, "")
+    if !r.ok { fail berr(ERR_IO_ERROR, "cannot list archive") }
+    let vals: Vec<std.json.Value> = []
+    for raw in r.stdout.split("\n") {
+        let name = raw.trim()
+        if name.is_empty() { continue }
+        vals.push(jobj([
+            ("name", jstr(name.clone())),
+            ("size", ji64(0)),
+            ("isDir", jbool(name.ends_with("/"))),
+        ]))
+    }
+    jobj([("entries", jlist(vals))])
+}
+
+fn archive_extract_zip(state: BridgeState, archive_path: str, dest: str) needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } fails { BridgeError } {
+    let raw = x_read(archive_path)?
+    let arc: Option<zip.Archive> = try { Option.Some(zip.Archive.from_bytes(raw.view_of())?) } catch { _ => fail berr(ERR_IO_ERROR, "cannot open archive") }
+    if arc is .None { fail berr(ERR_IO_ERROR, "cannot open archive") }
+    let a = arc ?? zip.Archive.new()
+    let entries = a.entries()
+    let opts = zip.Options.default()
+    for i in 0..entries.len() {
+        let e = entries[i]
+        let target = safe_extract_path(dest.clone(), e.path.clone())?
+        if e.path.ends_with("/") {
+            fs_mkdir_all(target)
+            continue
+        }
+        let data: Option<Vec<u8>> = try { Option.Some(a.bytes_at(i, opts)?) } catch { _ => fail berr(ERR_IO_ERROR, "cannot extract archive entry") }
+        if data is .Some(d) {
+            fs_mkdir_all(dir_name(target.clone()))
+            fs_write_atomic(target, d.view_of())
+        }
+    }
+    let _ = state
+}
+
+fn archive_extract_tar(state: BridgeState, archive_path: str, dest: str, format: str) needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } fails { BridgeError } {
+    let data = archive_bytes_for(state, archive_path, format)?
+    let r = tar.Reader.with_options(tar.Options.raw())
+    r.push(data)
+    r.finish()
+    let cur_name = ""
+    let cur_link = ""
+    let cur_kind = tar.Kind.Regular
+    let cur_regular = false
+    let cur_data: Vec<u8> = []
+    loop {
+        let step = try { r.next()? } catch { _ => fail berr(ERR_IO_ERROR, "cannot read tar archive") }
+        match step {
+            .Entry { header } => {
+                cur_name = header.path.clone()
+                cur_link = header.link.clone()
+                cur_kind = header.kind
+                cur_regular = header.kind == .Regular && !header.path.ends_with("/")
+                cur_data = Vec.new()
+                if header.kind == .Directory || header.path.ends_with("/") {
+                    let target = safe_extract_path(dest.clone(), header.path.clone())?
+                    fs_mkdir_all(target)
+                } else if header.kind == .Symlink {
+                    let target = safe_extract_path(dest.clone(), header.path.clone())?
+                    fs_mkdir_all(dir_name(target.clone()))
+                    let _ = try { std.sys.Fs.remove(target.clone())? } catch { std.sys.IoError { .. } => () }
+                    fs_mkdir_all(dir_name(target.clone()))
+                    let _ = x_symlink(header.link.clone(), target)?
+                }
+            },
+            .Data { at, len } => {
+                let buf = r.buffer()
+                let end = at + len
+                if end <= buf.len() { cur_data.push_bytes(buf[at..end]) }
+            },
+            .EntryEnd => {
+                if cur_regular && !cur_name.is_empty() && !cur_name.ends_with("/") {
+                    let target = safe_extract_path(dest.clone(), cur_name.clone())?
+                    fs_mkdir_all(dir_name(target.clone()))
+                    fs_write_atomic(target, cur_data.view_of())
+                }
+            },
+            .End => break,
+            .NeedMore => break,
+        }
+    }
+}
+
+fn archive_extract(state: BridgeState, p: std.json.Value) -> std.json.Value needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } fails { BridgeError } {
+    let archive_path = vfirst(p, ["archive", "archive_path", "archivePath"])
+    let dest = vfirst(p, ["dest_dir", "destDir"])
+    if archive_path.is_empty() || dest.is_empty() { fail invalidf("archive.extract requires archive and dest_dir") }
+    fs_mkdir_all(dest.clone())
+    let format = archive_format_of(archive_path.clone(), "")
+    if format == "zip" {
+        archive_extract_zip(state, archive_path, dest.clone())?
+    } else if format == "tar" || format == "tar.gz" {
+        archive_extract_tar(state, archive_path, dest.clone(), format)?
+    } else if format == "tar.xz" || format == "tar.bz2" {
+        let r = run_capture("tar", ["-xf", archive_path, "-C", dest.clone()], "")
+        if !r.ok { fail berr(ERR_IO_ERROR, "archive extract failed: ${r.stderr.trim()}") }
+    } else if format == "7z" {
+        let r = run_capture("7z", ["x", "-y", "-o${dest}", archive_path], "")
+        if !r.ok { fail berr(ERR_IO_ERROR, "archive extract failed: ${r.stderr.trim()}") }
+    } else {
+        fail invalidf("unsupported archive format \"${format}\"")
+    }
+    jobj([("path", jstr(dest)), ("ok", jbool(true))])
+}
+
+pub fn archive_dispatch(mut state: BridgeState, method: str, p: std.json.Value) -> std.json.Value needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } fails { BridgeError } {
+    if method == "archive.list" { return archive_list(state, p)? }
+    if method == "archive.create" { return archive_create(mut state, p)? }
+    if method == "archive.extract" { return archive_extract(state, p)? }
+    fail berr(ERR_UNSUPPORTED_METHOD, "method ${method} is not supported")
+}

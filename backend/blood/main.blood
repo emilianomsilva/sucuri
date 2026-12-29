@@ -1,0 +1,178 @@
+namespace sucuri_bridge
+
+fn handle_request_frame(mut state: BridgeState, mut pty_cmds: std.sync.Channel<PtyCmd>, raw: Vec<u8>) -> bool needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } {
+    let parsed: Option<std.json.Value> = try { .Some(std.json.Value.parse_bytes(raw)?) } catch { std.json.Bad { .. } => .None }
+    if parsed is .None {
+        if !state.worker_mode { log_protocol_error(ERR_INVALID_REQUEST, "invalid JSON request") }
+        send_error("", ERR_INVALID_REQUEST, "invalid JSON request", false)
+        return true
+    }
+    let req = parsed ?? jobj([])
+    let id = vstr(req, "id")
+    let raw_method = vstr(req, "method")
+    let typ = vstr(req, "type")
+    if typ != "request" || id.is_empty() || raw_method.is_empty() {
+        if !state.worker_mode { log_protocol_error(ERR_INVALID_REQUEST, "invalid request envelope") }
+        send_error(id, ERR_INVALID_REQUEST, "invalid request envelope", false)
+        return true
+    }
+    let params = jobj([])
+    if vget(req, "params") is .Some(pv) {
+        if pv.is_object() {
+            params = pv
+        } else if pv.is_null() {
+            params = jobj([])
+        } else {
+            if !state.worker_mode { log_protocol_error(ERR_INVALID_REQUEST, "invalid params") }
+            send_error(id, ERR_INVALID_REQUEST, "invalid params", false)
+            return true
+        }
+    }
+    let method = normalize_method(raw_method)
+    if method == "protocol.hello" {
+        let res = if state.worker_mode { worker_hello(state, params) } else { handle_hello(state, params) }
+        match res {
+            .Ok(result) => {
+                state.hello_done = true
+                send_response(id, result)
+            },
+            .Err(e) => {
+                if !state.worker_mode { log_protocol_error(e.code.clone(), e.message.clone()) }
+                send_bridge_error(id, e)
+            },
+        }
+        return true
+    }
+    if !state.hello_done {
+        if !state.worker_mode { log_protocol_error(ERR_INVALID_REQUEST, "protocol.hello must complete first") }
+        send_error(id, ERR_INVALID_REQUEST, "protocol.hello must complete first", false)
+        return true
+    }
+    if method == "protocol.shutdown" {
+        send_response(id, jobj([]))
+        return false
+    }
+    if state.worker_mode {
+        if method == "protocol.cancel" {
+            let target = vfirst(params, ["target", "job_id", "id"])
+            let ok = transfer_cancel_target(mut state, target)
+            send_response(id, jobj([("accepted", jbool(ok))]))
+            return true
+        }
+        if method == "protocol.flow" {
+            send_response(id, jobj([]))
+            return true
+        }
+        let module = state.worker_module.clone()
+        if !method.starts_with("${module}.") {
+            let msg = "method ${method} is not served by module ${module}"
+            if !state.worker_mode { log_protocol_error(ERR_UNSUPPORTED_METHOD, msg.clone()) }
+            send_error(id, ERR_UNSUPPORTED_METHOD, msg, false)
+            return true
+        }
+        state.current_request_id = id.clone()
+        let result: std.json.Value = try {
+            worker_dispatch(mut state, module, method.clone(), params, mut pty_cmds)?
+        } catch { e => {
+            if !state.worker_mode { log_protocol_error(e.code.clone(), e.message.clone()) }
+            send_bridge_error(id, e)
+            return true
+        } }
+        let transfer_jid = if method == "transfer.start" { vi64(result, "job_id", 0) } else { 0i64 }
+        send_response(id, result)
+        worker_after_response(mut state, method, params, transfer_jid, mut pty_cmds)
+        return true
+    }
+    let result: std.json.Value = try {
+        dispatch(mut state, method.clone(), params, mut pty_cmds)?
+    } catch { e => {
+        if !state.worker_mode { log_protocol_error(e.code.clone(), e.message.clone()) }
+        send_bridge_error(id, e)
+        return true
+    } }
+    send_response(id, result)
+    true
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host, std.tasks.Tasks = std.tasks.PoolTasks, std.sys.Threads = std.sys.Threads.Live, pty.PtySys, std.os.Libc, NativeSys, WinSys, std.Unsafe } {
+        let argv = std.os.args()
+        let module = ""
+        if argv.len() > 0u64 { module = argv[0].clone() }
+        let state = state_new()
+        if !module.is_empty() {
+            state.worker_mode = true
+            state.worker_module = module
+        }
+        let inbox = std.sync.Channel.unbounded<InMsg>()
+        let inbox_sink = inbox.sink()
+        let pty_cmds = std.sync.Channel.unbounded<PtyCmd>()
+        scope {
+            let reader_task: std.tasks.Task<(), std.tasks.NoError> = fork {
+                reader_loop(inbox_sink)
+            }
+            let pty_task: std.tasks.Task<(), std.tasks.NoError> = fork {
+                pty_worker(pty_cmds, inbox_sink)
+            }
+            let stop = false
+            let last_was_frame = false
+            while !stop {
+                let active = has_active_transfer(state)
+                let wait_ns = if active {
+                    if last_was_frame { 1000000u64 } else { 0u64 }
+                } else {
+                    50000000u64
+                }
+                let res = inbox.recv_timeout(wait_ns)
+                let tick_now = false
+                let got_frame = false
+                match res {
+                    .Ok(msg) => match msg {
+                        .Frame { raw } => {
+                            got_frame = true
+                            let keep = handle_request_frame(mut state, mut pty_cmds, raw)
+                            if !keep { stop = true }
+                        },
+                        .Eof => stop = true,
+                        .ReadError => stop = true,
+                        .PtyData { id, chunk } => {
+                            emit(mut state, "bridge.pty_data", jobj([
+                                ("session_id", jstr(id)),
+                                ("chunk", jstr(chunk)),
+                            ]))
+                            tick_now = true
+                        },
+                        .PtyExit { id, code } => {
+                            let _ = state.pty_ids.remove(id.clone())
+                            emit(mut state, "bridge.pty_exit", jobj([
+                                ("session_id", jstr(id)),
+                                ("exit_code", ji64(code)),
+                            ]))
+                            tick_now = true
+                        },
+                    },
+                    .Err(.Timeout) => tick_now = true,
+                    .Err(.Closed) => stop = true,
+                }
+                if !stop && tick_now {
+                    if has_active_transfer(state) {
+                        transfer_tick(mut state)
+                    } else if state.worker_mode {
+                        worker_tick(mut state)
+                    } else {
+                        tick(mut state)
+                    }
+                }
+                last_was_frame = got_frame
+            }
+            let _ = pty_cmds.try_send(PtyCmd.Shutdown)
+            let _ = std.tasks.Task.join_ok<()>(move pty_task)
+            std.sys.Process.exit(0)
+            let _ = std.tasks.Task.join_ok<()>(move reader_task)
+            std.sync.Channel.release<PtyCmd>(move pty_cmds)
+            std.sync.Sink.release<InMsg>(move inbox_sink)
+            std.sync.Channel.release<InMsg>(move inbox)
+        }
+    }
+    0
+}

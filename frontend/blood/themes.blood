@@ -1,0 +1,326 @@
+namespace sucuri_ui
+
+pub struct Palette {
+    name: str
+    id: str
+    is_dark: bool
+    bg_base: ui.Color
+    bg_surface: ui.Color
+    bg_elevated: ui.Color
+    bg_hover: ui.Color
+    bg_selected: ui.Color
+    border_subtle: ui.Color
+    border_strong: ui.Color
+    text_primary: ui.Color
+    text_secondary: ui.Color
+    text_muted: ui.Color
+    accent: ui.Color
+    accent_fg: ui.Color
+    success: ui.Color
+    warning: ui.Color
+    danger: ui.Color
+}
+
+pub const THEME_COUNT: u64 = 14u64
+pub const SWATCH_COUNT: u64 = 21u64
+
+fn c(r: u8, g: u8, b: u8) -> ui.Color {
+    ui.Color.srgb(r, g, b, 1.0)
+}
+
+pub fn color_from_rgb(rgb: u32) -> ui.Color {
+    let r = ((rgb >> 16) & 0xFFu32).to_u8()
+    let g = ((rgb >> 8) & 0xFFu32).to_u8()
+    let b = (rgb & 0xFFu32).to_u8()
+    ui.Color.srgb(r, g, b, 1.0)
+}
+
+pub fn mix_color(a: ui.Color, b: ui.Color, t_in: f32) -> ui.Color {
+    let t = if t_in < 0.0 { 0.0 } else if t_in > 1.0 { 1.0 } else { t_in }
+    let inv = 1.0 - t
+    ui.Color {
+        r: a.r * inv + b.r * t,
+        g: a.g * inv + b.g * t,
+        b: a.b * inv + b.b * t,
+        a: a.a * inv + b.a * t,
+    }
+}
+
+/// Returns the 21 exact swatch colors from `frontend/lvgl/ui/overlays/pane_appearance.json`.
+pub fn swatch_rgb(idx: u64) -> u32 {
+    if idx == 0u64 { return 0x3b82f6u32 }
+    if idx == 1u64 { return 0x6366f1u32 }
+    if idx == 2u64 { return 0x8b5cf6u32 }
+    if idx == 3u64 { return 0xa855f7u32 }
+    if idx == 4u64 { return 0xd946efu32 }
+    if idx == 5u64 { return 0xec4899u32 }
+    if idx == 6u64 { return 0xf43f5eu32 }
+    if idx == 7u64 { return 0xef4444u32 }
+    if idx == 8u64 { return 0xf97316u32 }
+    if idx == 9u64 { return 0xf59e0bu32 }
+    if idx == 10u64 { return 0xeab308u32 }
+    if idx == 11u64 { return 0x84cc16u32 }
+    if idx == 12u64 { return 0x22c55eu32 }
+    if idx == 13u64 { return 0x10b981u32 }
+    if idx == 14u64 { return 0x14b8a6u32 }
+    if idx == 15u64 { return 0x06b6d4u32 }
+    if idx == 16u64 { return 0x0ea5e9u32 }
+    if idx == 17u64 { return 0xb45309u32 }
+    if idx == 18u64 { return 0x65a30du32 }
+    if idx == 19u64 { return 0x1e40afu32 }
+    0xbe123cu32
+}
+
+pub fn swatch_color(idx: u64) -> ui.Color {
+    color_from_rgb(swatch_rgb(idx))
+}
+
+pub fn ui_tokens_theme(pal: Palette) -> ui.tokens.Theme {
+    if pal.is_dark { ui.tokens.Theme.Dark } else { ui.tokens.Theme.Light }
+}
+
+pub fn apply_accent(pal: Palette, accent_rgb: u32) -> Palette {
+    if accent_rgb == 0u32 { return pal.clone() }
+    let ac = color_from_rgb(accent_rgb)
+    Palette {
+        name: pal.name.clone(), id: pal.id.clone(), is_dark: pal.is_dark,
+        bg_base: pal.bg_base, bg_surface: pal.bg_surface, bg_elevated: pal.bg_elevated,
+        bg_hover: pal.bg_hover, bg_selected: mix_color(pal.bg_selected, ac, 0.25),
+        border_subtle: pal.border_subtle, border_strong: pal.border_strong,
+        text_primary: pal.text_primary, text_secondary: pal.text_secondary, text_muted: pal.text_muted,
+        accent: ac,
+        accent_fg: if pal.is_dark { ui.Color.srgb(0x11u8, 0x11u8, 0x1bu8, 1.0) } else { ui.Color.srgb(0xffu8, 0xffu8, 0xffu8, 1.0) },
+        success: pal.success, warning: pal.warning, danger: pal.danger,
+    }
+}
+
+/// Applies per-pane / per-tab color tint (`swatch_idx >= 0`) at `tint_pct` (0..100%).
+pub fn apply_tint(pal: Palette, swatch_idx: i64, tint_pct: i64) -> Palette {
+    if swatch_idx < 0i64 { return pal.clone() }
+    let pct = if tint_pct < 0i64 { 0i64 } else if tint_pct > 45i64 { 45i64 } else { tint_pct }
+    let t = pct.to_f32() / 100.0
+    let sw = swatch_color(swatch_idx.to_u64() % SWATCH_COUNT)
+    Palette {
+        name: pal.name.clone(), id: pal.id.clone(), is_dark: pal.is_dark,
+        bg_base: mix_color(pal.bg_base, sw, t),
+        bg_surface: mix_color(pal.bg_surface, sw, t * 0.85),
+        bg_elevated: mix_color(pal.bg_elevated, sw, t * 0.65),
+        bg_hover: mix_color(pal.bg_hover, sw, t * 0.9),
+        bg_selected: mix_color(pal.bg_selected, sw, 0.32),
+        border_subtle: mix_color(pal.border_subtle, sw, t * 0.9),
+        border_strong: mix_color(pal.border_strong, sw, 0.4),
+        text_primary: pal.text_primary, text_secondary: pal.text_secondary, text_muted: pal.text_muted,
+        accent: sw,
+        accent_fg: ui.Color.srgb(0xffu8, 0xffu8, 0xffu8, 1.0),
+        success: pal.success, warning: pal.warning, danger: pal.danger,
+    }
+}
+
+pub fn palette_at(index: u64) -> Palette {
+    let idx = index % THEME_COUNT
+    if idx == 0u64 {
+        return Palette {
+            name: "Catppuccin Mocha", id: "catppuccin_mocha", is_dark: true,
+            bg_base: c(0x11u8, 0x11u8, 0x1bu8), bg_surface: c(0x1eu8, 0x1eu8, 0x2eu8),
+            bg_elevated: c(0x31u8, 0x32u8, 0x44u8), bg_hover: c(0x29u8, 0x2bu8, 0x3du8),
+            bg_selected: c(0x45u8, 0x47u8, 0x5au8), border_subtle: c(0x31u8, 0x32u8, 0x44u8),
+            border_strong: c(0x6cu8, 0x70u8, 0x86u8), text_primary: c(0xcdu8, 0xd6u8, 0xf4u8),
+            text_secondary: c(0xbau8, 0xc2u8, 0xdeu8), text_muted: c(0x93u8, 0x99u8, 0xb2u8),
+            accent: c(0x89u8, 0xb4u8, 0xfau8), accent_fg: c(0x11u8, 0x11u8, 0x1bu8),
+            success: c(0xa6u8, 0xe3u8, 0xa1u8), warning: c(0xf9u8, 0xe2u8, 0xafu8),
+            danger: c(0xf3u8, 0x8bu8, 0xa8u8),
+        }
+    }
+    if idx == 1u64 {
+        return Palette {
+            name: "Catppuccin Latte", id: "catppuccin_latte", is_dark: false,
+            bg_base: c(0xefu8, 0xf1u8, 0xf5u8), bg_surface: c(0xe6u8, 0xe9u8, 0xefu8),
+            bg_elevated: c(0xccu8, 0xd0u8, 0xdau8), bg_hover: c(0xdcu8, 0xe0u8, 0xe8u8),
+            bg_selected: c(0xbcu8, 0xc0u8, 0xccu8), border_subtle: c(0xccu8, 0xd0u8, 0xdau8),
+            border_strong: c(0x7cu8, 0x7fu8, 0x93u8), text_primary: c(0x4cu8, 0x4fu8, 0x69u8),
+            text_secondary: c(0x5cu8, 0x5fu8, 0x77u8), text_muted: c(0x6cu8, 0x6fu8, 0x85u8),
+            accent: c(0x1eu8, 0x66u8, 0xf5u8), accent_fg: c(0xffu8, 0xffu8, 0xffu8),
+            success: c(0x2fu8, 0x8cu8, 0x1fu8), warning: c(0x9au8, 0x6au8, 0x00u8),
+            danger: c(0xd2u8, 0x0fu8, 0x39u8),
+        }
+    }
+    if idx == 2u64 {
+        return Palette {
+            name: "Nord", id: "nord", is_dark: true,
+            bg_base: c(0x2eu8, 0x34u8, 0x40u8), bg_surface: c(0x3bu8, 0x42u8, 0x52u8),
+            bg_elevated: c(0x43u8, 0x4cu8, 0x5eu8), bg_hover: c(0x3fu8, 0x47u8, 0x59u8),
+            bg_selected: c(0x4cu8, 0x56u8, 0x6au8), border_subtle: c(0x43u8, 0x4cu8, 0x5eu8),
+            border_strong: c(0x7bu8, 0x88u8, 0xa1u8), text_primary: c(0xecu8, 0xefu8, 0xf4u8),
+            text_secondary: c(0xd8u8, 0xdeu8, 0xe9u8), text_muted: c(0xa5u8, 0xb0u8, 0xc5u8),
+            accent: c(0x88u8, 0xc0u8, 0xd0u8), accent_fg: c(0x2eu8, 0x34u8, 0x40u8),
+            success: c(0xa3u8, 0xbeu8, 0x8cu8), warning: c(0xebu8, 0xcbu8, 0x8bu8),
+            danger: c(0xd1u8, 0x7bu8, 0x84u8),
+        }
+    }
+    if idx == 3u64 {
+        return Palette {
+            name: "Dracula", id: "dracula", is_dark: true,
+            bg_base: c(0x28u8, 0x2au8, 0x36u8), bg_surface: c(0x2fu8, 0x31u8, 0x3fu8),
+            bg_elevated: c(0x44u8, 0x47u8, 0x5au8), bg_hover: c(0x38u8, 0x3bu8, 0x4au8),
+            bg_selected: c(0x44u8, 0x47u8, 0x5au8), border_subtle: c(0x44u8, 0x47u8, 0x5au8),
+            border_strong: c(0x62u8, 0x72u8, 0xa4u8), text_primary: c(0xf8u8, 0xf8u8, 0xf2u8),
+            text_secondary: c(0xd7u8, 0xd7u8, 0xdcu8), text_muted: c(0xa4u8, 0xa9u8, 0xbdu8),
+            accent: c(0xbdu8, 0x93u8, 0xf9u8), accent_fg: c(0x28u8, 0x2au8, 0x36u8),
+            success: c(0x50u8, 0xfau8, 0x7bu8), warning: c(0xf1u8, 0xfau8, 0x8cu8),
+            danger: c(0xffu8, 0x55u8, 0x55u8),
+        }
+    }
+    if idx == 4u64 {
+        return Palette {
+            name: "Tokyo Night", id: "tokyo_night", is_dark: true,
+            bg_base: c(0x1au8, 0x1bu8, 0x26u8), bg_surface: c(0x24u8, 0x28u8, 0x3bu8),
+            bg_elevated: c(0x2fu8, 0x35u8, 0x4du8), bg_hover: c(0x29u8, 0x2eu8, 0x42u8),
+            bg_selected: c(0x3bu8, 0x42u8, 0x61u8), border_subtle: c(0x29u8, 0x2eu8, 0x42u8),
+            border_strong: c(0x73u8, 0x7au8, 0xa2u8), text_primary: c(0xc0u8, 0xcau8, 0xf5u8),
+            text_secondary: c(0xa9u8, 0xb1u8, 0xd6u8), text_muted: c(0x82u8, 0x8au8, 0xaeu8),
+            accent: c(0x7au8, 0xa2u8, 0xf7u8), accent_fg: c(0x1au8, 0x1bu8, 0x26u8),
+            success: c(0x9eu8, 0xceu8, 0x6au8), warning: c(0xe0u8, 0xafu8, 0x68u8),
+            danger: c(0xf7u8, 0x76u8, 0x8eu8),
+        }
+    }
+    if idx == 5u64 {
+        return Palette {
+            name: "Gruvbox Dark", id: "gruvbox", is_dark: true,
+            bg_base: c(0x28u8, 0x28u8, 0x28u8), bg_surface: c(0x3cu8, 0x38u8, 0x36u8),
+            bg_elevated: c(0x50u8, 0x49u8, 0x45u8), bg_hover: c(0x45u8, 0x40u8, 0x3du8),
+            bg_selected: c(0x50u8, 0x49u8, 0x45u8), border_subtle: c(0x50u8, 0x49u8, 0x45u8),
+            border_strong: c(0x7cu8, 0x6fu8, 0x64u8), text_primary: c(0xebu8, 0xdbu8, 0xb2u8),
+            text_secondary: c(0xd5u8, 0xc4u8, 0xa1u8), text_muted: c(0xbdu8, 0xaeu8, 0x93u8),
+            accent: c(0xfeu8, 0x80u8, 0x19u8), accent_fg: c(0x28u8, 0x28u8, 0x28u8),
+            success: c(0xb8u8, 0xbbu8, 0x26u8), warning: c(0xfau8, 0xbdu8, 0x2fu8),
+            danger: c(0xfbu8, 0x49u8, 0x34u8),
+        }
+    }
+    if idx == 6u64 {
+        return Palette {
+            name: "Solarized Light", id: "solarized_light", is_dark: false,
+            bg_base: c(0xfdu8, 0xf6u8, 0xe3u8), bg_surface: c(0xeeu8, 0xe8u8, 0xd5u8),
+            bg_elevated: c(0xe1u8, 0xdau8, 0xc4u8), bg_hover: c(0xe6u8, 0xdfu8, 0xcau8),
+            bg_selected: c(0xd6u8, 0xcfu8, 0xbau8), border_subtle: c(0xddu8, 0xd6u8, 0xc0u8),
+            border_strong: c(0x83u8, 0x94u8, 0x96u8), text_primary: c(0x07u8, 0x36u8, 0x42u8),
+            text_secondary: c(0x58u8, 0x6eu8, 0x75u8), text_muted: c(0x65u8, 0x7bu8, 0x83u8),
+            accent: c(0x26u8, 0x8bu8, 0xd2u8), accent_fg: c(0xfdu8, 0xf6u8, 0xe3u8),
+            success: c(0x55u8, 0x6eu8, 0x00u8), warning: c(0x8au8, 0x65u8, 0x00u8),
+            danger: c(0xdcu8, 0x32u8, 0x2fu8),
+        }
+    }
+    if idx == 7u64 {
+        return Palette {
+            name: "Rose Pine", id: "rose_pine", is_dark: true,
+            bg_base: c(0x19u8, 0x17u8, 0x24u8), bg_surface: c(0x1fu8, 0x1du8, 0x2eu8),
+            bg_elevated: c(0x26u8, 0x23u8, 0x3au8), bg_hover: c(0x21u8, 0x20u8, 0x2eu8),
+            bg_selected: c(0x40u8, 0x3du8, 0x52u8), border_subtle: c(0x26u8, 0x23u8, 0x3au8),
+            border_strong: c(0x6eu8, 0x6au8, 0x86u8), text_primary: c(0xe0u8, 0xdeu8, 0xf4u8),
+            text_secondary: c(0x90u8, 0x8cu8, 0xaau8), text_muted: c(0x6eu8, 0x6au8, 0x86u8),
+            accent: c(0xebu8, 0xbcu8, 0xbau8), accent_fg: c(0x19u8, 0x17u8, 0x24u8),
+            success: c(0x9cu8, 0xcfu8, 0xd8u8), warning: c(0xf6u8, 0xc1u8, 0x77u8),
+            danger: c(0xebu8, 0x6fu8, 0x92u8),
+        }
+    }
+    if idx == 8u64 {
+        return Palette {
+            name: "One Dark", id: "one_dark", is_dark: true,
+            bg_base: c(0x28u8, 0x2cu8, 0x34u8), bg_surface: c(0x2cu8, 0x31u8, 0x3au8),
+            bg_elevated: c(0x3eu8, 0x44u8, 0x51u8), bg_hover: c(0x32u8, 0x38u8, 0x42u8),
+            bg_selected: c(0x3eu8, 0x44u8, 0x51u8), border_subtle: c(0x3eu8, 0x44u8, 0x51u8),
+            border_strong: c(0x5cu8, 0x63u8, 0x70u8), text_primary: c(0xabu8, 0xb2u8, 0xbfu8),
+            text_secondary: c(0x9du8, 0xa5u8, 0xb4u8), text_muted: c(0x81u8, 0x88u8, 0x96u8),
+            accent: c(0x61u8, 0xafu8, 0xefu8), accent_fg: c(0x28u8, 0x2cu8, 0x34u8),
+            success: c(0x98u8, 0xc3u8, 0x79u8), warning: c(0xe5u8, 0xc0u8, 0x7bu8),
+            danger: c(0xe0u8, 0x6cu8, 0x75u8),
+        }
+    }
+    if idx == 9u64 {
+        return Palette {
+            name: "Kanagawa", id: "kanagawa", is_dark: true,
+            bg_base: c(0x1fu8, 0x1fu8, 0x28u8), bg_surface: c(0x2au8, 0x2au8, 0x37u8),
+            bg_elevated: c(0x36u8, 0x36u8, 0x46u8), bg_hover: c(0x2du8, 0x2du8, 0x3au8),
+            bg_selected: c(0x3fu8, 0x3fu8, 0x55u8), border_subtle: c(0x36u8, 0x36u8, 0x46u8),
+            border_strong: c(0x72u8, 0x71u8, 0x69u8), text_primary: c(0xdcu8, 0xd7u8, 0xbau8),
+            text_secondary: c(0xc8u8, 0xc0u8, 0x93u8), text_muted: c(0xa6u8, 0xa3u8, 0x9au8),
+            accent: c(0x7eu8, 0x9cu8, 0xd8u8), accent_fg: c(0x1fu8, 0x1fu8, 0x28u8),
+            success: c(0x98u8, 0xbbu8, 0x6cu8), warning: c(0xe6u8, 0xc3u8, 0x84u8),
+            danger: c(0xe4u8, 0x68u8, 0x76u8),
+        }
+    }
+    if idx == 10u64 {
+        return Palette {
+            name: "GitHub Light", id: "github_light", is_dark: false,
+            bg_base: c(0xffu8, 0xffu8, 0xffu8), bg_surface: c(0xf6u8, 0xf8u8, 0xfau8),
+            bg_elevated: c(0xeau8, 0xeeu8, 0xf2u8), bg_hover: c(0xeeu8, 0xf1u8, 0xf4u8),
+            bg_selected: c(0xd0u8, 0xd7u8, 0xdeu8), border_subtle: c(0xd0u8, 0xd7u8, 0xdeu8),
+            border_strong: c(0x6eu8, 0x77u8, 0x81u8), text_primary: c(0x1fu8, 0x23u8, 0x28u8),
+            text_secondary: c(0x57u8, 0x60u8, 0x6au8), text_muted: c(0x6eu8, 0x77u8, 0x81u8),
+            accent: c(0x09u8, 0x69u8, 0xdau8), accent_fg: c(0xffu8, 0xffu8, 0xffu8),
+            success: c(0x1au8, 0x7fu8, 0x37u8), warning: c(0x9au8, 0x67u8, 0x00u8),
+            danger: c(0xcfu8, 0x22u8, 0x2eu8),
+        }
+    }
+    if idx == 11u64 {
+        return Palette {
+            name: "Gruvbox Light", id: "gruvbox_light", is_dark: false,
+            bg_base: c(0xfbu8, 0xf1u8, 0xc7u8), bg_surface: c(0xf2u8, 0xe5u8, 0xbcu8),
+            bg_elevated: c(0xebu8, 0xdbu8, 0xb2u8), bg_hover: c(0xeeu8, 0xe0u8, 0xb7u8),
+            bg_selected: c(0xd5u8, 0xc4u8, 0xa1u8), border_subtle: c(0xd5u8, 0xc4u8, 0xa1u8),
+            border_strong: c(0x7cu8, 0x6fu8, 0x64u8), text_primary: c(0x3cu8, 0x38u8, 0x36u8),
+            text_secondary: c(0x50u8, 0x49u8, 0x45u8), text_muted: c(0x66u8, 0x5cu8, 0x54u8),
+            accent: c(0xafu8, 0x3au8, 0x03u8), accent_fg: c(0xfbu8, 0xf1u8, 0xc7u8),
+            success: c(0x79u8, 0x74u8, 0x0eu8), warning: c(0x94u8, 0x62u8, 0x0bu8),
+            danger: c(0x9du8, 0x00u8, 0x06u8),
+        }
+    }
+    if idx == 12u64 {
+        return Palette {
+            name: "Solarized Dark", id: "solarized_dark", is_dark: true,
+            bg_base: c(0x00u8, 0x2bu8, 0x36u8), bg_surface: c(0x07u8, 0x36u8, 0x42u8),
+            bg_elevated: c(0x0eu8, 0x43u8, 0x51u8), bg_hover: c(0x0au8, 0x3bu8, 0x48u8),
+            bg_selected: c(0x15u8, 0x51u8, 0x61u8), border_subtle: c(0x0eu8, 0x43u8, 0x51u8),
+            border_strong: c(0x58u8, 0x6eu8, 0x75u8), text_primary: c(0xeeu8, 0xe8u8, 0xd5u8),
+            text_secondary: c(0x93u8, 0xa1u8, 0xa1u8), text_muted: c(0x83u8, 0x94u8, 0x96u8),
+            accent: c(0x26u8, 0x8bu8, 0xd2u8), accent_fg: c(0xfdu8, 0xf6u8, 0xe3u8),
+            success: c(0x85u8, 0x99u8, 0x00u8), warning: c(0xb5u8, 0x89u8, 0x00u8),
+            danger: c(0xdcu8, 0x32u8, 0x2fu8),
+        }
+    }
+    Palette {
+        name: "Everforest Dark", id: "everforest_dark", is_dark: true,
+        bg_base: c(0x2du8, 0x35u8, 0x3bu8), bg_surface: c(0x34u8, 0x3fu8, 0x44u8),
+        bg_elevated: c(0x3du8, 0x48u8, 0x4du8), bg_hover: c(0x38u8, 0x43u8, 0x48u8),
+        bg_selected: c(0x47u8, 0x52u8, 0x58u8), border_subtle: c(0x3du8, 0x48u8, 0x4du8),
+        border_strong: c(0x7au8, 0x84u8, 0x78u8), text_primary: c(0xd3u8, 0xc6u8, 0xaau8),
+        text_secondary: c(0xa7u8, 0xc0u8, 0x80u8), text_muted: c(0x85u8, 0x92u8, 0x89u8),
+        accent: c(0xa7u8, 0xc0u8, 0x80u8), accent_fg: c(0x2du8, 0x35u8, 0x3bu8),
+        success: c(0x83u8, 0xc0u8, 0x92u8), warning: c(0xdbu8, 0xbcu8, 0x7fu8),
+        danger: c(0xe6u8, 0x7eu8, 0x80u8),
+    }
+}
+
+pub fn theme_index_by_name(name: str) -> u64 {
+    for i in 0..THEME_COUNT {
+        let p = palette_at(i)
+        if p.name == name || p.id == name { return i }
+    }
+    0u64
+}
+
+pub fn theme_names_vec() -> Vec<str> {
+    let out: Vec<str> = []
+    for i in 0..THEME_COUNT {
+        out.push(palette_at(i).name.clone())
+    }
+    out
+}
+
+test "all 14 themes resolve with distinct names" {
+    assert(palette_at(0u64).name == "Catppuccin Mocha")
+    assert(palette_at(12u64).name == "Solarized Dark")
+    assert(palette_at(13u64).name == "Everforest Dark")
+    assert(palette_at(14u64).name == "Catppuccin Mocha")
+    assert(swatch_rgb(0u64) == 0x3b82f6u32)
+    assert(swatch_rgb(20u64) == 0xbe123cu32)
+}

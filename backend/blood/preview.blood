@@ -1,0 +1,466 @@
+namespace sucuri_bridge
+
+pub fn bytes_to_hex(data: [u8]) -> str {
+    std.enc.hex_str(data)
+}
+
+pub fn md5_hex(s: str) -> str {
+    let b = std.bytes.of_str(s)
+    let sum = std.crypto.md5(b.view_of())
+    let v: Vec<u8> = []
+    v.push_bytes(sum)
+    bytes_to_hex(v.view_of())
+}
+
+fn b64(data: [u8]) -> str {
+    std.enc.base64_str(data, .Standard)
+}
+
+fn image_dims(data: [u8]) -> (i64, i64) {
+    let h = try { image.inspect(data, image.Caps {})? } catch { _ => image.Header { format: .Png, w: 0u32, h: 0u32, channels: 0u8, has_alpha: false } }
+    (h.w.to_i64(), h.h.to_i64())
+}
+
+fn decode_to_png(data: [u8]) -> Option<Vec<u8>> {
+    let img: Option<image.Image> = try { Option.Some(image.decode(data, image.Caps {})?) } catch { _ => Option.None }
+    if img is .Some(im) {
+        let png: Option<Vec<u8>> = try { Option.Some(image.png_encode(im)?) } catch { _ => Option.None }
+        return png
+    }
+    .None
+}
+
+pub fn thumb_kind(path: str) -> str {
+    let ext = lower(file_ext(path))
+    if ext == "svg" { return "svg" }
+    if ext == "pdf" { return "pdf" }
+    if in_list(ext.clone(), ["mp4", "mkv", "avi", "mov", "webm", "m4v", "wmv", "mpg", "mpeg", "3gp", "ts", "m2ts", "ogv", "flv"]) { return "video" }
+    if in_list(ext, ["jpg", "jpeg", "jfif", "png", "gif", "bmp", "webp", "tif", "tiff", "ico", "avif", "heic", "heif", "jxl", "ppm", "pgm", "pbm", "tga", "jp2", "dds", "exr"]) { return "raster" }
+    "unsupported"
+}
+
+fn render_raster_thumb(path: str, size: i64) -> Option<Vec<u8>> needs { std.sys.Fs } {
+    let data = fs_read(path.clone()) ?? Vec.new()
+    if data.len() == 0u64 { return .None }
+    let img: Option<image.Image> = try { Option.Some(image.decode(data.view_of(), image.Caps {})?) } catch { _ => Option.None }
+    if img is .Some(im) {
+        if im.w == 0u32 || im.h == 0u32 { return .None }
+        let maxdim = size.to_u32()
+        let scale_w = maxdim.to_f64() / im.w.to_f64()
+        let scale_h = maxdim.to_f64() / im.h.to_f64()
+        let scale = scale_w
+        if scale_h < scale { scale = scale_h }
+        if scale > 1.0 { scale = 1.0 }
+        if scale <= 0.0 { scale = 1.0 }
+        let nw = (im.w.to_f64() * scale).to_u32()
+        let nh = (im.h.to_f64() * scale).to_u32()
+        let resized: Option<image.Image> = try { Option.Some(image.resize(im, nw, nh)?) } catch { _ => Option.None }
+        if resized is .Some(r) {
+            let png: Option<Vec<u8>> = try { Option.Some(image.png_encode(r)?) } catch { _ => Option.None }
+            return png
+        }
+    }
+    if lower(file_ext(path)) == "png" { return .Some(data) }
+    .None
+}
+
+pub fn thumb_generate(state: BridgeState, path: str, size_in: i64) -> std.json.Value needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } {
+    let kind = thumb_kind(path.clone())
+    let unsupported = jobj([
+        ("supported", jbool(false)), ("kind", jstr(kind.clone())),
+        ("width", ji64(0)), ("height", ji64(0)), ("mime", jstr("")), ("data", jnull()),
+    ])
+    if kind == "unsupported" || path.is_empty() { return unsupported }
+    let size = size_in
+    if size <= 0i64 { size = 192i64 }
+    if size > 1024i64 { size = 1024i64 }
+    let st = try { std.sys.Fs.stat(path.clone())? } catch { std.sys.IoError { .. } => return unsupported }
+    let key = md5_hex("${path}|${size}|${st.modified.ns}")
+    let cache_dir = join_path(state.store.cache_dir.clone(), "thumbnails")
+    fs_mkdir_all(cache_dir.clone())
+    let cache_file = join_path(cache_dir, "${key}.png")
+    let data: Vec<u8> = []
+    if fs_read(cache_file.clone()) is .Some(cached) {
+        data = cached
+    } else {
+        if kind == "pdf" {
+            let dpi = size
+            data = pdf_render_page_bytes(state, path.clone(), 0i64, true, dpi, 0i64, 0.0, "") ?? Vec.new()
+        } else if kind == "video" {
+            data = video_poster(path.clone(), size)
+        } else if kind == "svg" {
+            data = svg_thumb(path.clone(), size)
+        } else if kind == "raster" {
+            data = render_raster_thumb(path.clone(), size) ?? Vec.new()
+        }
+        if data.len() == 0u64 { return unsupported }
+        fs_write_atomic(cache_file, data.view_of())
+    }
+    let (w, h) = image_dims(data.view_of())
+    if w == 0i64 || h == 0i64 { return unsupported }
+    jobj([
+        ("supported", jbool(true)),
+        ("kind", jstr(kind)),
+        ("width", ji64(w)),
+        ("height", ji64(h)),
+        ("mime", jstr("image/png")),
+        ("data", jstr(b64(data.view_of()))),
+    ])
+}
+
+fn svg_thumb(path: str, size: i64) -> Vec<u8> needs { std.sys.Process, std.sys.Env, std.sys.Fs } {
+    let tmp = join_path(state_temp_base(), "sucuri-thumb-${md5_hex("${path}|${size}")}.png")
+    let r = run_capture("rsvg-convert", ["-w", "${size}", "-o", tmp.clone(), path.clone()], "")
+    if r.ok { return fs_read(tmp) ?? Vec.new() }
+    Vec.new()
+}
+
+fn video_poster(path: str, size: i64) -> Vec<u8> needs { std.sys.Process, std.sys.Env, std.sys.Fs } {
+    let tmp = join_path(state_temp_base(), "sucuri-vid-${md5_hex("${path}|${size}")}.png")
+    let filter = "scale=${size}:-1"
+    let r = run_capture("ffmpeg", ["-y", "-ss", "0.1", "-i", path.clone(), "-frames:v", "1", "-vf", filter, tmp.clone()], "")
+    if r.ok { return fs_read(tmp) ?? Vec.new() }
+    Vec.new()
+}
+
+pub fn state_temp_base() -> str needs { std.sys.Env, std.sys.Fs } {
+    let t = env_var("TMPDIR") ?? "/tmp"
+    let dir = join_path(t, "sucuri-blood")
+    fs_mkdir_all(dir.clone())
+    dir
+}
+
+pub fn handle_thumbnail_request(mut state: BridgeState, params: std.json.Value) -> std.json.Value needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } {
+    let path = vstr(params, "path")
+    let size = vi64(params, "size", 192)
+    let res = thumb_generate(state, path.clone(), size)
+    if vbool(res, "supported", false) && !vstr(res, "data").is_empty() {
+        emit(mut state, "bridge.thumbnail", jobj([
+            ("path", jstr(path.clone())),
+            ("size", ji64(size)),
+            ("data", jstr(vstr(res, "data"))),
+        ]))
+    }
+    jobj([])
+}
+
+fn looks_binary_text(text: str) -> bool {
+    for i in 0..text.len() {
+        let c = text.byte(i)
+        if c == 0u8 { return true }
+        if c < 32u8 && c != 10u8 && c != 13u8 && c != 9u8 { return true }
+    }
+    false
+}
+
+fn format_duration(ms: i64) -> str {
+    let total = ms / 1000i64
+    let h = total / 3600i64
+    let m = (total % 3600i64) / 60i64
+    let s = total % 60i64
+    if h > 0i64 {
+        "${h}:${pad2(m)}:${pad2(s)}"
+    } else {
+        "${m}:${pad2(s)}"
+    }
+}
+
+fn pad2(v: i64) -> str {
+    if v < 10i64 { "0${std.text.show(v)}" } else { std.text.show(v) }
+}
+
+fn time_to_ms(ns: i64) -> i64 { ns / 1000000i64 }
+
+fn format_time_rfc(ts: std.time.Timestamp) -> str {
+    std.time.format_rfc3339(ts)
+}
+
+fn format_bitrate(bps: i64) -> str {
+    if bps >= 1000000i64 {
+        let milli = (bps * 100i64 + 500000i64) / 1000000i64
+        "${milli / 100i64}.${pad2(milli % 100i64)} Mbps"
+    } else {
+        "${(bps + 500i64) / 1000i64} kbps"
+    }
+}
+
+fn media_meta_text(media: std.json.Value, path: str, st: std.sys.Stat) -> str {
+    let kind = vstr(media, "kind")
+    if kind.is_empty() || kind == "other" { kind = "media" }
+    let out = "Type: ${kind}"
+    let w = vi64(media, "width", 0)
+    let h = vi64(media, "height", 0)
+    if w > 0i64 && h > 0i64 { out.push("\nDimensions: ${w} × ${h}") }
+    let dur = vi64(media, "duration_ms", 0)
+    if dur > 0i64 { out.push("\nDuration: ${format_duration(dur)}") }
+    let br = vi64(media, "bitrate", 0)
+    if br > 0i64 { out.push("\nBitrate: ${format_bitrate(br)}") }
+    let codec = vstr(media, "codec")
+    if !codec.is_empty() { out.push("\nCodec: ${codec}") }
+    let title = vstr(media, "title")
+    if !title.is_empty() { out.push("\nTitle: ${title}") }
+    let artist = vstr(media, "artist")
+    if !artist.is_empty() { out.push("\nArtist: ${artist}") }
+    let album = vstr(media, "album")
+    if !album.is_empty() { out.push("\nAlbum: ${album}") }
+    out.push("\nSize: ${std.text.show(st.len.to_i64())} bytes")
+    out.push("\nModified: ${format_time_rfc(st.modified)}")
+    out.push("\nPath: ${path}")
+    out
+}
+
+fn generic_meta_note(st: std.sys.Stat, path: str, note: str) -> str {
+    let text = note.clone()
+    if st.kind == .Dir {
+        text.push("\nDirectory: ${path}")
+    } else {
+        text.push("\nPath: ${path}")
+        text.push("\nSize: ${std.text.show(st.len.to_i64())} bytes")
+        text.push("\nModified: ${format_time_rfc(st.modified)}")
+    }
+    text.clone()
+}
+
+fn preview_stale(state: BridgeState, token: i64) -> bool { token != state.preview_seq }
+
+fn next_token(mut state: BridgeState) -> i64 {
+    state.preview_seq += 1i64
+    state.preview_seq
+}
+
+pub fn handle_preview_request(mut state: BridgeState, params: std.json.Value) -> std.json.Value needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } {
+    let path = vstr(params, "path")
+    let zoom = vf64(params, "zoom", 1.0)
+    if zoom <= 0.0 { zoom = 1.0 }
+    let token = next_token(mut state)
+    if path.is_empty() { return jobj([]) }
+    let st = try { std.sys.Fs.stat(path.clone())? } catch { std.sys.IoError { .. } => {
+        emit(mut state, "bridge.preview_meta", jobj([
+            ("path", jstr(path.clone())),
+            ("title", jstr(base_name(path.clone()))),
+            ("text", jstr("Preview unavailable for this file.\nPath: ${path}")),
+        ]))
+        return jobj([])
+    } }
+    let ext = lower(file_ext(path.clone()))
+    let title = base_name(path.clone())
+    if in_list(ext.clone(), ["png", "jpg", "jpeg", "jfif", "gif", "webp", "bmp", "ico", "svg", "avif", "tif", "tiff", "heic", "heif", "jxl", "ppm", "pgm", "pbm", "tga", "jp2", "dds", "exr"]) {
+        if ext == "png" && st.len <= 16777216u64 {
+            if fs_read(path.clone()) is .Some(data) {
+                if preview_stale(state, token) { return jobj([]) }
+                emit(mut state, "bridge.preview_image", jobj([
+                    ("path", jstr(path.clone())),
+                    ("title", jstr(title.clone())),
+                    ("data", jstr(b64(data.view_of()))),
+                ]))
+                return jobj([])
+            }
+        }
+        if st.len <= 33554432u64 {
+            if fs_read(path.clone()) is .Some(data) {
+                if decode_to_png(data.view_of()) is .Some(png) {
+                    if preview_stale(state, token) { return jobj([]) }
+                    emit(mut state, "bridge.preview_image", jobj([
+                        ("path", jstr(path.clone())),
+                        ("title", jstr(title.clone())),
+                        ("data", jstr(b64(png.view_of()))),
+                    ]))
+                    return jobj([])
+                }
+            }
+        }
+        let thumb = thumb_generate(state, path.clone(), 1024)
+        if vbool(thumb, "supported", false) && !vstr(thumb, "data").is_empty() {
+            if preview_stale(state, token) { return jobj([]) }
+            emit(mut state, "bridge.preview_image", jobj([
+                ("path", jstr(path.clone())),
+                ("title", jstr(title.clone())),
+                ("data", jstr(vstr(thumb, "data"))),
+            ]))
+            return jobj([])
+        }
+        emit(mut state, "bridge.preview_meta", jobj([
+            ("path", jstr(path.clone())),
+            ("title", jstr(title.clone())),
+            ("text", jstr("Image preview unavailable for this file.\nPath: ${path}")),
+        ]))
+        return jobj([])
+    }
+    if st.kind == .Dir {
+        let res = try { fs_stat(mut state.store, jobj([("path", jstr(path.clone()))]))? } catch { e => { emit(mut state, "bridge.preview_meta", jobj([("path", jstr(path.clone())), ("title", jstr(title.clone())), ("text", jstr("Preview unavailable for this file.\nPath: ${path}"))])); return jobj([]) } }
+        if preview_stale(state, token) { return jobj([]) }
+        let mode = vstr(res, "mode")
+        emit(mut state, "bridge.preview_meta", jobj([
+            ("path", jstr(path.clone())),
+            ("title", jstr(title.clone())),
+            ("text", jstr("Directory: ${path}\nMode: ${mode}")),
+        ]))
+        return jobj([])
+    }
+    if ext == "pdf" {
+        request_pdf_page_with_token(mut state, path, 0i64, zoom, token)
+        return jobj([])
+    }
+    if in_list(ext.clone(), ["mp4", "mkv", "avi", "mov", "webm", "m4v", "wmv", "mpg", "mpeg", "3gp", "ts", "m2ts", "ogv", "flv", "mp3", "wav", "flac", "ogg", "oga", "m4a", "aac", "opus", "aif", "aiff", "wma", "ape"]) {
+        let media = fs_probe_media(path.clone())
+        let poster = ""
+        if in_list(ext.clone(), ["mp4", "mkv", "avi", "mov", "webm", "m4v", "wmv", "mpg", "mpeg", "3gp", "ts", "m2ts", "ogv", "flv"]) {
+            let tr = thumb_generate(state, path.clone(), 640)
+            if vbool(tr, "supported", false) { poster = vstr(tr, "data") }
+        }
+        if preview_stale(state, token) { return jobj([]) }
+        let o = std.json.object()
+        o.push("path", jstr(path.clone()))
+        o.push("title", jstr(title.clone()))
+        o.push("text", jstr(media_meta_text(media, path.clone(), st)))
+        if !poster.is_empty() { o.push("poster_b64", jstr(poster)) }
+        emit(mut state, "bridge.preview_meta", o.finish())
+        return jobj([])
+    }
+    if in_list(ext.clone(), ["zip", "tar", "tgz", "gz", "xz", "bz2", "tbz2", "txz", "7z", "rar", "jar", "war", "apk", "epub", "cbz", "zst"]) ||
+       lower(path.clone()).ends_with(".tar.gz") || lower(path.clone()).ends_with(".tar.xz") || lower(path.clone()).ends_with(".tar.bz2") {
+        let res = try { archive_dispatch(mut state, "archive.list", jobj([("path", jstr(path.clone()))]))? } catch { e => {
+            emit(mut state, "bridge.preview_meta", jobj([
+                ("path", jstr(path.clone())), ("title", jstr(title.clone())),
+                ("text", jstr(generic_meta_note(st, path.clone(), "Archive preview unavailable."))),
+            ]))
+            return jobj([])
+        } }
+        let b = "Archive contents:\n"
+        let entries = vlist(res, "entries")
+        let shown = 0i64
+        for e in entries {
+            if shown >= 100i64 { b.push("…\n"); break }
+            b.push(vstr(e, "name"))
+            let sz = vi64(e, "size", 0)
+            if sz > 0i64 { b.push(" (${sz} bytes)") }
+            b.push("\n")
+            shown += 1i64
+        }
+        if shown == 0i64 { b.push("(empty archive)\n") }
+        b.push("\nPath: ${path}")
+        emit(mut state, "bridge.preview_meta", jobj([
+            ("path", jstr(path.clone())), ("title", jstr(title.clone())), ("text", jstr(b)),
+        ]))
+        return jobj([])
+    }
+    if in_list(ext.clone(), ["exe", "dll", "so", "dylib", "bin", "deb", "rpm", "iso", "img", "dmg", "class", "o", "a", "obj", "lib", "pyc", "woff", "woff2", "ttf", "otf"]) {
+        emit(mut state, "bridge.preview_meta", jobj([
+            ("path", jstr(path.clone())), ("title", jstr(title.clone())),
+            ("text", jstr(generic_meta_note(st, path.clone(), "Binary file — no preview available."))),
+        ]))
+        return jobj([])
+    }
+    if in_list(ext.clone(), ["docx", "docm", "odt", "odg", "pptx", "pptm", "odp", "ods", "xlsx", "xlsm"]) {
+        let res = try { fs_extract_text(jobj([("path", jstr(path.clone())), ("maxBytes", ji64(262144))]))? } catch { e => {
+            emit(mut state, "bridge.preview_meta", jobj([
+                ("path", jstr(path.clone())), ("title", jstr(title.clone())),
+                ("text", jstr(generic_meta_note(st, path.clone(), "Document preview unavailable for this file."))),
+            ]))
+            return jobj([])
+        } }
+        let text = vstr(res, "text")
+        if text.trim().is_empty() || text.starts_with("PK") {
+            emit(mut state, "bridge.preview_meta", jobj([
+                ("path", jstr(path.clone())), ("title", jstr(title.clone())),
+                ("text", jstr(generic_meta_note(st, path.clone(), "Document preview unavailable for this file."))),
+            ]))
+            return jobj([])
+        }
+        emit(mut state, "bridge.preview_text", jobj([
+            ("path", jstr(path.clone())), ("title", jstr(title.clone())),
+            ("text", jstr(text)), ("truncated", jbool(vbool(res, "truncated", false))),
+        ]))
+        return jobj([])
+    }
+    let text_res: Option<std.json.Value> = try { Option.Some(fs_read_text(jobj([("path", jstr(path.clone())), ("maxBytes", ji64(262144))]))?) } catch { _ => Option.None }
+    if text_res is .None {
+        emit(mut state, "bridge.preview_meta", jobj([
+            ("path", jstr(path.clone())), ("title", jstr(title.clone())),
+            ("text", jstr(generic_meta_note(st, path.clone(), "Preview unavailable for this file."))),
+        ]))
+        return jobj([])
+    }
+    let res = text_res ?? jobj([])
+    if preview_stale(state, token) { return jobj([]) }
+    let text = vstr(res, "text")
+    if looks_binary_text(text.clone()) {
+        emit(mut state, "bridge.preview_meta", jobj([
+            ("path", jstr(path.clone())), ("title", jstr(title.clone())),
+            ("text", jstr(generic_meta_note(st, path.clone(), "Binary file — no preview available."))),
+        ]))
+        return jobj([])
+    }
+    if ext == "md" || ext == "markdown" {
+        emit(mut state, "bridge.preview_markdown", jobj([
+            ("path", jstr(path.clone())), ("title", jstr(title.clone())), ("text", jstr(text)),
+        ]))
+        return jobj([])
+    }
+    emit(mut state, "bridge.preview_text", jobj([
+        ("path", jstr(path.clone())), ("title", jstr(title.clone())),
+        ("text", jstr(text)), ("truncated", jbool(vbool(res, "truncated", false))),
+    ]))
+    jobj([])
+}
+
+pub fn handle_pdf_page_request(mut state: BridgeState, params: std.json.Value) -> std.json.Value needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } {
+    let path = vstr(params, "path")
+    let page = vi64(params, "page", 0)
+    let zoom = vf64(params, "zoom", 1.5)
+    if path.is_empty() { return jobj([]) }
+    let token = next_token(mut state)
+    request_pdf_page_with_token(mut state, path, page, zoom, token)
+    jobj([])
+    jobj([])
+}
+
+fn request_pdf_page_with_token(mut state: BridgeState, path: str, page_in: i64, zoom_in: f64, token: i64) needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } {
+    let title = base_name(path.clone())
+    let zoom = zoom_in
+    if zoom < 0.25 { zoom = 0.25 }
+    if zoom > 5.0 { zoom = 5.0 }
+    let info: Option<std.json.Value> = try { Option.Some(pdf_info(path.clone(), "")?) } catch { e => {
+        if preview_stale(state, token) { return }
+        emit(mut state, "bridge.preview_meta", jobj([
+            ("path", jstr(path.clone())), ("title", jstr(title.clone())),
+            ("text", jstr("PDF preview unavailable for this file.\nPath: ${path}")),
+        ]))
+        return
+    } }
+    if info is .None { return }
+    let inf = info ?? jobj([])
+    let pages = vi64(inf, "pages", 0)
+    if pages <= 0i64 { pages = vi64(inf, "page_count", 0) }
+    if pages <= 0i64 {
+        emit(mut state, "bridge.preview_meta", jobj([
+            ("path", jstr(path.clone())), ("title", jstr(title.clone())),
+            ("text", jstr("PDF preview unavailable for this file.\nPath: ${path}")),
+        ]))
+        return
+    }
+    let safe_page = page_in
+    if safe_page < 0i64 { safe_page = 0i64 }
+    if safe_page >= pages { safe_page = pages - 1i64 }
+    let rendered = pdf_render_page(state, path.clone(), safe_page, 0i64, zoom, "")
+    if preview_stale(state, token) { return }
+    if rendered is .None {
+        emit(mut state, "bridge.preview_meta", jobj([
+            ("path", jstr(path.clone())), ("title", jstr(title.clone())),
+            ("text", jstr("PDF page unavailable for this file.\nPath: ${path}")),
+        ]))
+        return
+    }
+    let png = rendered ?? Vec.new()
+    let text_res: Option<str> = try { Option.Some(pdf_extract_text(path.clone(), safe_page + 1i64, 65536i64, "")?) } catch { _ => Option.None }
+    let text = if text_res is .Some(t) { t.clone() } else { "" }
+    if preview_stale(state, token) { return }
+    emit(mut state, "bridge.preview_pdf", jobj([
+        ("path", jstr(path.clone())),
+        ("title", jstr(title.clone())),
+        ("page", ji64(safe_page)),
+        ("page_count", ji64(pages)),
+        ("png_base64", jstr(b64(png.view_of()))),
+        ("text", jstr(text)),
+    ]))
+}

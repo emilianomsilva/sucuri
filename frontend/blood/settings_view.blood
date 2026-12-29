@@ -1,0 +1,275 @@
+namespace sucuri_ui
+
+fn draw_settings_view(s: AppState, pal: Palette, mut v: ui.View<Msg>) needs { std.sys.Env } {
+    let e = s.extra
+    let lang = e.lang
+    let scrim_st = v.style(ui.Style {
+        overlay: true
+        blocks_input: true
+        bg: .Some(ui.Color.srgb(0u8, 0u8, 0u8, if pal.is_dark { 0.48 } else { 0.25 }))
+    })
+    let modal_st = v.style(ui.Style {
+        bg: .Some(pal.bg_surface)
+        border_w: 1.0
+        border: .Some(pal.border_strong.with_alpha(0.65))
+        radius: 12.0
+        shadow_blur: 28.0
+        shadow_dy: 12.0
+        shadow_alpha: 0.42
+        clip_children: true
+    })
+    let nav_st = v.style(ui.Style {
+        bg: .Some(pal.bg_base)
+        pad: ui.Insets.all(10.0)
+    })
+    let cap_st = v.style(ui.Style { color: .Some(pal.accent), font: ui.Font { size_pt: 10.5 } })
+    let title_st = v.style(ui.Style { color: .Some(pal.text_primary), font: ui.Font { size_pt: 14.5 } })
+    let lbl_st = v.style(ui.Style { color: .Some(pal.text_primary), font: ui.Font { size_pt: 12.5 } })
+    let muted_st = v.style(ui.Style { color: .Some(pal.text_muted), font: ui.Font { size_pt: 11.0 } })
+    let fld_st = v.style(ui.Style { bg: .Some(pal.bg_base), border_w: 1.0, border: .Some(pal.border_subtle), radius: 5.0, color: .Some(pal.text_primary), font: ui.Font { size_pt: 12.0 }, pad: ui.Insets.xy(8.0, 4.0) })
+    let mono_st = v.style(ui.Style { color: .Some(pal.text_secondary), font: mono_font(11.0) })
+
+    let vp = v.vp()
+    let mw = std.num.min<f32>(880.0, std.num.max<f32>(520.0, vp.w - 48.0))
+    let mh = std.num.min<f32>(620.0, std.num.max<f32>(400.0, vp.h - 48.0))
+    v.col("set_scrim", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center, style: scrim_st }, |mut v| {
+        v.col("set_modal", ui.Box { w: .Fixed { pt: mw }, h: .Fixed { pt: mh }, style: modal_st }, |mut v| {
+            // Header
+            v.row("set_hdr", ui.Box { w: .Fill, h: .Fixed { pt: 44.0 }, pad: ui.Insets.xy(16.0, 0.0), align: .Center, gap: 10.0 }, |mut v| {
+                icon_text("si", "sliders", 16.0, pal.accent, mut v)
+                v.text_box("st", tr_fallback(lang, "toolbar.settings", "Settings"), .Fill, .Hug, title_st)
+                action_pill_btn("sr", "Reset Defaults", false, false, pal, Msg.ResetSettings, mut v)
+                toolbar_icon_btn("sc", "x", false, pal, Msg.CloseOverlay, mut v)
+            })
+            chrome_divider_h("shd", pal, mut v)
+            v.row("set_body", ui.Box { w: .Fill, h: .Fill }, |mut v| {
+                // Left navigation rail (6 pages)
+                v.col("set_nav", ui.Box { w: .Fixed { pt: 176.0 }, h: .Fill, gap: 3.0, style: nav_st }, |mut v| {
+                    let pages: Vec<(str, str)> = [
+                        ("palette", tr_fallback(lang, "settings.appearance", "Appearance")),
+                        ("layers", tr_fallback(lang, "settings.layout", "Layout")),
+                        ("folder", tr_fallback(lang, "settings.files", "Files")),
+                        ("sliders", tr_fallback(lang, "settings.performance", "Performance")),
+                        ("keyboard", tr_fallback(lang, "settings.shortcuts", "Shortcuts")),
+                        ("info", tr_fallback(lang, "settings.about", "About")),
+                    ]
+                    for i in 0..pages.len() {
+                        let act = s.settings_page == i
+                        let nst = v.style(ui.Style {
+                            bg: .Some(if act { pal.bg_selected } else { ui.Color.clear() })
+                            hover_bg: .Some(pal.bg_hover)
+                            radius: 6.0
+                            pad: ui.Insets.xy(10.0, 7.0)
+                        })
+                        let ntxt = v.style(ui.Style { color: .Some(if act { pal.accent } else { pal.text_primary }), font: ui.Font { size_pt: 12.5 } })
+                        v.row_ix(i, ui.Box { w: .Fill, h: .Hug, gap: 8.0, align: .Center, style: nst }, |mut v| {
+                            v.on_click(Msg.SetSettingsPage { page: i })
+                            icon_text("ni", pages[i].0, 14.0, if act { pal.accent } else { pal.text_secondary }, mut v)
+                            v.text("nl", pages[i].1, ntxt)
+                        })
+                    }
+                })
+                chrome_divider_v("snd", mh - 50.0, pal, mut v)
+                // Right scrollable page (unique scroll key per page + auto-appearing scrollbar!)
+                scroll_with_bar("set_page_${s.settings_page}", ui.Box { w: .Fill, h: .Fill, gap: 8.0, pad: ui.Insets.all(18.0) }, s, pal, mut v, |mut v| {
+                    if s.settings_page == 0u64 {
+                        // APPEARANCE
+                        v.text("a_lang", "LANGUAGE", cap_st)
+                        let langs: Vec<str> = ["English (en-US)", "Português (pt-BR)"]
+                        ui.kit.segments(mut v, "sg_lang", langs.view_of(), if lang == Lang.PtBR { 1u64 } else { 0u64 }, 300.0, ui_tokens_theme(pal), |idx| {
+                            Msg.SetLang { lang: if idx == 1u64 { Lang.PtBR } else { Lang.EnUS } }
+                        })
+                        chrome_divider_h("ad1", pal, mut v)
+                        v.text("a_th", "THEME (14 BUILT-IN)", cap_st)
+                        v.col("th_grid", ui.Box { w: .Fill, h: .Hug, gap: 6.0 }, |mut v| {
+                            for r in 0..5u64 {
+                                v.row_ix(r, ui.Box { w: .Fill, h: .Hug, gap: 6.0 }, |mut v| {
+                                    for c in 0..3u64 {
+                                        let idx = r * 3u64 + c
+                                        if idx < THEME_COUNT {
+                                            let p = palette_at(idx)
+                                            let act = s.theme_idx == idx
+                                            let tst = v.style(ui.Style {
+                                                bg: .Some(if act { pal.bg_selected } else { pal.bg_elevated })
+                                                hover_bg: .Some(pal.bg_hover)
+                                                border_w: if act { 1.5 } else { 1.0 }
+                                                border: .Some(if act { pal.accent } else { pal.border_subtle })
+                                                radius: 6.0
+                                                pad: ui.Insets.xy(8.0, 6.0)
+                                            })
+                                            v.row_ix(c, ui.Box { w: .Fill, h: .Hug, gap: 6.0, align: .Center, style: tst }, |mut v| {
+                                                v.on_click(Msg.SelectTheme { idx })
+                                                let dot = v.style(ui.Style { bg: .Some(p.accent), radius: 5.0 })
+                                                v.rect("d", ui.Box { w: .Fixed { pt: 10.0 }, h: .Fixed { pt: 10.0 }, style: dot })
+                                                v.text("n", p.name, lbl_st)
+                                            })
+                                        }
+                                    }
+                                })
+                            }
+                        })
+                        chrome_divider_h("ad2", pal, mut v)
+                        v.text("a_ac", "CUSTOM ACCENT COLOR", cap_st)
+                        v.row("ac_r", ui.Box { w: .Fill, h: .Hug, gap: 5.0, align: .Center }, |mut v| {
+                            action_pill_btn("ac_def", "Theme Default", e.accent_rgb == 0u32, false, pal, Msg.SetCustomAccent { rgb: 0u32 }, mut v)
+                            for i in 0..10u64 {
+                                let rgb = swatch_rgb(i)
+                                let act = e.accent_rgb == rgb
+                                let sw_st = v.style(ui.Style {
+                                    bg: .Some(color_from_rgb(rgb))
+                                    border_w: if act { 2.0 } else { 1.0 }
+                                    border: .Some(if act { pal.text_primary } else { pal.border_subtle })
+                                    radius: 5.0
+                                })
+                                v.button_box("ac_${i}", "", .Fixed { pt: 22.0 }, .Fixed { pt: 22.0 }, sw_st, Msg.SetCustomAccent { rgb })
+                            }
+                        })
+                        chrome_divider_h("ad3", pal, mut v)
+                        v.text("a_ic", "ICON PACK (11 PACKS — LVGL + 3D + OBSIDIAN)", cap_st)
+                        v.col("ip_grid", ui.Box { w: .Fill, h: .Hug, gap: 6.0 }, |mut v| {
+                            for r in 0..3u64 {
+                                v.row_ix(r, ui.Box { w: .Fill, h: .Hug, gap: 6.0 }, |mut v| {
+                                    for c in 0..4u64 {
+                                        let idx = r * 4u64 + c
+                                        if idx < ICON_PACK_COUNT {
+                                            let act = s.icon_pack == idx
+                                            action_pill_btn("ip_${idx}", icon_pack_label(idx), act, false, pal, Msg.SelectIconPack { idx }, mut v)
+                                        }
+                                    }
+                                })
+                            }
+                        })
+                        setting_switch_row("sw_appic", "Use Light App Icon", "Switch header logo between dark and light variants", e.app_icon_light, pal, Msg.ToggleAppIconLight, mut v)
+                        setting_switch_row("sw_typic", "Typical Filetype Icons", "Use bundled filetype PNG icon packs (off = vector icons)", e.typical_icons, pal, Msg.ToggleTypicalIcons, mut v)
+                        v.text("a_tt", "TERMINAL THEME", cap_st)
+                        let tts: Vec<str> = ["Auto", "Dark", "Light", "Solarized", "Matrix"]
+                        ui.kit.segments(mut v, "sg_tt", tts.view_of(), e.terminal_theme % 5u64, 380.0, ui_tokens_theme(pal), |idx| Msg.SetTerminalTheme { idx })
+                        chrome_divider_h("ad4", pal, mut v)
+                        v.text("a_dn", "DENSITY & TYPOGRAPHY", cap_st)
+                        let dens: Vec<str> = ["Compact", "Default", "Comfortable"]
+                        ui.kit.segments(mut v, "sg_dn", dens.view_of(), e.density, 320.0, ui_tokens_theme(pal), |idx| Msg.SetDensity { idx })
+                        v.row("f_r", ui.Box { w: .Fill, h: .Hug, gap: 8.0 }, |mut v| {
+                            v.field("ff", "UI Font family", e.font_family, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 30.0 }, style: fld_st }, |move t| Msg.SetFontFamily { text: t })
+                            v.field("mf", "Mono font", e.mono_font, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 30.0 }, style: fld_st }, |move t| Msg.SetMonoFont { text: t })
+                        })
+                        setting_slider_row("sl_fs", "Font size", "${e.font_size} pt", e.font_size.to_f32(), 10.0, 20.0, 1.0, pal, |val| Msg.SetFontSize { sz: val }, mut v)
+                        setting_slider_row("sl_op", "Window opacity", "${e.opacity_pct}%", e.opacity_pct.to_f32(), 60.0, 100.0, 1.0, pal, |val| Msg.SetOpacity { pct: val }, mut v)
+                        setting_switch_row("sw_th", "Show Thumbnails", "Decode image thumbnails in views", e.show_thumbs, pal, Msg.ToggleThumbs, mut v)
+                        setting_switch_row("sw_rm", "Reduce Motion", "Minimize transitions and animations", e.reduce_motion, pal, Msg.ToggleReduceMotion, mut v)
+                    } else if s.settings_page == 1u64 {
+                        // LAYOUT
+                        v.text("l_h", "WINDOW & WORKSPACE LAYOUT", cap_st)
+                        setting_switch_row("sw_rs", "Restore Session on Launch", "Reopen previous tabs and splits", e.restore_session, pal, Msg.ToggleRestoreSession, mut v)
+                        setting_switch_row("sw_sb", "Show Sidebar", "Display Places, Bookmarks and Drives", s.show_sidebar, pal, Msg.ToggleSidebar, mut v)
+                        setting_switch_row("sw_sbt", "Sidebar Tree Navigator", "Browse folders in an expandable directory tree in the sidebar", e.sidebar_tree, pal, Msg.ToggleSidebarTree, mut v)
+                        setting_switch_row("sw_sbr", "Sidebar on Right", "Move sidebar to the right edge", e.sidebar_right, pal, Msg.ToggleSidebarRight, mut v)
+                        setting_switch_row("sw_pv", "Show Preview Panel", "Display file preview pane on the right", s.show_preview, pal, Msg.TogglePreview, mut v)
+                        setting_switch_row("sw_ds", "Desktop Shortcut", "Create or remove Sucuri shortcut on ~/Desktop", e.desktop_shortcut, pal, Msg.ToggleDesktopShortcut, mut v)
+                        chrome_divider_h("ld1", pal, mut v)
+                        v.text("l_tb", "TOOLBAR & RIBBON", cap_st)
+                        let tb: Vec<str> = ["Full Ribbon", "Minimal Bar"]
+                        ui.kit.segments(mut v, "sg_tb", tb.view_of(), if s.minimal_ribbon { 1u64 } else { 0u64 }, 280.0, ui_tokens_theme(pal), |idx| {
+                            if (idx == 1u64) != s.minimal_ribbon { Msg.ToggleMinimalRibbon } else { Msg.Noop }
+                        })
+                        setting_switch_row("sw_rc", "Ribbon Collapsed", "Collapse ribbon strip until tab clicked", e.ribbon_collapsed, pal, Msg.ToggleRibbonCollapsed, mut v)
+                        let rd: Vec<str> = ["Simplified", "Classic"]
+                        ui.kit.segments(mut v, "sg_rd", rd.view_of(), if e.ribbon_classic { 1u64 } else { 0u64 }, 260.0, ui_tokens_theme(pal), |idx| {
+                            if (idx == 1u64) != e.ribbon_classic { Msg.ToggleRibbonDensity } else { Msg.Noop }
+                        })
+                        chrome_divider_h("ld2", pal, mut v)
+                        v.text("l_vw", "INTERACTION & DEFAULT VIEW", cap_st)
+                        let vw: Vec<str> = ["List", "Details", "Grid", "Columns", "Tree"]
+                        ui.kit.segments(mut v, "sg_vw", vw.view_of(), e.default_view, 420.0, ui_tokens_theme(pal), |idx| Msg.SetDefaultView { idx })
+                        setting_switch_row("sw_sc", "Single-click to Open", "Open items on single click instead of double click", e.single_click, pal, Msg.ToggleSingleClick, mut v)
+                        setting_switch_row("sw_fc", "Show Folder Item Counts", "Display child counts for folders", e.folder_counts, pal, Msg.ToggleFolderCounts, mut v)
+                        setting_switch_row("sw_fsz", "Recursive Folder Sizes", "Calculate recursive sizes for folders automatically", e.folder_sizes, pal, Msg.ToggleFolderSizes, mut v)
+                        setting_switch_row("sw_cw", "Ctrl+Wheel Grid Zoom", "Resize grid cards with mouse wheel", e.ctrl_wheel_zoom, pal, Msg.ToggleCtrlWheelZoom, mut v)
+                        setting_switch_row("sw_ic", "New Tabs Inherit Pane Color", "Propagate tint override to new tabs", e.inherit_color, pal, Msg.ToggleInheritColor, mut v)
+                    } else if s.settings_page == 2u64 {
+                        // FILES
+                        v.text("f_h", "FILES, TRASH & FORMATTING", cap_st)
+                        setting_switch_row("sw_hd", "Show Hidden Files", "Display dotfiles and hidden directories", s.show_hidden, pal, Msg.ToggleHidden, mut v)
+                        setting_switch_row("sw_sy", "Show System Files", "Include system/virtual entries", e.show_system, pal, Msg.ToggleShowSystem, mut v)
+                        setting_switch_row("sw_tr", "Use Trash by Default", "Delete moves items to Freedesktop Trash", e.use_trash, pal, Msg.ToggleUseTrash, mut v)
+                        setting_switch_row("sw_cd", "Confirm Permanent Delete", "Ask before deleting permanently", s.confirm_delete, pal, Msg.ToggleConfirmDelete, mut v)
+                        setting_switch_row("sw_df", "Sort Folders First", "Keep directories grouped above files", e.sort_folders_first, pal, Msg.ToggleSortFoldersFirst, mut v)
+                        setting_switch_row("sw_dh", "Spring-loaded Drag Hover", "Open folders when hovering during drag", e.dnd_hover, pal, Msg.ToggleDndHover, mut v)
+                        setting_switch_row("sw_mx", "Extra Mouse Buttons", "Map Back/Forward mouse side buttons", e.mouse_extra, pal, Msg.ToggleMouseExtra, mut v)
+                        setting_switch_row("sw_dm", "Default File Manager", "Register Sucuri for folder links", e.default_manager, pal, Msg.ToggleDefaultManager, mut v)
+                        chrome_divider_h("fd1", pal, mut v)
+                        v.text("f_cf", "TRANSFER CONFLICT POLICY", cap_st)
+                        let cfs: Vec<str> = ["Ask", "Skip", "Overwrite", "Keep Both"]
+                        ui.kit.segments(mut v, "sg_cf", cfs.view_of(), e.conflict_policy, 380.0, ui_tokens_theme(pal), |idx| Msg.SetConflictPolicy { idx })
+                        setting_switch_row("sw_si", "SI Size Units (1000 bytes = 1 KB)", "Off uses binary KiB/MiB/GiB (1024)", e.size_unit_si, pal, Msg.ToggleSizeUnit, mut v)
+                        v.text("f_dfmt", "DATE FORMAT", cap_st)
+                        let dfmts: Vec<str> = ["ISO", "DD/MM", "MM/DD", "Date", "Short", "Full"]
+                        ui.kit.segments(mut v, "sg_df", dfmts.view_of(), e.date_format, 440.0, ui_tokens_theme(pal), |idx| Msg.SetDateFormat { idx })
+                        v.text("f_cp", "DEFAULT COMPRESSION", cap_st)
+                        let cps: Vec<str> = ["zip", "tar.gz", "tar.xz", "tar.zst", "7z"]
+                        ui.kit.segments(mut v, "sg_cp", cps.view_of(), e.default_comp, 400.0, ui_tokens_theme(pal), |idx| Msg.SetDefaultComp { idx })
+                    } else if s.settings_page == 3u64 {
+                        // PERFORMANCE
+                        v.text("p_h", "PERFORMANCE & INDEXING", cap_st)
+                        setting_switch_row("sw_pfsz", "Recursive Folder Size Calculation", "Toggle automatic recursive folder size display on/off", e.folder_sizes, pal, Msg.ToggleFolderSizes, mut v)
+                        let sm: Vec<str> = ["Manual", "Active Dir", "Background"]
+                        ui.kit.segments(mut v, "sg_sm", sm.view_of(), e.size_mode, 340.0, ui_tokens_theme(pal), |idx| Msg.SetSizeMode { idx })
+                        let sd_lbl = if e.sizer_depth == 0u64 { "Unlimited" } else { "${e.sizer_depth} levels" }
+                        setting_slider_row("sl_dp", "Recursion depth (0=unlimited)", sd_lbl, e.sizer_depth.to_f32(), 0.0, 16.0, 1.0, pal, |val| Msg.SetSizerDepth { idx: val.to_u64() }, mut v)
+                        setting_slider_row("sl_wk", "Sizer speed (entries/frame)", "${e.sizer_workers}×", e.sizer_workers.to_f32(), 1.0, 16.0, 1.0, pal, |val| Msg.SetSizerWorkers { val }, mut v)
+                        setting_slider_row("sl_tl", "Transfer limit (0=off)", "${e.transfer_limit_mb} MB/s", e.transfer_limit_mb.to_f32(), 0.0, 500.0, 5.0, pal, |val| Msg.SetTransferLimit { val }, mut v)
+                        setting_slider_row("sl_tc", "Thumb cache", "${e.thumb_cache_mb} MB", e.thumb_cache_mb.to_f32(), 16.0, 1024.0, 16.0, pal, |val| Msg.SetThumbCache { val }, mut v)
+                        setting_switch_row("sw_ix", "Enable Search Index", "Cache entries for Global Finder (Ctrl+P)", e.search_index, pal, Msg.ToggleSearchIndex, mut v)
+                        v.text("p_sr", "SEARCH ROOTS (COMMA SEPARATED)", cap_st)
+                        v.field("sr_f", "/home/user, /data", e.search_roots, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 32.0 }, style: fld_st }, |move t| Msg.SetSearchRoots { text: t })
+                        v.text("p_ig", "IGNORED DIRECTORIES", cap_st)
+                        v.field("ig_f", ".git,node_modules,target", e.ignore_dirs, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 32.0 }, style: fld_st }, |move t| Msg.SetIgnoreDirs { text: t })
+                    } else if s.settings_page == 4u64 {
+                        // SHORTCUTS
+                        v.text("sc_h", "SHORTCUT PROFILE", cap_st)
+                        let sp: Vec<str> = ["Default", "Finder", "Vim"]
+                        ui.kit.segments(mut v, "sg_sp", sp.view_of(), e.shortcut_profile, 300.0, ui_tokens_theme(pal), |idx| Msg.SetShortcutProfile { idx })
+                        v.row("sc_ex", ui.Box { w: .Fill, h: .Hug, gap: 8.0 }, |mut v| {
+                            v.field("et", "External terminal", e.ext_terminal, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 30.0 }, style: fld_st }, |move t| Msg.SetExtTerminal { text: t })
+                            v.field("ee", "External editor", e.ext_editor, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 30.0 }, style: fld_st }, |move t| Msg.SetExtEditor { text: t })
+                        })
+                        chrome_divider_h("scd", pal, mut v)
+                        v.row("sc_hdr", ui.Box { w: .Fill, h: .Hug, align: .Center }, |mut v| {
+                            v.text_box("sl", "KEYBINDINGS (${s.shortcuts.len()} ACTIONS)", .Fill, .Hug, cap_st)
+                            action_pill_btn("sc_clr", "Clear Custom", false, false, pal, Msg.ClearCustomBindings, mut v)
+                        })
+                        v.col("sc_list", ui.Box { w: .Fill, h: .Hug, gap: 2.0 }, |mut v| {
+                            for i in 0..s.shortcuts.len() {
+                                let sb = s.shortcuts[i]
+                                let rec = s.shortcut_recording == i.to_i64()
+                                v.row_ix(i, ui.Box { w: .Fill, h: .Fixed { pt: 28.0 }, gap: 8.0, align: .Center, pad: ui.Insets.xy(6.0, 0.0) }, |mut v| {
+                                    v.text_box("sl", sb.label, .Fill, .Hug, lbl_st)
+                                    ui.kit.kbd(mut v, "sk", if rec { "Press key…" } else { sb.keys }, ui_tokens_theme(pal))
+                                    action_pill_btn("sb", if rec { "Cancel" } else { "Edit" }, rec, false, pal, Msg.StartRecordShortcut { idx: i }, mut v)
+                                })
+                            }
+                        })
+                    } else {
+                        // ABOUT
+                        v.col("ab", ui.Box { w: .Fill, h: .Hug, gap: 10.0, pad: ui.Insets.all(10.0) }, |mut v| {
+                            let logo_id = if e.app_icon_light { s.icons.app_light } else { s.icons.app_dark }
+                            if logo_id.raw != 0u32 {
+                                v.image("ab_lg", ui.Size { w: 56.0, h: 56.0 }, logo_id)
+                            }
+                            v.text("ab_t", "Sucuri File Manager — Native Blood UI", title_st)
+                            v.text("ab_v", "Pure Blood 0.0.26 + wgpu-native v29 Vulkan + Lucide vector icon font", lbl_st)
+                            v.text("ab_i", "14 themes • 11 icon packs • 842 i18n keys (en-US / pt-BR) • PTY Terminal • Transfer Queue • Recursive splits", muted_st)
+                            chrome_divider_h("abd", pal, mut v)
+                            v.text("ab_p", "Config directory: ${config_dir()}", mono_st)
+                            v.text("ab_h", "Home: ${s.home_path}", mono_st)
+                            v.row("ab_b", ui.Box { w: .Fill, h: .Hug, gap: 8.0 }, |mut v| {
+                                action_pill_btn("ab_clr_bm", "Clear Bookmarks", false, false, pal, Msg.ClearBookmarks, mut v)
+                                action_pill_btn("ab_clr_st", "Clear Starred", false, false, pal, Msg.ClearStarred, mut v)
+                                action_pill_btn("ab_nw", "New Window", true, false, pal, Msg.WinNewWindow, mut v)
+                            })
+                        })
+                    }
+                })
+            })
+        })
+    })
+}

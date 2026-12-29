@@ -1,0 +1,100 @@
+namespace sucuri_bridge
+
+test "percent encoding and gtk bookmark parsing" {
+    let enc = percent_encode_path("/tmp/a b/ç %#.png")
+    assert enc.starts_with("/tmp/a%20b/")
+    assert !enc.contains(" ")
+    assert percent_decode(enc) == "/tmp/a b/ç %#.png"
+
+    let parsed = parse_gtk_bookmark_line("file:///home/u/My%20Docs Label with spaces")
+    if parsed is .Some(b) {
+        assert b.path == "/home/u/My Docs"
+        assert b.label == "Label with spaces"
+    } else {
+        assert false
+    }
+    assert parse_gtk_bookmark_line("# comment") is .None
+    let smb = parse_gtk_bookmark_line("sftp://host/path Stuff")
+    if smb is .Some(s) {
+        assert s.path == "sftp://host/path"
+        assert s.label == "Stuff"
+    } else {
+        assert false
+    }
+}
+
+test "clipboard uri parsing and cut header" {
+    let paths: Vec<str> = Vec.new()
+    paths.push("/tmp/My File é.txt")
+    paths.push("/tmp/second#file&name.txt")
+    let uris = file_paths_to_list(paths)
+    assert uris.contains("%")
+    let parsed = parse_clipboard_uris(uris)
+    assert parsed.len() == 2u64
+    assert parsed[0] == paths[0]
+    assert parsed[1] == paths[1]
+    let with_header = "cut\r\n# comment\r\n${uris}"
+    assert parse_clipboard_uris(with_header).len() == 2u64
+    assert clipboard_gnome_cut(with_header) == .Some(true)
+    assert clipboard_gnome_cut("copy\n${uris}") == .Some(false)
+    assert clipboard_gnome_cut("# comment\n${uris}") == .None
+}
+
+test "search type matching and fuzzy names" {
+    assert search_type_match("a.png", false, "images")
+    assert search_type_match("clip.mp4", false, "videos")
+    assert !search_type_match("a.png", false, "documents")
+    assert search_type_match("dir", true, "folders")
+    assert !search_type_match("dir", true, "images")
+    assert fuzzy_name_match("bridge_controller.blood", "brctl")
+    assert !fuzzy_name_match("abc", "xyz")
+}
+
+test "drive filters" {
+    assert drive_is_virtual("tmpfs")
+    assert drive_is_virtual("overlay")
+    assert drive_is_system_mount("/proc")
+    assert !drive_is_system_mount("/")
+    assert !drive_is_system_mount("/media/u/USB")
+    assert drive_name_fixed("/run/media/u/CD", "/dev/sr0", "") == "CD"
+    assert drive_name_fixed("/", "/dev/sda2", "") == "System (/dev/sda2)"
+}
+
+test "image and archive helpers" {
+    assert thumb_kind("a.PNG") == "raster"
+    assert thumb_kind("a.svg") == "svg"
+    assert thumb_kind("a.pdf") == "pdf"
+    assert thumb_kind("a.mkv") == "video"
+    assert thumb_kind("a.zzz") == "unsupported"
+    assert archive_format_of("x.tar.gz", "") == "tar.gz"
+    assert archive_format_of("x.7z", "") == "7z"
+    assert archive_format_of("x.zip", "") == "zip"
+    assert archive_ext_for_format("tar.xz") == ".tar.xz"
+}
+
+
+test "legacy method aliases and bitmap formatting" {
+    assert normalize_method("fs.readText") == "fs.read_text"
+    assert normalize_method("config.getSettings") == "config.get_settings"
+    assert normalize_method("system.getBookmarks") == "system.get_bookmarks"
+    assert normalize_method("pdf.renderPage") == "pdf.render_page"
+    assert normalize_method("ui.navigate") == "ui.navigate"
+    assert format_bitrate(1500000i64) == "1.50 Mbps"
+    assert format_bitrate(128000i64) == "128 kbps"
+    assert format_duration(3723000i64) == "1:02:03"
+    assert format_duration(65000i64) == "1:05"
+}
+
+test "file uri conversion and traversal guard" {
+    assert path_to_file_uri("/tmp/a b/ç.png") == "file:///tmp/a%20b/%C3%A7.png"
+    let p = clipboard_file_uri_to_path("file:///tmp/a%20b.txt?x=1")
+    if p is .Some(v) {
+        assert v == "/tmp/a b.txt"
+    } else {
+        assert false
+    }
+    let bad = try { safe_extract_path("/tmp/out", "../evil")?; false } catch { BridgeError { .. } => true }
+    assert bad
+    let ok = safe_extract_path("/tmp/out", "sub/file.txt")?
+    assert ok == "/tmp/out/sub/file.txt"
+}

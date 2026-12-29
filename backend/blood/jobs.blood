@@ -1,0 +1,682 @@
+namespace sucuri_bridge
+
+// ---------- search ----------
+
+fn search_type_match(name: str, is_dir: bool, filter_in: str) -> bool {
+    let filter = lower(filter_in.trim())
+    if filter.is_empty() || filter == "all" { return true }
+    if filter == "folders" { return is_dir }
+    if is_dir { return false }
+    let ext = lower(file_ext(name))
+    if filter == "audio" { return in_list(ext, ["mp3", "wav", "flac", "ogg", "oga", "m4a", "aac", "opus", "aif", "aiff", "wma", "ape"]) }
+    if filter == "documents" { return in_list(ext, ["doc", "docx", "docm", "odt", "odg", "rtf", "txt", "md", "markdown", "epub"]) }
+    if filter == "images" { return in_list(ext, ["png", "jpg", "jpeg", "jfif", "gif", "webp", "bmp", "ico", "svg", "avif", "tif", "tiff", "heic", "heif", "jxl", "ppm", "pgm", "pbm", "tga", "jp2", "dds", "exr"]) }
+    if filter == "pdf" { return ext == "pdf" }
+    if filter == "spreadsheets" { return in_list(ext, ["xls", "xlsx", "xlsm", "ods", "csv"]) }
+    if filter == "text" { return in_list(ext, ["txt", "md", "markdown", "log", "csv", "json", "xml", "yaml", "yml", "toml", "ini", "conf", "cfg", "c", "h", "cc", "cpp", "hpp", "py", "go", "rs", "js", "ts", "html", "css", "sh", "bash", "zsh", "tex"]) }
+    if filter == "videos" { return in_list(ext, ["mp4", "mkv", "avi", "mov", "webm", "m4v", "wmv", "mpg", "mpeg", "3gp", "ts", "m2ts", "ogv", "flv"]) }
+    true
+}
+
+fn content_snippet_bytes(data: [u8], query: str) -> str {
+    let q = lower(query.trim())
+    if q.is_empty() { return "" }
+    let text = std.text.from_utf8_lossy(data)
+    for raw in text.split("\n") {
+        if lower(raw.clone()).contains(q.clone()) {
+            let t = raw.trim()
+            if t.len() > 200u64 { return t[0..200u64].clone() }
+            return t.clone()
+        }
+    }
+    ""
+}
+
+fn looks_binary_bytes(data: [u8]) -> bool {
+    let limit = std.num.min(data.len, 8192u64)
+    for i in 0..limit {
+        if data[i] == 0u8 { return true }
+    }
+    false
+}
+
+fn fuzzy_name_match(name: str, query: str) -> bool {
+    let n = lower(name)
+    let q = lower(query.trim())
+    if q.is_empty() { return true }
+    if n.contains(q.clone()) { return true }
+    let qi = 0u64
+    for i in 0..n.len() {
+        if qi < q.len() && n.byte(i) == q.byte(qi) { qi += 1u64 }
+    }
+    qi == q.len()
+}
+
+fn search_process_entry(
+    mut hits: Vec<std.json.Value>,
+    path: str,
+    name: str,
+    st: std.sys.Stat,
+    query: str,
+    mode: str,
+    filter: str,
+) needs { std.sys.Fs } {
+    if !search_type_match(name.clone(), st.kind == .Dir, filter) { return }
+    let modified = st.modified.ns / 1000000i64
+    let size = if st.kind == .Dir { 0i64 } else { st.len.to_i64() }
+    if mode == "content" {
+        if st.kind == .Dir || st.len > 2097152u64 { return }
+        let data = choose_data(path.clone())
+        if data is .None { return }
+        let d = data ?? Vec.new()
+        if looks_binary_bytes(d.view_of()) { return }
+        let q = lower(query.trim())
+        if q.is_empty() { return }
+        let content = std.text.from_utf8_lossy(d.view_of())
+        if !lower(content).contains(q) { return }
+        let snippet = content_snippet_bytes(d.view_of(), query)
+        hits.push(jobj([
+            ("path", jstr(path.clone())),
+            ("name", jstr(name.clone())),
+            ("isDir", jbool(false)),
+            ("size", ji64(size)),
+            ("modified", ji64(modified)),
+            ("snippet", jstr(snippet)),
+        ]))
+    } else {
+        if !fuzzy_name_match(name.clone(), query) { return }
+        hits.push(jobj([
+            ("path", jstr(path.clone())),
+            ("name", jstr(name.clone())),
+            ("isDir", jbool(st.kind == .Dir)),
+            ("size", ji64(size)),
+            ("modified", ji64(modified)),
+        ]))
+    }
+}
+
+fn choose_data(path: str) -> Option<Vec<u8>> needs { std.sys.Fs } {
+    fs_read(path)
+}
+
+fn walk_search(
+    mut hits: Vec<std.json.Value>,
+    root: str,
+    query: str,
+    recursive: bool,
+    mode: str,
+    filter: str,
+    finder: bool,
+) needs { std.sys.Fs, std.sys.Env } {
+    let des = try { std.sys.Fs.list(root.clone())? } catch { std.sys.IoError { .. } => return }
+    for de in des {
+        if finder && hits.len() >= 60u64 { return }
+        let full = join_path(root.clone(), de.name.clone())
+        let st = try { std.sys.Fs.lstat(full.clone())? } catch { std.sys.IoError { .. } => continue }
+        search_process_entry(mut hits, full.clone(), de.name.clone(), st, query.clone(), mode.clone(), filter.clone())
+        if finder && hits.len() >= 60u64 { return }
+        if st.kind == .Dir && recursive {
+            walk_search(mut hits, full, query.clone(), recursive, mode.clone(), filter.clone(), finder)
+        }
+    }
+}
+
+pub fn handle_search_start(mut state: BridgeState, params: std.json.Value) -> std.json.Value needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } fails { BridgeError } {
+    let job_id = vstr(params, "job_id")
+    if job_id.is_empty() {
+        if state.worker_mode && !state.current_request_id.is_empty() {
+            job_id = state.current_request_id.clone()
+        } else {
+            state.job_seq += 1i64
+            job_id = "search-${state.job_seq}"
+        }
+    }
+    let root0 = vfirst(params, ["root", "path"])
+    let root = if root0.is_empty() { home_dir() } else { root0 }
+    let query = vstr(params, "query")
+    let recursive = vbool(params, "recursive", true)
+    let mode = lower(vstr(params, "mode").trim())
+    if mode != "content" { mode = "names" }
+    let filter = lower(vstr(params, "type_filter").trim())
+    let hits: Vec<std.json.Value> = []
+    if !query.is_empty() && fs_exists(root.clone()) {
+        let st_opt: Option<std.sys.Stat> = try { Option.Some(std.sys.Fs.lstat(root.clone())?) } catch { std.sys.IoError { .. } => Option.None }
+        if st_opt is .Some(st) {
+            if st.kind == .Dir {
+                walk_search(mut hits, root.clone(), query.clone(), recursive, mode.clone(), filter.clone(), false)
+            } else {
+                search_process_entry(mut hits, root.clone(), base_name(root.clone()), st, query.clone(), mode.clone(), filter.clone())
+            }
+        }
+    }
+    emit(mut state, "bridge.search_batch", jobj([
+        ("job_id", jstr(job_id)),
+        ("hits", jlist(hits)),
+        ("done", jbool(true)),
+    ]))
+    jobj([])
+}
+
+pub fn handle_global_find(mut state: BridgeState, params: std.json.Value) -> std.json.Value needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } fails { BridgeError } {
+    let query = vstr(params, "query")
+    if query.is_empty() {
+        emit(mut state, "bridge.global_finder_results", jobj([("paths", jarr_str(Vec.new()))]))
+        return jobj([])
+    }
+    let hits: Vec<std.json.Value> = []
+    walk_search(mut hits, home_dir(), query.clone(), true, "names", "", true)
+    let paths: Vec<str> = []
+    for h in hits {
+        let p = vstr(h, "path")
+        if !p.is_empty() && paths.len() < 60u64 { paths.push(p) }
+    }
+    emit(mut state, "bridge.global_finder_results", jobj([("paths", jarr_str(paths))]))
+    jobj([])
+}
+
+// ---------- sizer ----------
+
+pub struct ScanAcc {
+    pub total: i64,
+    pub files: i64,
+    pub dirs: i64,
+    pub entries_seen: i64,
+    pub max_entries: i64,
+    pub max_depth: i64,
+    pub deadline_ns: u64,
+    pub state: str,
+    pub truncated: bool,
+}
+
+fn sizer_ignored(name: str, ignore: Vec<str>) -> bool {
+    if name == "." || name == ".." || name == "lost+found" || eq_ci(name, "$$RECYCLE.BIN") || eq_ci(name, "System Volume Information") || name.starts_with(".Trash") { return true }
+    for x in ignore { if x == name { return true } }
+    false
+}
+
+fn pseudo_path(path: str) -> bool {
+    for p in ["/proc", "/sys", "/dev", "/snap", "/run/user", "/run/systemd", "/var/lib/docker", "/var/lib/containers"] {
+        if path == p || path.starts_with("${p}/") { return true }
+    }
+    false
+}
+
+fn scan_dir(mut acc: ScanAcc, path: str, depth: i64, ignore: Vec<str>) needs { std.sys.Fs, std.sys.Clock } {
+    if acc.truncated { return }
+    if std.sys.Clock.now() > acc.deadline_ns || acc.entries_seen >= acc.max_entries {
+        acc.truncated = true
+        acc.state = "truncated"
+        return
+    }
+    let des = try { std.sys.Fs.list(path.clone())? } catch { std.sys.IoError { .. } => return }
+    for de in des {
+        if acc.truncated { return }
+        if std.sys.Clock.now() > acc.deadline_ns || acc.entries_seen >= acc.max_entries {
+            acc.truncated = true
+            acc.state = "truncated"
+            return
+        }
+        if sizer_ignored(de.name.clone(), ignore.clone()) { continue }
+        let full = join_path(path.clone(), de.name.clone())
+        if pseudo_path(full.clone()) { continue }
+        acc.entries_seen += 1i64
+        if acc.entries_seen >= acc.max_entries {
+            acc.truncated = true
+            acc.state = "truncated"
+            return
+        }
+        let st = try { std.sys.Fs.lstat(full.clone())? } catch { std.sys.IoError { .. } => continue }
+        if st.kind == .Symlink {
+            acc.files += 1i64
+            continue
+        }
+        if st.kind == .Dir {
+            acc.dirs += 1i64
+            if depth + 1i64 < acc.max_depth {
+                scan_dir(mut acc, full, depth + 1i64, ignore.clone())
+            }
+        } else {
+            acc.files += 1i64
+            acc.total += st.len.to_i64()
+        }
+    }
+}
+
+pub fn handle_sizer_request(mut state: BridgeState, params: std.json.Value) -> std.json.Value needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } fails { BridgeError } {
+    let pane = vstr(params, "pane_id")
+    if pane.is_empty() { pane = "pane-1" }
+    let paths = vstrs(params, "paths")
+    if paths.len() == 0u64 { return jobj([]) }
+    state.job_seq += 1i64
+    let _ = pane
+    let ignore_p = vstrs(params, "ignore_dirs")
+    let ignore = if ignore_p.len() > 0u64 { ignore_p } else { state.ignore_dirs.clone() }
+    let max_depth = vi64(params, "max_depth", 0)
+    if max_depth <= 0i64 || max_depth > 64i64 {
+        if state.sizer_depth > 0i64 { max_depth = state.sizer_depth } else { max_depth = 64i64 }
+    }
+    let max_entries = vi64(params, "max_entries", 200000)
+    if max_entries <= 0i64 { max_entries = 200000i64 }
+    let max_ms = vi64(params, "max_ms", 2000)
+    if max_ms <= 0i64 { max_ms = 2000i64 }
+    if max_ms > 10000i64 { max_ms = 10000i64 }
+    let now = std.sys.Clock.now()
+    let deadline = now + (max_ms.to_u64() * 1000000u64)
+    let items: Vec<std.json.Value> = []
+    for path in paths {
+        let state_txt = "done"
+        let acc = ScanAcc {
+            total: 0i64, files: 0i64, dirs: 0i64, entries_seen: 0i64,
+            max_entries: max_entries, max_depth: max_depth,
+            deadline_ns: deadline, state: state_txt, truncated: false,
+        }
+        if pseudo_path(path.clone()) {
+            acc.state = "done"
+        } else {
+            scan_dir(mut acc, path.clone(), 0i64, ignore.clone())
+            if acc.truncated { acc.state = "truncated" } else { acc.state = "done" }
+        }
+        items.push(jobj([
+            ("path", jstr(path.clone())),
+            ("total_bytes", ji64(acc.total)),
+            ("totalBytes", ji64(acc.total)),
+            ("file_count", ji64(acc.files)),
+            ("fileCount", ji64(acc.files)),
+            ("dir_count", ji64(acc.dirs)),
+            ("dirCount", ji64(acc.dirs)),
+            ("state", jstr(acc.state)),
+        ]))
+    }
+    emit(mut state, "bridge.folder_sizes", jobj([
+        ("pane_id", jstr(pane)),
+        ("items", jlist(items)),
+    ]))
+    jobj([])
+}
+
+// ---------- transfers ----------
+
+fn unique_copy_path(path: str) -> str needs { std.sys.Fs } {
+    if !fs_exists(path.clone()) { return path.clone() }
+    let dir = dir_name(path.clone())
+    let base = base_name(path.clone())
+    let ext = file_ext(base.clone())
+    let stem = if ext.is_empty() { base.clone() } else { base[0..(base.len() - ext.len() - 1u64)].clone() }
+    for i in 1i64..10000i64 {
+        let cand_name = if i == 1i64 { "${stem} (copy).${ext}" } else { "${stem} (copy ${i}).${ext}" }
+        let cand = join_path(dir.clone(), cand_name)
+        if !fs_exists(cand.clone()) { return cand }
+    }
+    join_path(dir, "${stem} (copy).${ext}")
+}
+
+fn transfer_emit_progress(mut state: BridgeState, idx: u64, job_idx: u64) needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } {
+    if job_idx >= state.transfers.len() { return }
+    let total = state.transfers[job_idx].items.len().to_i64()
+    let done = state.transfers[job_idx].done
+    let job_id = state.transfers[job_idx].id
+    let kind = state.transfers[job_idx].kind.clone()
+    let dest_dir = state.transfers[job_idx].dest_dir.clone()
+    let item_idx = done
+    if item_idx >= total { item_idx = total - 1i64 }
+    if item_idx < 0i64 { item_idx = 0i64 }
+    let src = ""
+    let label = ""
+    if item_idx.to_u64() < state.transfers[job_idx].items.len() {
+        src = state.transfers[job_idx].items[item_idx.to_u64()].0.clone()
+        label = base_name(src.clone())
+    }
+    let frac = if total > 0i64 { done.to_f64() / total.to_f64() } else { 0.0 }
+    emit(mut state, "bridge.transfer_progress", jobj([
+        ("job_id", ji64(job_id)),
+        ("jobId", ji64(job_id)),
+        ("label", jstr(label)),
+        ("kind", jstr(kind)),
+        ("destDir", jstr(dest_dir.clone())),
+        ("dest_dir", jstr(dest_dir)),
+        ("total", ji64(total)),
+        ("done", ji64(done)),
+        ("frac", jf64(frac)),
+        ("state", jstr("running")),
+        ("src", jstr(src)),
+        ("bytes", ji64(done)),
+        ("bytes_done", ji64(done)),
+    ]))
+    let _ = idx
+}
+
+fn tab_path_under(path: str, root: str) -> bool {
+    if path.is_empty() || root.is_empty() { return false }
+    let p = clean_path(path.clone())
+    let r = clean_path(root.clone())
+    if same_path(p.clone(), r.clone()) { return true }
+    let sep = if is_windows_host() { "\\" } else { "/" }
+    let prefix = if r.ends_with(sep.clone()) { r.clone() } else { "${r}${sep}" }
+    if is_windows_host() {
+        lower(p).starts_with(lower(prefix))
+    } else {
+        p.starts_with(prefix)
+    }
+}
+
+fn refresh_transfer_paths(mut state: BridgeState, dest: str, sources: Vec<str>) needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } {
+    let paths: Vec<str> = []
+    if !dest.is_empty() { paths.push(dest.clone()) }
+    for s in sources {
+        let d = dir_name(s)
+        if !d.is_empty() && d != "." { paths.push(d) }
+    }
+    if paths.len() == 0u64 {
+        refresh_all_tabs(mut state)
+        return
+    }
+    let n = state.tabs.len()
+    for i in 0..n {
+        let tab_path = state.tabs[i].path.clone()
+        let matched = false
+        for root in paths {
+            if tab_path_under(tab_path.clone(), root.clone()) {
+                matched = true
+                break
+            }
+        }
+        if matched { refresh_tab(mut state, i) }
+    }
+}
+
+fn clone_transfer(j: TransferJob) -> TransferJob {
+    let its: Vec<(str, str)> = []
+    for it in j.items { its.push((it.0.clone(), it.1.clone())) }
+    let fails: Vec<str> = []
+    for f in j.failures { fails.push(f.clone()) }
+    let srcs: Vec<str> = []
+    for s in j.sources { srcs.push(s.clone()) }
+    TransferJob {
+        id: j.id, kind: j.kind.clone(), dest_dir: j.dest_dir.clone(), items: its,
+        policy: j.policy.clone(), done: j.done, failures: fails, sources: srcs,
+        pending: j.pending, conflict_index: j.conflict_index, conflict_id: j.conflict_id.clone(),
+        paused: j.paused, cancelled: j.cancelled, running: j.running,
+        progress_started: j.progress_started, next_index: j.next_index, one_shot: j.one_shot.clone(),
+    }
+}
+
+pub fn prune_finished_transfers(mut state: BridgeState) {
+    let has_finished = false
+    for i in 0..state.transfers.len() {
+        if !state.transfers[i].running && !state.transfers[i].pending {
+            has_finished = true
+            break
+        }
+    }
+    if !has_finished { return }
+    let kept: Vec<TransferJob> = []
+    for i in 0..state.transfers.len() {
+        if state.transfers[i].running || state.transfers[i].pending {
+            kept.push(clone_transfer(state.transfers[i]))
+        }
+    }
+    state.transfers = kept
+}
+
+fn emit_transfer_done(mut state: BridgeState, job_idx: u64, cancelled: bool) needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } {
+    if job_idx >= state.transfers.len() { return }
+    let job_id = state.transfers[job_idx].id
+    let failures: Vec<std.json.Value> = []
+    for f in state.transfers[job_idx].failures { failures.push(jstr(f.clone())) }
+    let sources: Vec<str> = state.transfers[job_idx].sources.clone()
+    let dest_dir = state.transfers[job_idx].dest_dir.clone()
+    let ev = if cancelled { "bridge.transfer_cancelled" } else { "bridge.transfer_done" }
+    let stxt = if cancelled { "cancelled" } else { "done" }
+    let frac = if cancelled { 0.0 } else { 1.0 }
+    let o = jobj([
+        ("job_id", ji64(job_id)),
+        ("jobId", ji64(job_id)),
+        ("failures", jlist(failures)),
+        ("destDir", jstr(dest_dir.clone())),
+        ("dest_dir", jstr(dest_dir.clone())),
+        ("sources", jarr_str(sources.clone())),
+        ("state", jstr(stxt)),
+        ("frac", jf64(frac)),
+    ])
+    emit(mut state, ev, o)
+    refresh_transfer_paths(mut state, dest_dir, sources)
+    state.transfers[job_idx].pending = false
+    state.transfers[job_idx].running = false
+}
+
+// Advance a transfer by up to max_steps items. The state machine yields between
+// batches so pause/cancel/resolve commands can be observed while a job is active.
+fn transfer_advance(mut state: BridgeState, job_idx: u64, max_steps_in: i64) needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } {
+    if job_idx >= state.transfers.len() { return }
+    if !state.transfers[job_idx].running { return }
+    let max_steps = if max_steps_in <= 0i64 { 1i64 } else { max_steps_in }
+    let kind = state.transfers[job_idx].kind.clone()
+    let dest_dir = state.transfers[job_idx].dest_dir.clone()
+    let job_id = state.transfers[job_idx].id
+    if !state.transfers[job_idx].progress_started && state.transfers[job_idx].items.len() > 0u64 {
+        state.transfers[job_idx].progress_started = true
+        transfer_emit_progress(mut state, 0u64, job_idx)
+    }
+    let dirs_ensured = false
+    let steps = 0i64
+    while steps < max_steps {
+        if !state.transfers[job_idx].running { return }
+        if state.transfers[job_idx].cancelled {
+            emit_transfer_done(mut state, job_idx, true)
+            return
+        }
+        if state.transfers[job_idx].pending { return }
+        if state.transfers[job_idx].paused { return }
+        let i = state.transfers[job_idx].next_index
+        if i >= state.transfers[job_idx].items.len() {
+            emit_transfer_done(mut state, job_idx, false)
+            return
+        }
+        let src = state.transfers[job_idx].items[i].0.clone()
+        let dest_name = state.transfers[job_idx].items[i].1.clone()
+        let mut_dst = join_path(dest_dir.clone(), dest_name.clone())
+        let dest_exists = fs_exists(mut_dst.clone())
+        if dest_exists {
+            let mut_policy = state.transfers[job_idx].policy.clone()
+            if !state.transfers[job_idx].one_shot.is_empty() {
+                mut_policy = state.transfers[job_idx].one_shot.clone()
+            }
+            if mut_policy.is_empty() || mut_policy == "ask" {
+                let cid = "${job_id}-${i}"
+                state.transfers[job_idx].pending = true
+                state.transfers[job_idx].conflict_index = i.to_i64()
+                state.transfers[job_idx].conflict_id = cid.clone()
+                let is_dir = is_dir_path(src.clone())
+                emit(mut state, "bridge.transfer_conflict", jobj([
+                    ("job_id", ji64(job_id)),
+                    ("jobId", ji64(job_id)),
+                    ("src", jstr(src.clone())),
+                    ("destName", jstr(dest_name.clone())),
+                    ("dest_name", jstr(dest_name.clone())),
+                    ("destDir", jstr(dest_dir.clone())),
+                    ("dest_dir", jstr(dest_dir.clone())),
+                    ("isDir", jbool(is_dir)),
+                    ("conflict_id", jstr(cid)),
+                ]))
+                return
+            }
+            if mut_policy == "skip" {
+                state.transfers[job_idx].done = (i + 1u64).to_i64()
+                state.transfers[job_idx].next_index = i + 1u64
+                transfer_emit_progress(mut state, i, job_idx)
+                state.transfers[job_idx].one_shot = ""
+                steps += 1i64
+                continue
+            }
+            if mut_policy == "keep_both" {
+                mut_dst = unique_copy_path(mut_dst)
+            } else if mut_policy == "overwrite" || mut_policy == "merge" {
+                // Overwriting a directory with a file replaces it recursively,
+                // matching Go os.RemoveAll semantics for non-directory sources.
+                if fs_exists(mut_dst.clone()) && is_dir_path(mut_dst.clone()) && !is_dir_path(src.clone()) {
+                    let _ = try { std.sys.Fs.remove_tree(mut_dst.clone())?; true } catch { std.sys.IoError { .. } => false }
+                }
+            } else {
+                state.transfers[job_idx].done = (i + 1u64).to_i64()
+                state.transfers[job_idx].next_index = i + 1u64
+                transfer_emit_progress(mut state, i, job_idx)
+                state.transfers[job_idx].one_shot = ""
+                steps += 1i64
+                continue
+            }
+        }
+        if !dirs_ensured && !dest_dir.is_empty() {
+            fs_mkdir_all(dest_dir.clone())
+            dirs_ensured = true
+        }
+        let flat_dest = !dest_name.contains("/") && !dest_name.contains("\\")
+        let res: Result<(), str> = if kind == "move" {
+            try { move_path_ex(src.clone(), mut_dst.clone(), flat_dest)?; Result.Ok(()) } catch { e => Result.Err(e.message.clone()) }
+        } else {
+            try { copy_entry_ex(src.clone(), mut_dst.clone(), flat_dest)?; Result.Ok(()) } catch { e => Result.Err(e.message.clone()) }
+        }
+        let err_msg = ""
+        match res {
+            .Ok(_) => (),
+            .Err(err) => { err_msg = err.clone() }
+        }
+        if !err_msg.is_empty() {
+            state.transfers[job_idx].failures.push("${src}: ${err_msg}")
+        }
+        state.transfers[job_idx].one_shot = ""
+        state.transfers[job_idx].done = (i + 1u64).to_i64()
+        state.transfers[job_idx].next_index = i + 1u64
+        transfer_emit_progress(mut state, i, job_idx)
+        steps += 1i64
+    }
+    if state.transfers[job_idx].running && !state.transfers[job_idx].pending &&
+       state.transfers[job_idx].next_index >= state.transfers[job_idx].items.len() {
+        emit_transfer_done(mut state, job_idx, state.transfers[job_idx].cancelled)
+    }
+}
+
+pub fn transfer_cancel_target(mut state: BridgeState, target: str) -> bool {
+    if target.is_empty() { return false }
+    let id = try { std.num.parse_i64(target)? } catch { _ => 0i64 }
+    if id == 0i64 { return false }
+    for i in 0..state.transfers.len() {
+        if state.transfers[i].id == id && state.transfers[i].running {
+            state.transfers[i].cancelled = true
+            return true
+        }
+    }
+    false
+}
+
+pub fn transfer_tick(mut state: BridgeState) needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } {
+    let n = state.transfers.len()
+    for i in 0..n {
+        if state.transfers[i].running {
+            transfer_advance(mut state, i, 32i64)
+        }
+    }
+    prune_finished_transfers(mut state)
+}
+
+pub fn has_active_transfer(state: BridgeState) -> bool {
+    for i in 0..state.transfers.len() {
+        let j = state.transfers[i]
+        if !j.running { continue }
+        if j.cancelled || (!j.pending && !j.paused) { return true }
+    }
+    false
+}
+
+fn is_dir_path(path: str) -> bool needs { std.sys.Fs } {
+    let st: Option<std.sys.Stat> = try { Option.Some(std.sys.Fs.lstat(path)?) } catch { std.sys.IoError { .. } => return false }
+    if st is .Some(s) { return s.kind == .Dir }
+    false
+}
+
+pub fn handle_transfer_start_action(mut state: BridgeState, action_id: str, payload: std.json.Value) needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } {
+    let srcs0 = vstrs(payload, "srcs")
+    let items: Vec<(str, str)> = []
+    let dest_name_payload = vfirst(payload, ["dest_name", "destName"])
+    for s in srcs0 {
+        let dn = if dest_name_payload.is_empty() { base_name(s.clone()) } else { dest_name_payload.clone() }
+        items.push((s.clone(), dn))
+    }
+    let kind = vfirst(payload, ["kind", "mode"])
+    if items.len() == 0u64 && action_id == "file.paste" {
+        let (paths, cut) = read_file_clipboard()
+        for s in paths {
+            if !s.is_empty() { items.push((s.clone(), base_name(s))) }
+        }
+        if items.len() > 0u64 && kind.is_empty() && cut { kind = "move" }
+    }
+    if items.len() == 0u64 { return }
+    if kind.is_empty() { kind = "copy" }
+    state.next_transfer_id += 1i64
+    let id = state.next_transfer_id
+    let sources: Vec<str> = []
+    for it in items { sources.push(it.0.clone()) }
+    let dest_dir = vstr(payload, "dest_dir")
+    let policy = vfirst(payload, ["conflict_policy", "conflictPolicy"])
+    state.transfers.push(TransferJob {
+        id: id, kind: kind, dest_dir: dest_dir, items: items, policy: policy,
+        done: 0i64, failures: Vec.new(), sources: sources, pending: false,
+        conflict_index: -1i64, conflict_id: "", paused: false, cancelled: false,
+        running: true, progress_started: false, next_index: 0u64, one_shot: "",
+    })
+    let idx = state.transfers.len() - 1u64
+    transfer_advance(mut state, idx, 1i64)
+    prune_finished_transfers(mut state)
+}
+
+pub fn handle_transfer_control(mut state: BridgeState, params: std.json.Value) -> std.json.Value needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } fails { BridgeError } {
+    let job_id = vi64(params, "job_id", vi64(params, "jobId", 0))
+    let op = vfirst(params, ["op", "operation"])
+    if op.is_empty() || job_id == 0i64 { return jobj([]) }
+    for i in 0..state.transfers.len() {
+        if state.transfers[i].id == job_id {
+            if op == "cancel" {
+                state.transfers[i].cancelled = true
+            } else if op == "pause" {
+                state.transfers[i].paused = true
+            } else if op == "resume" {
+                state.transfers[i].paused = false
+            }
+        }
+    }
+    jobj([])
+}
+
+pub fn handle_transfer_resolve(mut state: BridgeState, params: std.json.Value) -> bool needs { std.sys.Host, std.os.Libc, NativeSys, WinSys, std.Unsafe } {
+    let job_id = vi64(params, "job_id", vi64(params, "jobId", 0))
+    let cid = vfirst(params, ["conflict_id", "conflictId"])
+    let choice0 = vfirst(params, ["choice", "action"])
+    let apply_all = vbool(params, "apply_all", vbool(params, "applyAll", false))
+    let choice = choice0
+    if choice == "cancel" { choice = "cancelled" }
+    for i in 0..state.transfers.len() {
+        if state.transfers[i].id == job_id && state.transfers[i].pending && state.transfers[i].running {
+            if !cid.is_empty() && !state.transfers[i].conflict_id.is_empty() && cid != state.transfers[i].conflict_id {
+                continue
+            }
+            let mapped = if choice == "overwrite" || choice == "merge" { "overwrite" } else if choice == "keep_both" { "keep_both" } else if choice == "skip" { "skip" } else { "skip" }
+            if choice == "cancelled" {
+                state.transfers[i].cancelled = true
+                state.transfers[i].pending = false
+                state.transfers[i].running = false
+                emit_transfer_done(mut state, i, true)
+                prune_finished_transfers(mut state)
+                return true
+            }
+            if apply_all {
+                state.transfers[i].policy = mapped.clone()
+            } else {
+                state.transfers[i].one_shot = mapped.clone()
+            }
+            state.transfers[i].pending = false
+            transfer_advance(mut state, i, 1i64)
+            prune_finished_transfers(mut state)
+            return true
+        }
+    }
+    false
+}

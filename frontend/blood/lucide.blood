@@ -1,0 +1,171 @@
+namespace sucuri_ui
+
+pub const LUCIDE_FACE: u8 = 16u8
+pub const MONO_FACE: u8 = 17u8
+pub const SANS_BOLD_FACE: u8 = 18u8
+pub const SYMBOL_FACE: u8 = 19u8
+
+pub fn lucide_glyph(name: str) -> str {
+    if name == "alert" { return "" }
+    if name == "arrow_down" { return "" }
+    if name == "arrow_left" { return "" }
+    if name == "arrow_right" { return "" }
+    if name == "arrow_up" { return "" }
+    if name == "arrow_up_down" { return "" }
+    if name == "audio" { return "" }
+    if name == "backspace" { return "" }
+    if name == "bars" { return "" }
+    if name == "battery_1" { return "" }
+    if name == "battery_2" { return "" }
+    if name == "battery_3" { return "" }
+    if name == "battery_empty" { return "" }
+    if name == "battery_full" { return "" }
+    if name == "bell" { return "" }
+    if name == "bluetooth" { return "" }
+    if name == "bullet" { return "" }
+    if name == "call" { return "" }
+    if name == "charge" { return "" }
+    if name == "check" { return "" }
+    if name == "chevron_down" { return "" }
+    if name == "chevron_left" { return "" }
+    if name == "chevron_right" { return "" }
+    if name == "chevron_up" { return "" }
+    if name == "clipboard" { return "" }
+    if name == "clock" { return "" }
+    if name == "close" { return "" }
+    if name == "columns" { return "" }
+    if name == "command" { return "" }
+    if name == "copy" { return "" }
+    if name == "cut" { return "" }
+    if name == "download" { return "" }
+    if name == "drive" { return "" }
+    if name == "edit" { return "" }
+    if name == "eject" { return "" }
+    if name == "envelope" { return "" }
+    if name == "eye" { return "" }
+    if name == "eye_close" { return "" }
+    if name == "eye_off" { return "" }
+    if name == "eye_open" { return "" }
+    if name == "file" { return "" }
+    if name == "file_archive" { return "" }
+    if name == "file_audio" { return "" }
+    if name == "file_code" { return "" }
+    if name == "file_image" { return "" }
+    if name == "file_plus" { return "" }
+    if name == "file_text" { return "" }
+    if name == "file_video" { return "" }
+    if name == "folder" { return "" }
+    if name == "folder_open" { return "" }
+    if name == "folder_plus" { return "" }
+    if name == "globe" { return "" }
+    if name == "gps" { return "" }
+    if name == "grid" { return "" }
+    if name == "hard_drive" { return "" }
+    if name == "hash" { return "" }
+    if name == "home" { return "" }
+    if name == "image" { return "" }
+    if name == "info" { return "" }
+    if name == "keyboard" { return "" }
+    if name == "layers" { return "" }
+    if name == "link" { return "" }
+    if name == "list" { return "" }
+    if name == "locate" { return "" }
+    if name == "loop" { return "" }
+    if name == "minus" { return "" }
+    if name == "monitor" { return "" }
+    if name == "mute" { return "" }
+    if name == "new_line" { return "" }
+    if name == "next" { return "" }
+    if name == "palette" { return "" }
+    if name == "panel_top" { return "" }
+    if name == "paste" { return "" }
+    if name == "pause" { return "" }
+    if name == "pencil" { return "" }
+    if name == "play" { return "" }
+    if name == "plus" { return "" }
+    if name == "power" { return "" }
+    if name == "prev" { return "" }
+    if name == "redo" { return "" }
+    if name == "refresh" { return "" }
+    if name == "restore" { return "" }
+    if name == "save" { return "" }
+    if name == "scissors" { return "" }
+    if name == "sd_card" { return "" }
+    if name == "search" { return "" }
+    if name == "settings" { return "" }
+    if name == "shuffle" { return "" }
+    if name == "sidebar" { return "" }
+    if name == "sliders" { return "" }
+    if name == "split_h" { return "" }
+    if name == "split_v" { return "" }
+    if name == "square" { return "" }
+    if name == "star" { return "" }
+    if name == "stop" { return "" }
+    if name == "swap" { return "" }
+    if name == "table" { return "" }
+    if name == "terminal" { return "" }
+    if name == "text" { return "" }
+    if name == "tint" { return "" }
+    if name == "trash" { return "" }
+    if name == "tree" { return "" }
+    if name == "undo" { return "" }
+    if name == "unmount" { return "" }
+    if name == "upload" { return "" }
+    if name == "usb" { return "" }
+    if name == "video" { return "" }
+    if name == "volume_max" { return "" }
+    if name == "volume_mid" { return "" }
+    if name == "warning" { return "" }
+    if name == "wifi" { return "" }
+    if name == "x" { return "" }
+    ""
+}
+
+pub fn lucide_font(size_pt: f32) -> ui.Font {
+    ui.Font { face: LUCIDE_FACE, size_pt, explicit_face: true, align: ui.TextAlign.Center }
+}
+
+pub fn mono_font(size_pt: f32) -> ui.Font {
+    ui.Font { face: MONO_FACE, size_pt, explicit_face: true }
+}
+
+pub fn sans_font(size_pt: f32, bold: bool = false) -> ui.Font {
+    if bold {
+        return ui.Font { face: SANS_BOLD_FACE, size_pt, explicit_face: true }
+    }
+    ui.Font { face: ui.FACE_REGULAR, size_pt }
+}
+
+pub fn find_ui_font_path(filename: str) -> str needs { std.sys.Env, std.sys.Fs } {
+    let candidates: Vec<str> = []
+    if std.sys.Env.var("SUCURI_FONTS_DIR") is .Some(fd) {
+        if !fd.is_empty() { candidates.push("${fd}/${filename}") }
+    }
+    if !std.os.windows() {
+        let exe_p = try { std.sys.Fs.read_link("/proc/self/exe")? } catch { std.sys.IoError { .. } => "" }
+        if !exe_p.is_empty() {
+            candidates.push("${parent_dir(exe_p)}/fonts/${filename}")
+        }
+    }
+    candidates.push("fonts/${filename}")
+    candidates.push("frontend/lvgl/ui/fonts/${filename}")
+    candidates.push("../lvgl/ui/fonts/${filename}")
+    candidates.push("../frontend/lvgl/ui/fonts/${filename}")
+    candidates.push("/usr/local/share/sucuri/fonts/${filename}")
+    if std.sys.Env.var("HOME") is .Some(h) {
+        candidates.push("${h}/.local/lib/sucuri/fonts/${filename}")
+        candidates.push("${h}/.local/share/sucuri/fonts/${filename}")
+    }
+    for i in 0..candidates.len() {
+        let p = candidates[i].clone()
+        let ok = try { std.sys.Fs.exists(p.clone())? } catch { std.sys.IoError { .. } => false }
+        if ok { return p }
+    }
+    ""
+}
+
+test "lucide_glyph returns valid PUA glyphs" {
+    assert(lucide_glyph("copy").len() > 0u64)
+    assert(lucide_glyph("folder").len() > 0u64)
+    assert(lucide_glyph("missing_xyz") == lucide_glyph("file"))
+}
