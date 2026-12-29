@@ -158,20 +158,23 @@ jobs:
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             tag="${GITHUB_REF_NAME}"
             title="Sucuri ${tag}"
-            notes="Sucuri ${tag} — Pure Blood 0.0.26 Native UI (Linux x86_64 & Windows x86_64)
+            cat > /tmp/release-notes.md <<'NOTES'
+          Sucuri release — Pure Blood 0.0.26 Native GPU UI (Linux x86_64 & Windows x86_64).
 
-### Install (Linux bash)
-\`\`\`bash
-curl -fsSL https://github.com/emilianomsilva/sucuri/releases/latest/download/install.sh | bash
-\`\`\`
+          ### Install (Linux bash)
+          ```bash
+          curl -fsSL https://github.com/emilianomsilva/sucuri/releases/latest/download/install.sh | bash
+          ```
 
-### Install (Windows PowerShell)
-\`\`\`powershell
-curl.exe -fL https://github.com/emilianomsilva/sucuri/releases/latest/download/sucuri-windows-x86_64-setup.exe -o \"\$env:TEMP\\SucuriSetup.exe\"; & \"\$env:TEMP\\SucuriSetup.exe\"
-\`\`\`
+          ### Install (Windows PowerShell)
+          ```powershell
+          curl.exe -fL https://github.com/emilianomsilva/sucuri/releases/latest/download/sucuri-windows-x86_64-setup.exe -o "$env:TEMP\SucuriSetup.exe"; & "$env:TEMP\SucuriSetup.exe"
+          ```
 
-Assets: \`sucuri-linux-x86_64.tar.gz\`, \`install.sh\`, \`sucuri-windows-x86_64-setup.exe\`, \`SHA256SUMS\`"
-            gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "$title" --notes "$notes"
+          Assets: `sucuri-linux-x86_64.tar.gz`, `install.sh`, `sucuri-windows-x86_64-setup.exe`, `SHA256SUMS`.
+          NOTES
+            sed -i 's/^          //' /tmp/release-notes.md
+            gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "$title" --notes-file /tmp/release-notes.md
             gh release upload "$tag" release-assets/* --clobber
           else
             tag="nightly"
