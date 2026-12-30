@@ -246,6 +246,7 @@ pub struct AppState {
     // Preview state
     icons: IconAtlas = IconAtlas {}
     thumb_cache: Vec<ThumbEntry>
+    emoji_img_cache: Vec<ThumbEntry> = []
     thumb_last_dir: str = ""
     dir_size_cache: Vec<(str, u64)>
     dir_count_cache: Vec<(str, u64)>

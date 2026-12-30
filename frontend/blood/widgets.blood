@@ -249,12 +249,13 @@ pub fn setting_slider_row<Msg: std.Clone>(
     })
 }
 
-pub fn dialog_card_frame<Msg: std.Clone>(
+pub fn dialog_card_frame_ex<Msg: std.Clone>(
     key: str,
     title: str,
     width_pt: f32,
     pal: Palette,
     move on_close: Msg,
+    on_submit: Option<Msg>,
     mut v: ui.View<Msg>,
     body: |mut ui.View<Msg>| -> (),
 ) {
@@ -276,15 +277,34 @@ pub fn dialog_card_frame<Msg: std.Clone>(
     })
     let title_st = v.style(ui.Style { color: .Some(pal.text_primary), font: ui.Font { size_pt: 14.0 } })
     v.col(key, ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center, style: scrim_st }, |mut v| {
+        // Bind Escape/Enter directly inside the overlay container so pkg/ui's modal
+        // barrier (is_behind_modal) treats them as belonging to this active modal.
+        v.key(.Escape, ui.Mods {}, on_close.clone())
+        match on_submit {
+            .Some(sm) => { v.key(.Enter, ui.Mods {}, sm.clone()) },
+            .None => (),
+        }
         v.col("card", ui.Box { w: .Fixed { pt: width_pt }, h: .Hug, max_h: 640.0, gap: 10.0, style: card_st }, |mut v| {
             v.row("hdr", ui.Box { w: .Fill, h: .Hug, align: .Center, gap: 8.0 }, |mut v| {
                 v.text_box("title", title, .Fill, .Hug, title_st)
-                toolbar_icon_btn("close", "x", false, pal, move on_close, mut v)
+                toolbar_icon_btn("close", "x", false, pal, on_close.clone(), mut v)
             })
             chrome_divider_h("hdr_div", pal, mut v)
             body(mut v)
         })
     })
+}
+
+pub fn dialog_card_frame<Msg: std.Clone>(
+    key: str,
+    title: str,
+    width_pt: f32,
+    pal: Palette,
+    move on_close: Msg,
+    mut v: ui.View<Msg>,
+    body: |mut ui.View<Msg>| -> (),
+) {
+    dialog_card_frame_ex(key, title, width_pt, pal, move on_close, .None, mut v, body)
 }
 
 pub fn toast_corner<Msg: std.Clone>(

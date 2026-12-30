@@ -2569,6 +2569,14 @@ fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { std.sys.Fs
         Msg.DragCancel => { s.drag_armed = false; s.drag_active = false; s.drag_src = ""; s.drag_label = ""; s.drag_hover_dir = ""; s.drag_hover_ticks = 0u64 },
         Msg.MarqueeStart { pane, x, y } => {
             s.active_pane = pane
+            if pane < s.panes.len() {
+                let ti = s.panes[pane].active_tab
+                if ti < s.panes[pane].tabs.len() {
+                    s.panes[pane].tabs[ti].selected = -1i64
+                    s.panes[pane].tabs[ti].sel_paths = []
+                }
+            }
+            s.ctx_item_path = ""
             s.marquee_active = true
             s.marquee_pane = pane
             s.marquee_x0 = x
@@ -2746,6 +2754,33 @@ pub fn main() -> u8 needs { std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.St
                 s.show_sidebar = true
                 s.minimal_ribbon = false
                 s.overlay = OverlayKind.None
+                if std.sys.Env.var("SUCURI_SHOT_PROPS") is .Some(sp) && !sp.is_empty() {
+                    let pi = s.active_pane
+                    let ti = s.panes[pi].active_tab
+                    if s.panes[pi].tabs[ti].items.len() > 0u64 {
+                        let first_it = s.panes[pi].tabs[ti].items[0u64]
+                        s.props_stat = DetailedStat { name: first_it.name.clone(), path: first_it.path.clone(), owner: "user", group: "user", mode_octal: 0o755u64, mode_str: "rwxr-xr-x", size: first_it.size, is_dir: first_it.is_dir, is_symlink: false, target: "", created_s: 0i64, accessed_s: 0i64, modified_s: first_it.modified_s }
+                    }
+                    s.props_emoji = "🔥"
+                    s.overlay = OverlayKind.Properties
+                }
+                {
+                    let warm_em: Vec<str> = []
+                    for ei in 0..s.emojis.len() { warm_em.push(s.emojis[ei].emoji.trim()) }
+                    if s.overlay == OverlayKind.Properties {
+                        let cat_em = suggested_emojis()
+                        for ci in 0..cat_em.len() { warm_em.push(cat_em[ci].clone()) }
+                    }
+                    if warm_em.len() > 0u64 {
+                        let _ = ensure_os_emoji_pngs(warm_em.clone())
+                        for wi in 0..warm_em.len() {
+                            let em = warm_em[wi].clone()
+                            if em.is_empty() || find_thumb(s.emoji_img_cache, em.clone()) is .Some(_) { continue }
+                            let tid = load_png_file(mut sh, emoji_png_path(em.clone()))
+                            s.emoji_img_cache.push(ThumbEntry { path: em, id: tid, w: 64u64, h: 64u64 })
+                        }
+                    }
+                }
                 let sc0 = ui.Scene.new<Msg>(1280.0, 820.0)
                 sc0.invalidate()
                 let fk0 = sc0.step_host_with(s, mut sh, |st, mut v| { draw(st, mut v) })
@@ -2858,6 +2893,38 @@ pub fn main() -> u8 needs { std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.St
                                     draw(s, mut lw.session.scene.draft)
                                     pump = r.after_draw()
                                     continue
+                                }
+                                // Ensure full-color OS emoji PNG badges are rendered & uploaded lazily
+                                {
+                                    let need_em: Vec<str> = []
+                                    for ei in 0..s.emojis.len() {
+                                        let em = s.emojis[ei].emoji.trim()
+                                        if !em.is_empty() && find_thumb(s.emoji_img_cache, em.clone()) is .None {
+                                            need_em.push(em)
+                                        }
+                                    }
+                                    if s.overlay == OverlayKind.Properties || s.overlay == OverlayKind.EmojiPicker {
+                                        if !s.props_emoji.trim().is_empty() && find_thumb(s.emoji_img_cache, s.props_emoji.trim()) is .None {
+                                            need_em.push(s.props_emoji.trim())
+                                        }
+                                        let cat_em = suggested_emojis()
+                                        for ci in 0..cat_em.len() {
+                                            let em = cat_em[ci].clone()
+                                            if find_thumb(s.emoji_img_cache, em.clone()) is .None {
+                                                need_em.push(em)
+                                            }
+                                        }
+                                    }
+                                    if need_em.len() > 0u64 {
+                                        let _ = ensure_os_emoji_pngs(need_em.clone())
+                                        for ni in 0..need_em.len() {
+                                            let em = need_em[ni].clone()
+                                            if find_thumb(s.emoji_img_cache, em.clone()) is .Some(_) { continue }
+                                            let png_p = emoji_png_path(em.clone())
+                                            let tid = load_png_file(mut lw.sh, png_p)
+                                            s.emoji_img_cache.push(ThumbEntry { path: em, id: tid, w: 64u64, h: 64u64 })
+                                        }
+                                    }
                                 }
                                 if s.extra.show_thumbs {
                                     let cur_tab_th = active_tab_ref(s)
@@ -3432,5 +3499,182 @@ test "Double-click empty tab strip opens new tab and UTF-8 Grid label splits cle
             }
         }
         assert(saw_new_tab)
+    }
+}
+
+test "Click empty folder space deselects all files" {
+    provide { std.sys.Host, ui.WindowHost } {
+        let base = "/tmp/sucuri_desel_test"
+        let _ = try { std.sys.Fs.remove_tree(base)? } catch { std.sys.IoError { .. } => () }
+        let _ = try { std.sys.Fs.make_dir_all(base)? } catch { std.sys.IoError { .. } => () }
+        defer { let _ = try { std.sys.Fs.remove_tree(base)? } catch { std.sys.IoError { .. } => () } }
+        let f1 = "${base}/alpha.txt"
+        let _ = try { std.sys.write_text(f1, "hi")? } catch { std.sys.IoError { .. } => () }
+
+        let p0 = PaneState {
+            tabs: [TabState {
+                path: base.clone(), history: [], forward: [],
+                items: list_dir_sorted_opts(base.clone(), false, SortKey.Name, true, true),
+                selected: 0i64,
+                sel_paths: [f1.clone()],
+                view_mode: ViewMode.Details, sort_key: SortKey.Name, sort_asc: true, icon_scale: 1.0,
+            }],
+            active_tab: 0u64, theme_override: -1i64, swatch_idx: -1i64, tint_pct: 12i64,
+        }
+        let s = AppState {
+            splits: [SplitNode { is_leaf: true, pane_idx: 0u64, horizontal: false, ratio: 0.5, left: -1i64, right: -1i64 }],
+            panes: [p0], active_pane: 0u64, ctx_item_path: f1,
+            show_sidebar: false, show_preview: false, minimal_ribbon: true,
+            drives: [], expanded_dirs: [], sb_expanded: [], bookmarks: [], bookmark_entries: [],
+            starred: [], recent: [], emojis: [], clip_paths: [], undo: [], redo: [],
+            search_hits: [], finder_hits: [], open_with_apps: [], transfers: [], transfer_failures: [],
+            term_output: [], term_pty_send: [], closed_tabs: [], toasts: [], thumb_cache: [],
+            dir_size_cache: [], dir_count_cache: [], stat_cache: [], size_work_stack: [],
+            shortcuts: [], scroll_metrics: [],
+        }
+        let sh = ui.Window.headless(ui.tokens.Theme.Dark)
+        defer sh.close()
+        let text = ui.OutlineText {}
+        let sc = ui.Scene.open<Msg>(2048u64, 900.0, 600.0)
+        sc.prefer(ui.MotionPref.Instant)
+        let _ = sc.step_with(s, mut sh, text, |st, mut v| { draw(st, mut v) })
+
+        // Click empty area far below the single row (y=420px, x=450px)
+        let evs: Vec<ui.engine.HostEvent> = [
+            ui.engine.HostEvent { kind: ui.engine.EV_MOVE, mods: 0u32, a: 450 * 16, b: 420 * 16, t_ns: 10000000u64 },
+            ui.engine.HostEvent { kind: ui.engine.EV_DOWN, mods: 0u32, a: 450 * 16, b: 420 * 16, t_ns: 20000000u64 },
+            ui.engine.HostEvent { kind: ui.engine.EV_UP, mods: 0u32, a: 450 * 16, b: 420 * 16, t_ns: 30000000u64 },
+        ]
+        for ei in 0..evs.len() {
+            let (rd, pump) = ui.engine.RouteDriver.begin_dispatch(sh, evs[ei], mut sc)
+            loop {
+                match move pump {
+                    .Done => break,
+                    .Draw => {
+                        draw(s, mut sc.draft)
+                        let (nrd, np) = ui.engine.RouteDriver.after_route_draw(move rd, sh, mut sc)
+                        rd = move nrd
+                        pump = move np
+                    },
+                    .On { msg } => {
+                        let sink = ui.dispatch_prepare(mut sc)
+                        on(mut s, move msg, mut sink)
+                        ui.dispatch_enqueue(mut sc, move sink)
+                        ui.start_refresh_draft(mut sc)
+                        pump = .Draw
+                    },
+                }
+            }
+        }
+        assert(s.panes[0u64].tabs[0u64].selected == -1i64)
+        assert(s.panes[0u64].tabs[0u64].sel_paths.len() == 0u64)
+        assert(s.ctx_item_path.is_empty())
+    }
+}
+
+test "Enter submits NewFolder and Rename modal dialogs" {
+    provide { std.sys.Host, ui.WindowHost } {
+        let base = "/tmp/sucuri_enter_dlg_test"
+        let _ = try { std.sys.Fs.remove_tree(base)? } catch { std.sys.IoError { .. } => () }
+        let _ = try { std.sys.Fs.make_dir_all(base)? } catch { std.sys.IoError { .. } => () }
+        defer { let _ = try { std.sys.Fs.remove_tree(base)? } catch { std.sys.IoError { .. } => () } }
+
+        let p0 = PaneState {
+            tabs: [TabState {
+                path: base.clone(), history: [], forward: [], items: [], sel_paths: [],
+                view_mode: ViewMode.Details, sort_key: SortKey.Name, sort_asc: true, icon_scale: 1.0,
+            }],
+            active_tab: 0u64, theme_override: -1i64, swatch_idx: -1i64, tint_pct: 12i64,
+        }
+        let s = AppState {
+            splits: [SplitNode { is_leaf: true, pane_idx: 0u64, horizontal: false, ratio: 0.5, left: -1i64, right: -1i64 }],
+            panes: [p0], active_pane: 0u64,
+            overlay: OverlayKind.NewFolder, dialog_text: "EnterMadeDir",
+            show_sidebar: false, show_preview: false, minimal_ribbon: true,
+            drives: [], expanded_dirs: [], sb_expanded: [], bookmarks: [], bookmark_entries: [],
+            starred: [], recent: [], emojis: [], clip_paths: [], undo: [], redo: [],
+            search_hits: [], finder_hits: [], open_with_apps: [], transfers: [], transfer_failures: [],
+            term_output: [], term_pty_send: [], closed_tabs: [], toasts: [], thumb_cache: [],
+            dir_size_cache: [], dir_count_cache: [], stat_cache: [], size_work_stack: [],
+            shortcuts: [], scroll_metrics: [],
+        }
+        let sh = ui.Window.headless(ui.tokens.Theme.Dark)
+        defer sh.close()
+        let text = ui.OutlineText {}
+        let sc = ui.Scene.open<Msg>(2048u64, 900.0, 600.0)
+        sc.prefer(ui.MotionPref.Instant)
+        let _ = sc.step_with(s, mut sh, text, |st, mut v| { draw(st, mut v) })
+
+        // Dispatch Enter (13) while NewFolder modal is open
+        let (rd, pump) = ui.engine.RouteDriver.begin_dispatch(sh, ui.engine.HostEvent { kind: ui.engine.EV_KEY, mods: 0u32, a: 13, b: 0, t_ns: 10000000u64 }, mut sc)
+        loop {
+            match move pump {
+                .Done => break,
+                .Draw => {
+                    draw(s, mut sc.draft)
+                    let (nrd, np) = ui.engine.RouteDriver.after_route_draw(move rd, sh, mut sc)
+                    rd = move nrd
+                    pump = move np
+                },
+                .On { msg } => {
+                    let sink = ui.dispatch_prepare(mut sc)
+                    on(mut s, move msg, mut sink)
+                    ui.dispatch_enqueue(mut sc, move sink)
+                    ui.start_refresh_draft(mut sc)
+                    pump = .Draw
+                },
+            }
+        }
+        assert(s.overlay == OverlayKind.None)
+        let made = try { let st = std.sys.Fs.lstat("${base}/EnterMadeDir")?; st.kind == std.sys.FileKind.Dir } catch { std.sys.IoError { .. } => false }
+        assert(made)
+        assert(s.panes[0u64].tabs[0u64].items.len() == 1u64)
+
+        // Now select the new folder, open Rename dialog, change text, and hit Enter
+        s.panes[0u64].tabs[0u64].selected = 0i64
+        s.panes[0u64].tabs[0u64].sel_paths = ["${base}/EnterMadeDir"]
+        let sk_op = ui.dispatch_prepare(mut sc)
+        on(mut s, Msg.OpenRename, mut sk_op)
+        s.dialog_text = "RenamedByEnter"
+        ui.dispatch_enqueue(mut sc, move sk_op)
+        let sc2 = ui.Scene.open<Msg>(2048u64, 900.0, 600.0)
+        sc2.prefer(ui.MotionPref.Instant)
+        let _ = sc2.step_with(s, mut sh, text, |st, mut v| { draw(st, mut v) })
+        let (rd2, pump2) = ui.engine.RouteDriver.begin_dispatch(sh, ui.engine.HostEvent { kind: ui.engine.EV_KEY, mods: 0u32, a: 13, b: 0, t_ns: 20000000u64 }, mut sc2)
+        loop {
+            match move pump2 {
+                .Done => break,
+                .Draw => {
+                    draw(s, mut sc2.draft)
+                    let (nrd, np) = ui.engine.RouteDriver.after_route_draw(move rd2, sh, mut sc2)
+                    rd2 = move nrd
+                    pump2 = move np
+                },
+                .On { msg } => {
+                    let sink = ui.dispatch_prepare(mut sc2)
+                    on(mut s, move msg, mut sink)
+                    ui.dispatch_enqueue(mut sc2, move sink)
+                    ui.start_refresh_draft(mut sc2)
+                    pump2 = .Draw
+                },
+            }
+        }
+        assert(s.overlay == OverlayKind.None)
+        let ren_ok = try { let st = std.sys.Fs.lstat("${base}/RenamedByEnter")?; st.kind == std.sys.FileKind.Dir } catch { std.sys.IoError { .. } => false }
+        assert(ren_ok)
+    }
+}
+
+test "OS color emoji PNG cache renders full-color icons" {
+    provide { std.sys.Host } {
+        let k = emoji_cache_key("🔥")
+        assert(!k.is_empty() && k == "f09f94a5")
+        let filtered = emoji_catalog_for(0u64, "fire")
+        assert(filtered.len() >= 1u64 && filtered[0u64] == "🔥")
+        let sample: Vec<str> = ["⭐", "🔥"]
+        let _ = ensure_os_emoji_pngs(sample)
+        let p = emoji_png_path("🔥")
+        let st = try { std.sys.Fs.lstat(p)? } catch { std.sys.IoError { .. } => { assert(false); return } }
+        assert(st.len > 200u64)
     }
 }

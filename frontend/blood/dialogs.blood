@@ -211,7 +211,14 @@ fn draw_properties_dialog(s: AppState, pal: Palette, mut v: ui.View<Msg>) {
         chrome_divider_h("p_d1", pal, mut v)
         v.text("p_em_h", "EMOJI BADGE", sub_st)
         v.row("p_em_r", ui.Box { w: .Fill, h: .Hug, gap: 6.0, align: .Center }, |mut v| {
-            v.text_box("p_em_pv", if s.props_emoji.is_empty() { "·" } else { s.props_emoji }, .Fixed { pt: 28.0 }, .Hug, val_st)
+            let pv_st = v.style(ui.Style { bg: .Some(pal.bg_elevated), border_w: 1.0, border: .Some(pal.border_subtle), radius: 6.0 })
+            v.col("p_em_pv", ui.Box { w: .Fixed { pt: 30.0 }, h: .Fixed { pt: 30.0 }, align: .Center, justify: .Center, style: pv_st }, |mut v| {
+                if s.props_emoji.is_empty() {
+                    v.text("dot", "·", val_st)
+                } else {
+                    draw_os_emoji_badge(s, s.props_emoji.clone(), 22.0, pal, mut v)
+                }
+            })
             v.field("p_em_in", "Emoji", s.props_emoji, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 30.0 }, style: fld_st }, |move t| Msg.PropsEmojiChanged { text: t })
             action_pill_btn("p_em_ap", "Apply", true, false, pal, Msg.PropsApplyEmoji, mut v)
             action_pill_btn("p_em_cl", "Clear", false, false, pal, Msg.PropsClearEmoji, mut v)
@@ -224,8 +231,18 @@ fn draw_properties_dialog(s: AppState, pal: Palette, mut v: ui.View<Msg>) {
                     let idx = r * 16u64 + c
                     if idx < sug.len() {
                         let em = sug[idx].clone()
-                        let eb_st = v.style(ui.Style { bg: .Some(ui.Color.clear()), hover_bg: .Some(pal.bg_hover), radius: 4.0, color: .Some(pal.text_primary), font: ui.Font { face: SYMBOL_FACE, size_pt: 13.0, explicit_face: true }, pad: ui.Insets.zero() })
-                        v.button_box("pe_${idx}", em.clone(), .Fixed { pt: 25.0 }, .Fixed { pt: 24.0 }, eb_st, Msg.PickEmoji { emoji: em })
+                        let sel_em = s.props_emoji == em
+                        let eb_st = v.style(ui.Style {
+                            bg: .Some(if sel_em { pal.bg_selected } else { ui.Color.clear() })
+                            hover_bg: .Some(pal.bg_hover)
+                            border_w: if sel_em { 1.0 } else { 0.0 }
+                            border: .Some(pal.accent)
+                            radius: 5.0
+                        })
+                        v.col("pe_${idx}", ui.Box { w: .Fixed { pt: 26.0 }, h: .Fixed { pt: 26.0 }, align: .Center, justify: .Center, style: eb_st }, |mut v| {
+                            v.on_click(Msg.PickEmoji { emoji: em.clone() })
+                            draw_os_emoji_badge(s, em, 19.0, pal, mut v)
+                        })
                     }
                 }
             })
@@ -324,7 +341,7 @@ fn draw_overlay(s: AppState, pal: Palette, mut v: ui.View<Msg>) needs { std.sys.
         OverlayKind.Properties => draw_properties_dialog(s, pal, mut v),
         OverlayKind.Settings => draw_settings_view(s, pal, mut v),
         OverlayKind.NewFolder => {
-            dialog_card_frame("dlg_nf", "New Folder", 380.0, pal, Msg.CloseOverlay, mut v, |mut v| {
+            dialog_card_frame_ex("dlg_nf", "New Folder", 380.0, pal, Msg.CloseOverlay, .Some(Msg.SubmitDialog), mut v, |mut v| {
                 v.field("in", "Folder name", s.dialog_text, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 34.0 }, style: fld_st }, |move t| Msg.DialogInputChanged { text: t })
                 v.row("b", ui.Box { w: .Fill, h: .Hug, gap: 8.0, justify: .End }, |mut v| {
                     action_pill_btn("c", "Cancel", false, false, pal, Msg.CloseOverlay, mut v)
@@ -333,7 +350,7 @@ fn draw_overlay(s: AppState, pal: Palette, mut v: ui.View<Msg>) needs { std.sys.
             })
         },
         OverlayKind.NewFile => {
-            dialog_card_frame("dlg_nfi", "New File", 380.0, pal, Msg.CloseOverlay, mut v, |mut v| {
+            dialog_card_frame_ex("dlg_nfi", "New File", 380.0, pal, Msg.CloseOverlay, .Some(Msg.SubmitDialog), mut v, |mut v| {
                 v.field("in", "File name", s.dialog_text, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 34.0 }, style: fld_st }, |move t| Msg.DialogInputChanged { text: t })
                 v.row("b", ui.Box { w: .Fill, h: .Hug, gap: 8.0, justify: .End }, |mut v| {
                     action_pill_btn("c", "Cancel", false, false, pal, Msg.CloseOverlay, mut v)
@@ -342,7 +359,7 @@ fn draw_overlay(s: AppState, pal: Palette, mut v: ui.View<Msg>) needs { std.sys.
             })
         },
         OverlayKind.Rename => {
-            dialog_card_frame("dlg_ren", "Rename", 400.0, pal, Msg.CloseOverlay, mut v, |mut v| {
+            dialog_card_frame_ex("dlg_ren", "Rename", 400.0, pal, Msg.CloseOverlay, .Some(Msg.SubmitDialog), mut v, |mut v| {
                 v.field("in", "New name", s.dialog_text, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 34.0 }, style: fld_st }, |move t| Msg.DialogInputChanged { text: t })
                 v.row("b", ui.Box { w: .Fill, h: .Hug, gap: 8.0, justify: .End }, |mut v| {
                     action_pill_btn("c", "Cancel", false, false, pal, Msg.CloseOverlay, mut v)
@@ -351,7 +368,7 @@ fn draw_overlay(s: AppState, pal: Palette, mut v: ui.View<Msg>) needs { std.sys.
             })
         },
         OverlayKind.BatchRename => {
-            dialog_card_frame("dlg_br", "Batch Rename", 500.0, pal, Msg.CloseOverlay, mut v, |mut v| {
+            dialog_card_frame_ex("dlg_br", "Batch Rename", 500.0, pal, Msg.CloseOverlay, .Some(Msg.SubmitDialog), mut v, |mut v| {
                 v.field("pat", "Pattern ({name}_{n:3}.{ext})", s.batch_pattern, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 32.0 }, style: fld_st }, |move t| Msg.BatchPatternChanged { text: t })
                 v.row("fr", ui.Box { w: .Fill, h: .Hug, gap: 8.0 }, |mut v| {
                     v.field("f", "Find text", s.batch_find, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 32.0 }, style: fld_st }, |move t| Msg.BatchFindChanged { text: t })
@@ -382,7 +399,7 @@ fn draw_overlay(s: AppState, pal: Palette, mut v: ui.View<Msg>) needs { std.sys.
             })
         },
         OverlayKind.ConfirmDelete => {
-            dialog_card_frame("dlg_cd", "Confirm Permanent Delete", 400.0, pal, Msg.CloseOverlay, mut v, |mut v| {
+            dialog_card_frame_ex("dlg_cd", "Confirm Permanent Delete", 400.0, pal, Msg.CloseOverlay, .Some(Msg.ConfirmDeletePermanent), mut v, |mut v| {
                 v.text("m", "Permanently delete the selected item(s)? This cannot be undone.", lbl_st)
                 v.row("b", ui.Box { w: .Fill, h: .Hug, gap: 8.0, justify: .End }, |mut v| {
                     action_pill_btn("c", "Cancel", false, false, pal, Msg.CloseOverlay, mut v)
@@ -404,8 +421,11 @@ fn draw_overlay(s: AppState, pal: Palette, mut v: ui.View<Msg>) needs { std.sys.
                                 let idx = r * 8u64 + c
                                 if idx < items.len() {
                                     let em = items[idx].clone()
-                                    let eb = v.style(ui.Style { bg: .Some(pal.bg_elevated), hover_bg: .Some(pal.bg_selected), radius: 6.0, font: ui.Font { face: SYMBOL_FACE, size_pt: 18.0, explicit_face: true }, pad: ui.Insets.zero() })
-                                    v.button_box("em_${idx}", em.clone(), .Fixed { pt: 44.0 }, .Fixed { pt: 40.0 }, eb, Msg.PickEmoji { emoji: em })
+                                    let eb = v.style(ui.Style { bg: .Some(pal.bg_elevated), hover_bg: .Some(pal.bg_selected), radius: 6.0 })
+                                    v.col("em_${idx}", ui.Box { w: .Fixed { pt: 44.0 }, h: .Fixed { pt: 40.0 }, align: .Center, justify: .Center, style: eb }, |mut v| {
+                                        v.on_click(Msg.PickEmoji { emoji: em.clone() })
+                                        draw_os_emoji_badge(s, em, 26.0, pal, mut v)
+                                    })
                                 }
                             }
                         })
@@ -414,7 +434,7 @@ fn draw_overlay(s: AppState, pal: Palette, mut v: ui.View<Msg>) needs { std.sys.
             })
         },
         OverlayKind.OpenWith => {
-            dialog_card_frame("dlg_ow", "Open With", 420.0, pal, Msg.CloseOverlay, mut v, |mut v| {
+            dialog_card_frame_ex("dlg_ow", "Open With", 420.0, pal, Msg.CloseOverlay, .Some(Msg.OpenWithLaunch), mut v, |mut v| {
                 v.text("d", "Choose an application:", lbl_st)
                 scroll_with_bar("ol", ui.Box { w: .Fill, h: .Fixed { pt: 220.0 }, gap: 2.0 }, s, pal, mut v, |mut v| {
                     for i in 0..s.open_with_apps.len() {
@@ -437,7 +457,7 @@ fn draw_overlay(s: AppState, pal: Palette, mut v: ui.View<Msg>) needs { std.sys.
         },
         OverlayKind.MoveCopy => {
             let t = if s.move_copy_is_move { "Move to…" } else { "Copy to…" }
-            dialog_card_frame("dlg_mc", t, 440.0, pal, Msg.CloseOverlay, mut v, |mut v| {
+            dialog_card_frame_ex("dlg_mc", t, 440.0, pal, Msg.CloseOverlay, .Some(Msg.SubmitDialog), mut v, |mut v| {
                 v.field("md", "Destination directory", s.dialog_text, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 34.0 }, style: fld_st }, |move x| Msg.DialogInputChanged { text: x })
                 v.text("plh", "QUICK PLACES", sub_st)
                 v.row("pl", ui.Box { w: .Fill, h: .Hug, gap: 4.0 }, |mut v| {
@@ -456,7 +476,7 @@ fn draw_overlay(s: AppState, pal: Palette, mut v: ui.View<Msg>) needs { std.sys.
             })
         },
         OverlayKind.SelectMatching => {
-            dialog_card_frame("dlg_sm", "Select Items Matching", 400.0, pal, Msg.CloseOverlay, mut v, |mut v| {
+            dialog_card_frame_ex("dlg_sm", "Select Items Matching", 400.0, pal, Msg.CloseOverlay, .Some(Msg.SubmitDialog), mut v, |mut v| {
                 v.field("sp", "Glob pattern (e.g. *.jpg, report*)", s.dialog_text, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 34.0 }, style: fld_st }, |move t| Msg.DialogInputChanged { text: t })
                 let cnt = 0u64
                 let tab = active_tab_ref(s)
@@ -485,7 +505,7 @@ fn draw_overlay(s: AppState, pal: Palette, mut v: ui.View<Msg>) needs { std.sys.
             })
         },
         OverlayKind.ConnectServer => {
-            dialog_card_frame("dlg_cs", "Connect to Server", 440.0, pal, Msg.CloseOverlay, mut v, |mut v| {
+            dialog_card_frame_ex("dlg_cs", "Connect to Server", 440.0, pal, Msg.CloseOverlay, .Some(Msg.SubmitDialog), mut v, |mut v| {
                 let sch: Vec<str> = ["SFTP", "SMB", "FTP", "WebDAV"]
                 ui.kit.segments(mut v, "cs_s", sch.view_of(), s.server_scheme, 404.0, ui_tokens_theme(pal), |idx| Msg.ServerSchemeSet { idx })
                 v.field("ch", "Host (server.example.com)", s.dialog_text, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 32.0 }, style: fld_st }, |move t| Msg.DialogInputChanged { text: t })
@@ -501,7 +521,7 @@ fn draw_overlay(s: AppState, pal: Palette, mut v: ui.View<Msg>) needs { std.sys.
             })
         },
         OverlayKind.CreateArchive => {
-            dialog_card_frame("dlg_ca", "Create Archive", 430.0, pal, Msg.CloseOverlay, mut v, |mut v| {
+            dialog_card_frame_ex("dlg_ca", "Create Archive", 430.0, pal, Msg.CloseOverlay, .Some(Msg.SubmitDialog), mut v, |mut v| {
                 v.field("nm", "Archive name", s.dialog_text, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 32.0 }, style: fld_st }, |move t| Msg.DialogInputChanged { text: t })
                 v.text("fl", "FORMAT", sub_st)
                 let fmts: Vec<str> = ["zip", "tar.gz", "tar.xz", "tar.zst", "7z"]
@@ -515,7 +535,7 @@ fn draw_overlay(s: AppState, pal: Palette, mut v: ui.View<Msg>) needs { std.sys.
             })
         },
         OverlayKind.ExtractArchive => {
-            dialog_card_frame("dlg_ea", "Extract Archive", 420.0, pal, Msg.CloseOverlay, mut v, |mut v| {
+            dialog_card_frame_ex("dlg_ea", "Extract Archive", 420.0, pal, Msg.CloseOverlay, .Some(Msg.SubmitDialog), mut v, |mut v| {
                 v.field("ed", "Destination directory", s.dialog_text, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 32.0 }, style: fld_st }, |move t| Msg.DialogInputChanged { text: t })
                 v.field("ep", "Password (optional)", s.dialog_text2, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 32.0 }, style: fld_st }, |move t| Msg.DialogInput2Changed { text: t })
                 v.row("b", ui.Box { w: .Fill, h: .Hug, gap: 8.0, justify: .End }, |mut v| {
@@ -611,7 +631,7 @@ fn draw_overlay(s: AppState, pal: Palette, mut v: ui.View<Msg>) needs { std.sys.
             })
         },
         OverlayKind.RenameBookmark => {
-            dialog_card_frame("dlg_rbm", "Rename Bookmark (folder unchanged)", 400.0, pal, Msg.CloseOverlay, mut v, |mut v| {
+            dialog_card_frame_ex("dlg_rbm", "Rename Bookmark (folder unchanged)", 400.0, pal, Msg.CloseOverlay, .Some(Msg.RenameBookmarkSubmit), mut v, |mut v| {
                 v.field("in", "Bookmark label", s.dialog_text, ui.FieldSpec { w: .Fill, h: .Fixed { pt: 34.0 }, style: fld_st }, |move t| Msg.DialogInputChanged { text: t })
                 v.row("b", ui.Box { w: .Fill, h: .Hug, gap: 8.0, justify: .End }, |mut v| {
                     action_pill_btn("c", "Cancel", false, false, pal, Msg.CloseOverlay, mut v)
@@ -621,7 +641,7 @@ fn draw_overlay(s: AppState, pal: Palette, mut v: ui.View<Msg>) needs { std.sys.
         },
         OverlayKind.BookmarkMenu => draw_bookmark_menu(s, pal, mut v),
         OverlayKind.MessageBox => {
-            dialog_card_frame("dlg_mb", s.msg_title, 400.0, pal, Msg.CloseOverlay, mut v, |mut v| {
+            dialog_card_frame_ex("dlg_mb", s.msg_title, 400.0, pal, Msg.CloseOverlay, .Some(Msg.CloseOverlay), mut v, |mut v| {
                 v.text("m", s.msg_body, lbl_st)
                 v.row("b", ui.Box { w: .Fill, h: .Hug, justify: .End }, |mut v| {
                     action_pill_btn("o", "OK", true, false, pal, Msg.CloseOverlay, mut v)

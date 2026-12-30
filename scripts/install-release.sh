@@ -70,6 +70,12 @@ fi
 cat > "$BIN_DIR/sucuri" <<'LAUNCH'
 #!/usr/bin/env bash
 # Sucuri File Manager launcher
+# Prefer X11/XWayland on Linux desktops so the window gets native OS titlebar,
+# resize borders, multi-monitor dragging, and dynamic X11 edge/corner tiling.
+# Override with SUCURI_DISPLAY=wayland if pure Wayland is desired.
+if [[ -n "${DISPLAY:-}" && "${SUCURI_DISPLAY:-x11}" == "x11" ]]; then
+  unset WAYLAND_DISPLAY
+fi
 export SUCURI_ASSETS_DIR="${SUCURI_ASSETS_DIR:-${HOME}/.local/lib/sucuri/assets}"
 export SUCURI_FONTS_DIR="${SUCURI_FONTS_DIR:-${HOME}/.local/lib/sucuri/fonts}"
 exec "${HOME}/.local/lib/sucuri/sucuri" "$@"

@@ -602,25 +602,132 @@ pub fn batch_format_name(pattern: str, find: str, repl: str, orig_name: str, ind
 
 pub fn suggested_emojis() -> Vec<str> {
     let e: Vec<str> = [
-        "★", "♥", "⚑", "◆", "✓", "⚠", "❗", "☀",
-        "☐", "☑", "✎", "✂", "✉", "☎", "✈", "⚙",
-        "⚡", "❄", "☘", "♻", "⚖", "⚓", "⚔", "⚜",
-        "♫", "♪", "☕", "⏳", "⌛", "⌘", "⌨", "⏏",
+        "⭐", "❤️", "🔥", "📁", "✅", "⚠️", "❗", "☀️",
+        "🎯", "📌", "🚀", "🔒", "🔑", "💡", "📝", "🎨",
+        "🎵", "🎬", "📷", "💎", "🏆", "⚡", "❄️", "🍀",
+        "♻️", "⚖️", "⏰", "💼", "📚", "🧪", "🔖", "🏷️",
     ]
     e
+}
+
+fn emoji_search_keywords(em: str) -> str {
+    if em == "⭐" { return "star fav favorite important" }
+    if em == "❤️" { return "heart love red fav" }
+    if em == "🔥" { return "fire hot urgent trend" }
+    if em == "📁" { return "folder dir directory" }
+    if em == "✅" { return "check done ok yes complete" }
+    if em == "⚠️" { return "warn warning caution alert" }
+    if em == "❗" { return "alert bang important exclamation" }
+    if em == "☀️" { return "sun light day bright" }
+    if em == "🎯" { return "target goal focus dart" }
+    if em == "📌" { return "pin pushpin tack save" }
+    if em == "🚀" { return "rocket launch fast deploy" }
+    if em == "🔒" { return "lock private secret secure" }
+    if em == "🔑" { return "key auth token password" }
+    if em == "💡" { return "idea bulb tip light" }
+    if em == "📝" { return "note memo text doc write" }
+    if em == "🎨" { return "art palette color design" }
+    if em == "🎵" { return "music audio note song" }
+    if em == "🎬" { return "video movie film cinema" }
+    if em == "📷" { return "photo camera image picture" }
+    if em == "💎" { return "gem diamond value premium" }
+    if em == "🏆" { return "trophy win award best" }
+    if em == "⚡" { return "bolt lightning flash fast power" }
+    if em == "❄️" { return "snow cold freeze ice winter" }
+    if em == "🍀" { return "leaf clover luck green nature" }
+    if em == "♻️" { return "recycle green reuse eco" }
+    if em == "⚖️" { return "scale balance law legal justice" }
+    if em == "⏰" { return "clock time alarm deadline" }
+    if em == "💼" { return "work briefcase job office" }
+    if em == "📚" { return "book books study docs library" }
+    if em == "🧪" { return "lab test experiment science" }
+    if em == "🔖" { return "bookmark mark save" }
+    if em == "🏷️" { return "tag label price" }
+    em.clone()
 }
 
 pub fn emoji_catalog_for(category: u64, query: str) -> Vec<str> {
     let all: Vec<str> = suggested_emojis()
     if category == 1u64 {
-        all = ["★", "♥", "⚑", "◆", "✓", "⚠", "❗", "☀", "⚡", "❄", "☘", "♻", "☮", "☯", "✨", "✦"]
+        all = ["⭐", "❤️", "🔥", "✅", "⚠️", "❗", "☀️", "⚡", "❄️", "🍀", "♻️", "🎯", "💎", "🏆", "💡", "⚖️"]
     } else if category == 2u64 {
-        all = ["☐", "☑", "✎", "✂", "✉", "☎", "✈", "⚙", "⚖", "⚓", "⚔", "⚜", "⌘", "⌨", "⏏", "⏳"]
+        all = ["📁", "📌", "🚀", "🔒", "🔑", "📝", "⏰", "💼", "📚", "🧪", "🔖", "🏷️"]
     } else if category == 3u64 {
-        all = ["♫", "♪", "☕", "⌛", "♠", "♣", "♦", "●", "▲", "▼", "◀", "▶", "◉", "◎", "❖", "✿"]
+        all = ["🎨", "🎵", "🎬", "📷", "⭐", "❤️", "🔥", "🏆", "💎", "⚡", "🍀", "☀️"]
     }
-    if query.trim().is_empty() { return all }
-    all
+    let q = lower_ascii(query.trim())
+    if q.is_empty() { return all }
+    let out: Vec<str> = []
+    for i in 0..all.len() {
+        let em = all[i].clone()
+        if contains_ci(em.clone(), q.clone()) || contains_ci(emoji_search_keywords(em.clone()), q.clone()) {
+            out.push(em)
+        }
+    }
+    out
+}
+
+pub fn emoji_cache_key(em: str) -> str {
+    let hex_digits = "0123456789abcdef"
+    let out = ""
+    for i in 0..em.len() {
+        let b = em.byte(i).to_u64()
+        let hi = (b >> 4) & 0xfu64
+        let lo = b & 0xfu64
+        out.push(hex_digits[hi..hi + 1u64].clone())
+        out.push(hex_digits[lo..lo + 1u64].clone())
+    }
+    out
+}
+
+pub fn emoji_cache_dir() -> str needs { std.sys.Env } {
+    match std.sys.Env.var("XDG_CACHE_HOME") {
+        .Some(c) => if !c.is_empty() { return join_path(c, "sucuri/emojis") },
+        .None => (),
+    }
+    if std.os.windows() {
+        match std.sys.Env.var("LOCALAPPDATA") {
+            .Some(l) => if !l.is_empty() { return join_path(l, "sucuri/emojis") },
+            .None => (),
+        }
+    }
+    join_path(home_dir(), ".cache/sucuri/emojis")
+}
+
+pub fn emoji_png_path(em: str) -> str needs { std.sys.Env } {
+    join_path(emoji_cache_dir(), "${emoji_cache_key(em)}.png")
+}
+
+/// Batch-renders any missing full-color OS emoji PNGs (64x64 transparent RGBA)
+/// via PangoCairo + system color emoji font into `~/.cache/sucuri/emojis/`.
+/// Returns the number of emoji PNGs that were requested to be rendered.
+pub fn ensure_os_emoji_pngs(emojis: Vec<str>) -> u64 needs { std.sys.Env, std.sys.Fs, std.sys.Process } {
+    if emojis.len() == 0u64 { return 0u64 }
+    let dir = emoji_cache_dir()
+    let missing: Vec<str> = []
+    for i in 0..emojis.len() {
+        let em = emojis[i].trim()
+        if em.is_empty() { continue }
+        let p = join_path(dir.clone(), "${emoji_cache_key(em.clone())}.png")
+        let exists = try { let _ = std.sys.Fs.lstat(p)?; true } catch { std.sys.IoError { .. } => false }
+        if !exists {
+            let dup = false
+            for j in 0..missing.len() {
+                if missing[j] == em { dup = true; break }
+            }
+            if !dup { missing.push(em) }
+        }
+    }
+    if missing.len() == 0u64 { return 0u64 }
+    let _ = try { std.sys.Fs.make_dir_all(dir.clone())? } catch { std.sys.IoError { .. } => return 0u64 }
+    let script = "import sys, os\nimport gi\ngi.require_version('Pango', '1.0')\ngi.require_version('PangoCairo', '1.0')\nfrom gi.repository import Pango, PangoCairo\nimport cairo\nout_dir = sys.argv[1]\nsz = 64\nfor item in sys.argv[2:]:\n    hexk, em = item.split(':', 1)\n    out_path = os.path.join(out_dir, hexk + '.png')\n    surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, sz, sz)\n    ctx = cairo.Context(surf)\n    ctx.set_operator(cairo.OPERATOR_CLEAR)\n    ctx.paint()\n    ctx.set_operator(cairo.OPERATOR_OVER)\n    layout = PangoCairo.create_layout(ctx)\n    layout.set_font_description(Pango.FontDescription('Noto Color Emoji 36'))\n    layout.set_text(em, -1)\n    ink, logical = layout.get_pixel_extents()\n    if logical.width > 0 and logical.height > 0:\n        max_dim = max(logical.width, logical.height, ink.width, ink.height)\n        sc = (sz * 0.92) / float(max_dim)\n        tw = logical.width * sc\n        th = logical.height * sc\n        ctx.translate((sz - tw) / 2.0, (sz - th) / 2.0)\n        ctx.scale(sc, sc)\n        ctx.translate(-logical.x, -logical.y)\n    PangoCairo.show_layout(ctx, layout)\n    surf.write_to_png(out_path)\n"
+    let args: Vec<str> = ["-c", script, dir.clone()]
+    for i in 0..missing.len() {
+        let em = missing[i]
+        args.push("${emoji_cache_key(em.clone())}:${em}")
+    }
+    let (ok, _) = run_capture_any("python3", args, "")
+    if ok { missing.len() } else { 0u64 }
 }
 
 pub fn load_file_emojis() -> Vec<FileEmojiTag> needs { std.sys.Fs, std.sys.Env } {

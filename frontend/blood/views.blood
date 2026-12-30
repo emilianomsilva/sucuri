@@ -12,6 +12,57 @@ fn pane_palette(s: AppState, pane_idx: u64) -> Palette {
     apply_tint(pal, sw, pct)
 }
 
+pub fn draw_os_emoji_badge(s: AppState, em: str, em_sz: f32, pal: Palette, mut v: ui.View<Msg>) {
+    match find_thumb(s.emoji_img_cache, em.clone()) {
+        .Some(th) => {
+            if th.id.raw != 0u32 {
+                v.image("emo", ui.Size { w: em_sz, h: em_sz }, th.id)
+                return
+            }
+        },
+        .None => (),
+    }
+    let fb_st = v.style(ui.Style {
+        color: .Some(pal.text_primary)
+        font: ui.Font { face: SYMBOL_FACE, size_pt: std.num.max<f32>(8.0, em_sz * 0.85), explicit_face: true, align: ui.TextAlign.Center }
+        text_align: .Some(ui.TextAlign.Center)
+        pad: ui.Insets.zero()
+    })
+    v.text_box("emo_fb", em, .Fixed { pt: em_sz }, .Fixed { pt: em_sz }, fb_st)
+}
+
+fn draw_file_icon_badged(s: AppState, kind: FileKind, is_open: bool, em: str, key: str, sz: f32, pal: Palette, mut v: ui.View<Msg>) {
+    if em.is_empty() {
+        draw_file_icon(s, kind, is_open, key, sz, pal, mut v)
+        return
+    }
+    let em_sz = sz * 0.60
+    v.stack(key, ui.Box { w: .Fixed { pt: sz }, h: .Fixed { pt: sz } }, |mut v| {
+        draw_file_icon(s, kind, is_open, "ic", sz, pal, mut v)
+        v.col("em_ov", ui.Box { w: .Fill, h: .Fill, align: .End, justify: .End }, |mut v| {
+            draw_os_emoji_badge(s, em, em_sz, pal, mut v)
+        })
+    })
+}
+
+fn draw_thumb_badged(s: AppState, th: ThumbEntry, em: str, tw: f32, thh: f32, ic_sz: f32, pal: Palette, mut v: ui.View<Msg>) {
+    let w = std.num.max<f32>(16.0, tw)
+    let h = std.num.max<f32>(16.0, thh)
+    if em.is_empty() {
+        v.image("th", ui.Size { w, h }, th.id)
+        return
+    }
+    let em_sz = ic_sz * 0.60
+    v.stack("th_st", ui.Box { w: .Fixed { pt: ic_sz }, h: .Fixed { pt: ic_sz } }, |mut v| {
+        v.col("th_c", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }, |mut v| {
+            v.image("th", ui.Size { w, h }, th.id)
+        })
+        v.col("em_ov", ui.Box { w: .Fill, h: .Fill, align: .End, justify: .End }, |mut v| {
+            draw_os_emoji_badge(s, em, em_sz, pal, mut v)
+        })
+    })
+}
+
 fn draw_file_icon(s: AppState, kind: FileKind, is_open: bool, key: str, sz: f32, pal: Palette, mut v: ui.View<Msg>) {
     if !s.extra.typical_icons {
         let ic = if kind == FileKind.Dir { if is_open { "folder_open" } else { "folder" } }
@@ -728,7 +779,8 @@ fn draw_tree_children(s: AppState, dir_path: str, depth: u64, pane_idx: u64, pal
                 v.on_click(Msg.OpenPath { path: ch.path.clone() })
                 v.spacer("sp", .Fixed { pt: 28.0 }, .Fixed { pt: 1.0 })
             }
-            draw_file_icon(s, file_kind_for(ch.name.clone(), ch.is_dir), exp, "ic", 16.0, pal, mut v)
+            let ch_em = get_file_emoji(s.emojis, ch.path.clone())
+            draw_file_icon_badged(s, file_kind_for(ch.name.clone(), ch.is_dir), exp, ch_em, "ic", 16.0, pal, mut v)
             v.text_box("nm", ch.name.clone(), .Fill, .Hug, lbl_st)
             let sz_s = if ch.is_dir {
                 if s.extra.folder_sizes {
@@ -1063,8 +1115,7 @@ fn draw_pane_leaf(s: AppState, pane_idx: u64, mut v: ui.View<Msg>) needs { std.s
                         pad: ui.Insets.xy(8.0, dens_pad)
                     })
                     v.row_ix(idx, ui.Box { w: .Fill, h: .Fixed { pt: det_row_h }, gap: 6.0, align: .Center, style: rst }, |mut v| {
-                        draw_file_icon(s, kind, drop_hov, "ic", det_ic_sz, pal, mut v)
-                        if !em.is_empty() { v.text("em", em, lbl_st) }
+                        draw_file_icon_badged(s, kind, drop_hov, em, "ic", det_ic_sz, pal, mut v)
                         v.text_box("nm", it.name.clone(), .Fill, .Hug, lbl_st)
                         if it.is_symlink { icon_text("sl", "link", 11.0, pal.accent, mut v) }
                         if star { icon_text("st", "star", 12.0, pal.warning, mut v) }
@@ -1137,8 +1188,7 @@ fn draw_pane_leaf(s: AppState, pane_idx: u64, mut v: ui.View<Msg>) needs { std.s
                         pad: ui.Insets.xy(8.0, dens_pad)
                     })
                     v.row_ix(idx, ui.Box { w: .Fill, h: .Fixed { pt: li_row_h }, gap: 6.0, align: .Center, style: rst }, |mut v| {
-                        draw_file_icon(s, kind, drop_hov, "ic", li_ic_sz, pal, mut v)
-                        if !em.is_empty() { v.text("em", em, lbl_st) }
+                        draw_file_icon_badged(s, kind, drop_hov, em, "ic", li_ic_sz, pal, mut v)
                         v.text_box("nm", it.name.clone(), .Fill, .Hug, lbl_st)
                         if it.is_symlink { icon_text("sl", "link", 10.0, pal.accent, mut v) }
                         if star { icon_text("st", "star", 11.0, pal.warning, mut v) }
@@ -1220,18 +1270,17 @@ fn draw_pane_leaf(s: AppState, pane_idx: u64, mut v: ui.View<Msg>) needs { std.s
                                                     let max_s = if th.w > th.h { th.w.to_f32() } else { th.h.to_f32() }
                                                     let tw = if max_s > 0.0 { ic_sz * (th.w.to_f32() / max_s) } else { ic_sz }
                                                     let thh = if max_s > 0.0 { ic_sz * (th.h.to_f32() / max_s) } else { ic_sz }
-                                                    v.image("th", ui.Size { w: std.num.max<f32>(16.0, tw), h: std.num.max<f32>(16.0, thh) }, th.id)
+                                                    draw_thumb_badged(s, th, em.clone(), tw, thh, ic_sz, pal, mut v)
                                                 } else {
-                                                    draw_file_icon(s, kind, false, "ic", ic_sz, pal, mut v)
+                                                    draw_file_icon_badged(s, kind, false, em.clone(), "ic", ic_sz, pal, mut v)
                                                 }
                                             },
-                                            .None => draw_file_icon(s, kind, false, "ic", ic_sz, pal, mut v),
+                                            .None => draw_file_icon_badged(s, kind, false, em.clone(), "ic", ic_sz, pal, mut v),
                                         }
                                     } else {
-                                        draw_file_icon(s, kind, drop_hov, "ic", ic_sz, pal, mut v)
+                                        draw_file_icon_badged(s, kind, drop_hov, em.clone(), "ic", ic_sz, pal, mut v)
                                     }
-                                    let full_lbl = if !em.is_empty() { "${em} ${it.name}" } else { it.name.clone() }
-                                    let (l1, l2) = split_grid_label_lines(full_lbl, max_chars)
+                                    let (l1, l2) = split_grid_label_lines(it.name.clone(), max_chars)
                                     v.text_box("nm1", l1, .Fill, .Fixed { pt: lbl_lh }, grid_lbl_st)
                                     if !l2.is_empty() {
                                         v.text_box("nm2", l2, .Fill, .Fixed { pt: lbl_lh }, grid_lbl_st)
@@ -1271,7 +1320,7 @@ fn draw_pane_leaf(s: AppState, pane_idx: u64, mut v: ui.View<Msg>) needs { std.s
                         let rst = v.style(ui.Style { bg: .Some(if act { pal.bg_selected } else { ui.Color.clear() }), hover_bg: .Some(pal.bg_hover), radius: 4.0, pad: ui.Insets.xy(6.0, 3.0) })
                         v.row_ix(i, ui.Box { w: .Fill, h: .Hug, gap: 5.0, align: .Center, style: rst }, |mut v| {
                             if it.is_dir { v.on_click(Msg.GoPath { path: it.path.clone() }) } else { v.on_click(Msg.OpenPath { path: it.path.clone() }) }
-                            draw_file_icon(s, file_kind_for(it.name.clone(), it.is_dir), act, "ic", 15.0, pal, mut v)
+                            draw_file_icon_badged(s, file_kind_for(it.name.clone(), it.is_dir), act, get_file_emoji(s.emojis, it.path.clone()), "ic", 15.0, pal, mut v)
                             v.text_box("nm", it.name.clone(), .Fill, .Hug, lbl_st)
                         })
                     }
@@ -1286,13 +1335,14 @@ fn draw_pane_leaf(s: AppState, pane_idx: u64, mut v: ui.View<Msg>) needs { std.s
                         let sel = is_path_selected(tab, it.path.clone(), idx)
                         let rst = v.style(ui.Style { bg: .Some(if sel { pal.bg_selected } else { ui.Color.clear() }), hover_bg: .Some(pal.bg_hover), radius: 4.0, pad: ui.Insets.xy(6.0, 3.0) })
                         v.row_ix(idx, ui.Box { w: .Fill, h: .Hug, gap: 5.0, align: .Center, style: rst }, |mut v| {
-                            draw_file_icon(s, file_kind_for(it.name.clone(), it.is_dir), false, "ic", 15.0, pal, mut v)
+                            draw_file_icon_badged(s, file_kind_for(it.name.clone(), it.is_dir), false, get_file_emoji(s.emojis, it.path.clone()), "ic", 15.0, pal, mut v)
                             v.text_box("nm", it.name.clone(), .Fill, .Hug, lbl_st)
                             if it.is_dir { icon_text("ar", "chevron_right", 11.0, pal.text_muted, mut v) }
                         })
                         attach_item_input(s, pane_idx, idx, it.is_dir, it.path.clone(), mut v)
                     }
                 })
+                attach_bg_input(s, pane_idx, mut v)
                 v.rect("mcd2", ui.Box { w: .Fixed { pt: 1.0 }, h: .Fill, style: mc_div_st })
                 // Column 3: Selected subfolder's real children!
                 scroll_with_bar("mc_r", ui.Box { w: .Fill, h: .Fill, gap: 1.0, pad: ui.Insets.all(6.0) }, s, pal, mut v, |mut v| {
@@ -1306,7 +1356,7 @@ fn draw_pane_leaf(s: AppState, pane_idx: u64, mut v: ui.View<Msg>) needs { std.s
                                     let rst = v.style(ui.Style { bg: .Some(ui.Color.clear()), hover_bg: .Some(pal.bg_hover), radius: 4.0, pad: ui.Insets.xy(6.0, 3.0) })
                                     v.row_ix(ci, ui.Box { w: .Fill, h: .Hug, gap: 5.0, align: .Center, style: rst }, |mut v| {
                                         if c.is_dir { v.on_click(Msg.GoPath { path: c.path.clone() }) } else { v.on_click(Msg.OpenPath { path: c.path.clone() }) }
-                                        draw_file_icon(s, file_kind_for(c.name.clone(), c.is_dir), false, "ic", 15.0, pal, mut v)
+                                        draw_file_icon_badged(s, file_kind_for(c.name.clone(), c.is_dir), false, get_file_emoji(s.emojis, c.path.clone()), "ic", 15.0, pal, mut v)
                                         v.text_box("nm", c.name.clone(), .Fill, .Hug, lbl_st)
                                     })
                                 }
@@ -1317,12 +1367,14 @@ fn draw_pane_leaf(s: AppState, pane_idx: u64, mut v: ui.View<Msg>) needs { std.s
                         .None => v.text("em", "Select a folder to peek inside", muted_st),
                     }
                 })
+                attach_bg_input(s, pane_idx, mut v)
             })
         } else {
             // REAL Recursive Tree View!
             scroll_with_bar("tr_sc", ui.Box { w: .Fill, h: .Fill, gap: 1.0, pad: ui.Insets.all(4.0) }, s, pal, mut v, |mut v| {
                 draw_tree_children(s, tab.path.clone(), 0u64, pane_idx, pal, mut v)
             })
+            attach_bg_input(s, pane_idx, mut v)
         }
 
         // 5. Per-pane Status Bar (#pane_status_bar)
