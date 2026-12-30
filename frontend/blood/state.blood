@@ -232,6 +232,7 @@ pub struct AppState {
     drag_hover_ticks: u64 = 0u64
     marquee_active: bool = false
     marquee_pane: u64 = 0u64
+    marquee_scroll_id: u64 = 0u64
     marquee_x0: f32 = 0.0
     marquee_y0: f32 = 0.0
     marquee_x1: f32 = 0.0
@@ -242,7 +243,21 @@ pub struct AppState {
     drag_split_start_r: f32 = 0.5
     closed_tabs: Vec<str>
     hover_tip: str = ""
+    tip_anchor_id: u64 = 0u64
+    tip_anchor_x: f32 = 0.0
+    tip_anchor_y: f32 = 0.0
+    tip_anchor_w: f32 = 0.0
+    tip_anchor_h: f32 = 0.0
     toasts: Vec<str>
+    toast_ids: Vec<u64> = []
+    toast_exp_ns: Vec<u64> = []
+    toast_seq: u64 = 0u64
+    toast_last_sched: u64 = 0u64
+    notif_history: Vec<str> = []
+    notif_unread: u64 = 0u64
+    notif_panel_open: bool = false
+    last_esc_ns: u64 = 0u64
+    now_ns: u64 = 0u64
     // Preview state
     icons: IconAtlas = IconAtlas {}
     thumb_cache: Vec<ThumbEntry>
@@ -566,7 +581,7 @@ pub enum Msg {
     DragHoverDir { dir: str }
     DragHoverClear
     DragCancel
-    MarqueeStart { pane: u64, x: f32, y: f32 }
+    MarqueeStart { pane: u64, scroll_id: u64 = 0u64, x: f32, y: f32 }
     MarqueeMove { x: f32, y: f32 }
     MarqueeEnd
     GridScale { delta: i64 }
@@ -574,6 +589,10 @@ pub enum Msg {
     ZoomReset { pane: u64 }
     RecordShortcutKey { combo: str }
     DismissToast
+    ExpireToast { id: u64 }
+    ToggleNotifPanel
+    ClearNotifHistory
+    PressEscape
     WinToggleFullscreen
     WinNewWindow
     WinClose

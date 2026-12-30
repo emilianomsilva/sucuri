@@ -425,7 +425,8 @@ fn attach_item_input(
     })
 }
 
-fn attach_bg_input(s: AppState, pane_idx: u64, mut v: ui.View<Msg>) {
+fn attach_bg_input(s: AppState, pane_idx: u64, sc_key: str, mut v: ui.View<Msg>) {
+    let sc_id = if sc_key.is_empty() { 0u64 } else { v.scope_id().child("${sc_key}_sbw").child(sc_key).bits }
     let dragging = s.drag_active
     let marq = s.marquee_active
     let cwz = s.extra.ctrl_wheel_zoom
@@ -443,7 +444,7 @@ fn attach_bg_input(s: AppState, pane_idx: u64, mut v: ui.View<Msg>) {
                 if button == ui.Button.Right {
                     .Send(Msg.RightClickBg { pane: pane_idx, x: ev.rect.x + ev.x, y: ev.rect.y + ev.y })
                 } else if button == ui.Button.Left && !dragging {
-                    .Send(Msg.MarqueeStart { pane: pane_idx, x: ev.rect.x + ev.x, y: ev.rect.y + ev.y })
+                    .Send(Msg.MarqueeStart { pane: pane_idx, scroll_id: sc_id, x: ev.rect.x + ev.x, y: ev.rect.y + ev.y })
                 } else {
                     .Pass
                 }
@@ -1161,7 +1162,7 @@ fn draw_pane_leaf(s: AppState, pane_idx: u64, mut v: ui.View<Msg>) needs { std.s
                     attach_item_input(s, pane_idx, idx, it.is_dir, it.path.clone(), mut v)
                 }
             })
-            attach_bg_input(s, pane_idx, mut v)
+            attach_bg_input(s, pane_idx, "fl_sc", mut v)
         } else if t_vm == ViewMode.List {
             let li_row_h = std.num.max<f32>(19.0, (dens_row - 4.0) * t_scale)
             let li_ic_sz = std.num.min<f32>(34.0, std.num.max<f32>(13.0, 16.0 * t_scale))
@@ -1199,7 +1200,7 @@ fn draw_pane_leaf(s: AppState, pane_idx: u64, mut v: ui.View<Msg>) needs { std.s
                     attach_item_input(s, pane_idx, idx, it.is_dir, it.path.clone(), mut v)
                 }
             })
-            attach_bg_input(s, pane_idx, mut v)
+            attach_bg_input(s, pane_idx, "li_sc", mut v)
         } else if t_vm == ViewMode.Grid {
             let g_gap: f32 = if s.extra.density == 0u64 { 4.0 } else if s.extra.density == 2u64 { 8.0 } else { 6.0 }
             let g_pad: f32 = if s.extra.density == 0u64 { 4.0 } else if s.extra.density == 2u64 { 8.0 } else { 6.0 }
@@ -1306,7 +1307,7 @@ fn draw_pane_leaf(s: AppState, pane_idx: u64, mut v: ui.View<Msg>) needs { std.s
                     })
                 }
             })
-            attach_bg_input(s, pane_idx, mut v)
+            attach_bg_input(s, pane_idx, "gr_sc", mut v)
         } else if t_vm == ViewMode.Columns {
             // Multi-column Miller Cascade!
             v.row("mc_row", ui.Box { w: .Fill, h: .Fill, gap: 0.0 }, |mut v| {
@@ -1342,7 +1343,7 @@ fn draw_pane_leaf(s: AppState, pane_idx: u64, mut v: ui.View<Msg>) needs { std.s
                         attach_item_input(s, pane_idx, idx, it.is_dir, it.path.clone(), mut v)
                     }
                 })
-                attach_bg_input(s, pane_idx, mut v)
+                attach_bg_input(s, pane_idx, "mc_c", mut v)
                 v.rect("mcd2", ui.Box { w: .Fixed { pt: 1.0 }, h: .Fill, style: mc_div_st })
                 // Column 3: Selected subfolder's real children!
                 scroll_with_bar("mc_r", ui.Box { w: .Fill, h: .Fill, gap: 1.0, pad: ui.Insets.all(6.0) }, s, pal, mut v, |mut v| {
@@ -1367,14 +1368,14 @@ fn draw_pane_leaf(s: AppState, pane_idx: u64, mut v: ui.View<Msg>) needs { std.s
                         .None => v.text("em", "Select a folder to peek inside", muted_st),
                     }
                 })
-                attach_bg_input(s, pane_idx, mut v)
+                attach_bg_input(s, pane_idx, "", mut v)
             })
         } else {
             // REAL Recursive Tree View!
             scroll_with_bar("tr_sc", ui.Box { w: .Fill, h: .Fill, gap: 1.0, pad: ui.Insets.all(4.0) }, s, pal, mut v, |mut v| {
                 draw_tree_children(s, tab.path.clone(), 0u64, pane_idx, pal, mut v)
             })
-            attach_bg_input(s, pane_idx, mut v)
+            attach_bg_input(s, pane_idx, "tr_sc", mut v)
         }
 
         // 5. Per-pane Status Bar (#pane_status_bar)
@@ -1412,6 +1413,7 @@ fn draw_pane_leaf(s: AppState, pane_idx: u64, mut v: ui.View<Msg>) needs { std.s
                 v.button_styled("stzm", "${zpct}%", calc_st, Msg.ZoomReset { pane: pane_idx })
             }
             v.text("stmsg", s.status, muted_st)
+            v.spacer("nb_sp", .Fixed { pt: 26.0 }, .Fixed { pt: 1.0 })
         })
     })
     // Ctrl + Mouse Wheel zoom over file pane (Linux maps Ctrl -> mods.cmd; check both!)

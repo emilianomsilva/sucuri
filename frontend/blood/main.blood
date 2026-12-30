@@ -1,11 +1,164 @@
 namespace sucuri_ui
 
 fn toast(mut s: AppState, msg: str) {
-    s.status = msg.clone()
+    s.toast_seq = s.toast_seq + 1u64
+    let tid = s.toast_seq
     s.toasts.push(msg.clone())
-    if s.toasts.len() > 4u64 {
+    s.toast_ids.push(tid)
+    s.toast_exp_ns.push(0u64)
+    if s.toasts.len() > 3u64 {
         let _ = try { s.toasts.remove(0u64)? } catch { std.NotFound { .. } => "" }
+        let _ = try { s.toast_ids.remove(0u64)? } catch { std.NotFound { .. } => 0u64 }
+        let _ = try { s.toast_exp_ns.remove(0u64)? } catch { std.NotFound { .. } => 0u64 }
     }
+    s.notif_history.push(msg.clone())
+    if s.notif_history.len() > 10u64 {
+        let _ = try { s.notif_history.remove(0u64)? } catch { std.NotFound { .. } => "" }
+    }
+    if !s.notif_panel_open {
+        s.notif_unread = s.notif_unread + 1u64
+    }
+}
+
+fn expire_toast_by_id(mut s: AppState, tid: u64) {
+    for i in 0..s.toast_ids.len() {
+        if s.toast_ids[i] == tid {
+            let _ = try { s.toasts.remove(i)? } catch { std.NotFound { .. } => "" }
+            let _ = try { s.toast_ids.remove(i)? } catch { std.NotFound { .. } => 0u64 }
+            let _ = try { s.toast_exp_ns.remove(i)? } catch { std.NotFound { .. } => 0u64 }
+            return
+        }
+    }
+}
+
+fn sync_toast_expiry_clock(mut s: AppState, now_ns: u64) -> bool {
+    let changed = false
+    for i in 0..s.toast_exp_ns.len() {
+        if s.toast_exp_ns[i] == 0u64 {
+            s.toast_exp_ns[i] = now_ns + 5_000_000_000u64
+        }
+    }
+    let i: u64 = 0u64
+    loop {
+        if i >= s.toast_exp_ns.len() { break }
+        if s.toast_exp_ns[i] > 0u64 && now_ns >= s.toast_exp_ns[i] {
+            let _ = try { s.toasts.remove(i)? } catch { std.NotFound { .. } => "" }
+            let _ = try { s.toast_ids.remove(i)? } catch { std.NotFound { .. } => 0u64 }
+            let _ = try { s.toast_exp_ns.remove(i)? } catch { std.NotFound { .. } => 0u64 }
+            changed = true
+        } else {
+            i = i + 1u64
+        }
+    }
+    changed
+}
+
+fn resolve_hover_tip_rect(sc: ui.Scene<Msg>, hov: ui.Id) -> Option<ui.Rect> {
+    if hov.is_none() { return .None }
+    let .Some(ix) = sc.slab.v.decl.find(hov) else { return .None }
+    let u = ix.to_u64()
+    let shown_n = sc.slab.shown.presented.len()
+    if u >= shown_n || u >= sc.slab.shown.id.len() || sc.slab.shown.id[u] != hov {
+        return .None
+    }
+    let k = sc.slab.v.decl.kind[u]
+    let is_leaf_in_btn = (k is ui.engine.Kind.Text) || (k is ui.engine.Kind.Icon) || (k is ui.engine.Kind.Spacer)
+    if is_leaf_in_btn && u < sc.slab.v.decl.parent.len() {
+        let p = sc.slab.v.decl.parent[u].to_u64()
+        if p < u && p < shown_n {
+            let pr = sc.slab.shown.presented[p]
+            if p < sc.slab.v.decl.msg.len() && (sc.slab.v.decl.msg[p] is .Some(_)) {
+                return .Some(pr)
+            }
+            if pr.h >= 20.0 && pr.h <= 56.0 && pr.w >= 24.0 && pr.w <= 160.0 {
+                return .Some(pr)
+            }
+        }
+    }
+    .Some(sc.slab.shown.presented[u])
+}
+
+fn rects_intersect(ax0: f32, ay0: f32, ax1: f32, ay1: f32, bx0: f32, by0: f32, bx1: f32, by1: f32) -> bool {
+    ax1 > bx0 && ax0 < bx1 && ay1 > by0 && ay0 < by1
+}
+
+fn apply_marquee_hit_test(mut s: AppState, sc: ui.Scene<Msg>) {
+    let pi = s.marquee_pane
+    if pi >= s.panes.len() { return }
+    let ti = s.panes[pi].active_tab
+    if ti >= s.panes[pi].tabs.len() { return }
+    let mq_x0 = std.num.min<f32>(s.marquee_x0, s.marquee_x1)
+    let mq_y0 = std.num.min<f32>(s.marquee_y0, s.marquee_y1)
+    let mq_x1 = std.num.max<f32>(s.marquee_x0, s.marquee_x1)
+    let mq_y1 = std.num.max<f32>(s.marquee_y0, s.marquee_y1)
+    // Tiny click (< 4px): keep cleared selection from MarqueeStart
+    if (mq_x1 - mq_x0) < 4.0 && (mq_y1 - mq_y0) < 4.0 { return }
+    if s.marquee_scroll_id == 0u64 { return }
+    let sc_id = ui.Id { bits: s.marquee_scroll_id }
+    let .Some(sc_ix_u32) = sc.slab.v.decl.find(sc_id) else { return }
+    let sc_ix = sc_ix_u32.to_u64()
+    let shown_n = sc.slab.shown.presented.len()
+    if sc_ix >= shown_n || sc_ix >= sc.slab.v.decl.end.len() { return }
+    let sc_end = sc.slab.v.decl.end[sc_ix].to_u64()
+    let sc_rect = sc.slab.shown.presented[sc_ix]
+    let sy = sc.scroll_of(sc_id)
+    let cx0 = std.num.max<f32>(mq_x0, sc_rect.x)
+    let cy0 = std.num.max<f32>(mq_y0, sc_rect.y)
+    let cx1 = std.num.min<f32>(mq_x1, sc_rect.x + sc_rect.w)
+    let cy1 = std.num.min<f32>(mq_y1, sc_rect.y + sc_rect.h)
+    if cx1 <= cx0 || cy1 <= cy0 {
+        s.panes[pi].tabs[ti].selected = -1i64
+        s.panes[pi].tabs[ti].sel_paths = []
+        return
+    }
+    let vis = visible_item_indices(s.panes[pi].tabs[ti], s.extra.show_system)
+    if vis.len() == 0u64 { return }
+    let vm = s.panes[pi].tabs[ti].view_mode
+    let new_sel: Vec<str> = []
+    let first_sel: i64 = -1i64
+    let vi: u64 = 0u64
+    if vm == ViewMode.Grid {
+        // Direct children of gr_sc are row_ix(r); each row's direct children are col_ix(c)
+        let r_ix = sc_ix + 1u64
+        loop {
+            if r_ix >= sc_end || r_ix >= shown_n || vi >= vis.len() { break }
+            let r_end = sc.slab.v.decl.end[r_ix].to_u64()
+            let c_ix = r_ix + 1u64
+            loop {
+                if c_ix >= r_end || c_ix >= shown_n || vi >= vis.len() { break }
+                let cr = sc.slab.shown.presented[c_ix]
+                let ry0 = cr.y - sy
+                let ry1 = ry0 + cr.h
+                if rects_intersect(cx0, cy0, cx1, cy1, cr.x, ry0, cr.x + cr.w, ry1) {
+                    let item_idx = vis[vi]
+                    if first_sel < 0i64 { first_sel = item_idx.to_i64() }
+                    new_sel.push(s.panes[pi].tabs[ti].items[item_idx].path.clone())
+                }
+                vi = vi + 1u64
+                c_ix = sc.slab.v.decl.end[c_ix].to_u64()
+            }
+            r_ix = r_end
+        }
+    } else if vm == ViewMode.Details || vm == ViewMode.List || vm == ViewMode.Columns {
+        // Direct children of fl_sc / li_sc / mc_c correspond 1-to-1 with vis[0..]
+        let max_rows = if vm == ViewMode.Details && vis.len() > 260u64 { 260u64 } else { vis.len() }
+        let ch_ix = sc_ix + 1u64
+        loop {
+            if ch_ix >= sc_end || ch_ix >= shown_n || vi >= max_rows { break }
+            let cr = sc.slab.shown.presented[ch_ix]
+            let ry0 = cr.y - sy
+            let ry1 = ry0 + cr.h
+            if rects_intersect(cx0, cy0, cx1, cy1, cr.x, ry0, cr.x + cr.w, ry1) {
+                let item_idx = vis[vi]
+                if first_sel < 0i64 { first_sel = item_idx.to_i64() }
+                new_sel.push(s.panes[pi].tabs[ti].items[item_idx].path.clone())
+            }
+            vi = vi + 1u64
+            ch_ix = sc.slab.v.decl.end[ch_ix].to_u64()
+        }
+    }
+    s.panes[pi].tabs[ti].selected = first_sel
+    s.panes[pi].tabs[ti].sel_paths = new_sel
 }
 
 fn new_tab_opts(path: str, show_hidden: bool, view_mode: ViewMode, sort_key: SortKey, sort_asc: bool, folders_first: bool, icon_scale: f32, recent: Vec<str>) -> TabState needs { std.sys.Fs, std.sys.Env } {
@@ -739,7 +892,7 @@ fn register_shortcuts(s: AppState, mut v: ui.View<Msg>) {
         v.key(.Space, none, Msg.QuickLook)
         v.key(.Up, none, Msg.MoveSelection { delta: -1i64 })
         v.key(.Down, none, Msg.MoveSelection { delta: 1i64 })
-        v.key(.Escape, none, Msg.CloseOverlay)
+        v.key(.Escape, none, Msg.PressEscape)
     }
     apply_custom_bindings(s, mut v)
 }
@@ -1159,8 +1312,8 @@ fn draw(s: AppState, mut v: ui.View<Msg>) needs { std.sys.Fs, std.sys.Env } {
             })
         }
         draw_overlay(s, pal, mut v)
-        tooltip_pill(tip, pal, mut v)
-        toast_corner(s.toasts, pal, Msg.DismissToast, mut v)
+        tooltip_pill(tip, s.tip_anchor_x, s.tip_anchor_y, s.tip_anchor_w, s.tip_anchor_h, pal, mut v)
+        toast_corner(s.toasts, s.notif_history, s.notif_unread, s.notif_panel_open, pal, Msg.ToggleNotifPanel, Msg.ClearNotifHistory, Msg.DismissToast, Msg.Noop, mut v)
     })
 }
 
@@ -1737,6 +1890,7 @@ fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { std.sys.Fs
             toast(mut s, "Recent history cleared")
         },
         Msg.PointerDownItem { pane, idx, ctrl, shift, dbl, x, y } => {
+            s.last_esc_ns = 0u64
             s.active_pane = pane
             let ti = s.panes[pane].active_tab
             if idx >= s.panes[pane].tabs[ti].items.len() { return }
@@ -2351,7 +2505,7 @@ fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { std.sys.Fs
                 }
             }
         },
-        Msg.CloseOverlay => { s.overlay = OverlayKind.None; s.shortcut_recording = -1i64; persist_all(s) },
+        Msg.CloseOverlay => { s.overlay = OverlayKind.None; s.shortcut_recording = -1i64; s.last_esc_ns = 0u64; persist_all(s) },
         Msg.PreviewZoom { delta } => {
             let nz = s.preview_zoom.to_i64() + delta
             if nz < 25i64 { nz = 25i64 }
@@ -2567,8 +2721,9 @@ fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { std.sys.Fs
         },
         Msg.DragHoverClear => { s.drag_hover_dir = ""; s.drag_hover_ticks = 0u64 },
         Msg.DragCancel => { s.drag_armed = false; s.drag_active = false; s.drag_src = ""; s.drag_label = ""; s.drag_hover_dir = ""; s.drag_hover_ticks = 0u64 },
-        Msg.MarqueeStart { pane, x, y } => {
+        Msg.MarqueeStart { pane, scroll_id, x, y } => {
             s.active_pane = pane
+            s.last_esc_ns = 0u64
             if pane < s.panes.len() {
                 let ti = s.panes[pane].active_tab
                 if ti < s.panes[pane].tabs.len() {
@@ -2579,6 +2734,7 @@ fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { std.sys.Fs
             s.ctx_item_path = ""
             s.marquee_active = true
             s.marquee_pane = pane
+            s.marquee_scroll_id = scroll_id
             s.marquee_x0 = x
             s.marquee_y0 = y
             s.marquee_x1 = x
@@ -2640,7 +2796,60 @@ fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { std.sys.Fs
                 persist_all(s)
             }
         },
-        Msg.DismissToast => { if s.toasts.len() > 0u64 { let _ = try { s.toasts.remove(0u64)? } catch { std.NotFound { .. } => "" } } },
+        Msg.DismissToast => {
+            if s.toasts.len() > 0u64 {
+                let _ = try { s.toasts.remove(0u64)? } catch { std.NotFound { .. } => "" }
+                let _ = try { s.toast_ids.remove(0u64)? } catch { std.NotFound { .. } => 0u64 }
+                let _ = try { s.toast_exp_ns.remove(0u64)? } catch { std.NotFound { .. } => 0u64 }
+            }
+        },
+        Msg.ExpireToast { id } => {
+            expire_toast_by_id(mut s, id)
+        },
+        Msg.ToggleNotifPanel => {
+            s.notif_panel_open = !s.notif_panel_open
+            if s.notif_panel_open {
+                s.notif_unread = 0u64
+                s.toasts = []
+                s.toast_ids = []
+                s.toast_exp_ns = []
+            }
+        },
+        Msg.ClearNotifHistory => {
+            s.notif_history = []
+            s.notif_unread = 0u64
+            s.toasts = []
+            s.toast_ids = []
+            s.toast_exp_ns = []
+        },
+        Msg.PressEscape => {
+            if s.notif_panel_open {
+                s.notif_panel_open = false
+                s.last_esc_ns = 0u64
+                return
+            }
+            if s.marquee_active {
+                s.marquee_active = false
+                s.last_esc_ns = 0u64
+                return
+            }
+            let double_tap = s.last_esc_ns > 0u64 && s.now_ns >= s.last_esc_ns && (s.now_ns - s.last_esc_ns) <= 1_000_000_000u64
+            if double_tap {
+                let pi = s.active_pane
+                if pi < s.panes.len() {
+                    let ti = s.panes[pi].active_tab
+                    if ti < s.panes[pi].tabs.len() {
+                        s.panes[pi].tabs[ti].selected = -1i64
+                        s.panes[pi].tabs[ti].sel_paths = []
+                    }
+                }
+                s.ctx_item_path = ""
+                s.last_esc_ns = 0u64
+                s.status = "Selection cleared"
+            } else {
+                s.last_esc_ns = s.now_ns
+            }
+        },
         Msg.WinToggleFullscreen => { cmds.fullscreen() },
         Msg.WinNewWindow => { s.open_new_win = true },
         Msg.WinClose => {
@@ -2780,6 +2989,27 @@ pub fn main() -> u8 needs { std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.St
                             s.emoji_img_cache.push(ThumbEntry { path: em, id: tid, w: 64u64, h: 64u64 })
                         }
                     }
+                }
+                if std.sys.Env.var("SUCURI_SHOT_NOTIF") is .Some(sn) && !sn.is_empty() {
+                    toast(mut s, "Copied 3 items to Documents")
+                    toast(mut s, "Renamed report-draft.pdf → report-final.pdf")
+                    toast(mut s, "Created archive backup-2026.zip")
+                    toast(mut s, "Moved Downloads/photo.png → Pictures")
+                    s.notif_panel_open = true
+                    s.notif_unread = 0u64
+                }
+                if std.sys.Env.var("SUCURI_SHOT_MARQUEE") is .Some(smq) && !smq.is_empty() {
+                    s.marquee_active = true
+                    s.marquee_x0 = 420.0
+                    s.marquee_y0 = 210.0
+                    s.marquee_x1 = 790.0
+                    s.marquee_y1 = 420.0
+                }
+                if std.sys.Env.var("SUCURI_SHOT_TIP") is .Some(stp) && !stp.is_empty() {
+                    s.tip_anchor_x = 138.0
+                    s.tip_anchor_y = 46.0
+                    s.tip_anchor_w = 52.0
+                    s.tip_anchor_h = 48.0
                 }
                 let sc0 = ui.Scene.new<Msg>(1280.0, 820.0)
                 sc0.invalidate()
@@ -3120,9 +3350,30 @@ pub fn main() -> u8 needs { std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.St
                                     }
                                 }
                             }
+                            let was_marquee_end = msg is Msg.MarqueeEnd
+                            let was_marquee_move = msg is Msg.MarqueeMove
+                            s.now_ns = std.sys.Clock.now()
                             let sink = r.begin_on_any(slot)
                             on(mut s, move msg, mut sink)
+                            if s.toast_seq > s.toast_last_sched {
+                                let next_sched = s.toast_seq
+                                for tid in (s.toast_last_sched + 1u64)..(next_sched + 1u64) {
+                                    sink.after(std.time.Duration { ns: 5_000_000_000i64 }, Msg.ExpireToast { id: tid })
+                                }
+                                s.toast_last_sched = next_sched
+                            }
                             pump = r.end_on_any(slot, move sink)
+                            if was_marquee_move || was_marquee_end {
+                                let ms_mq = r.find_slot(ui.app.MAIN)
+                                if move ms_mq is .Some(m_sl) {
+                                    let leased = r.take_slot(m_sl)
+                                    if move leased is .Some(lw) {
+                                        defer r.restore_slot(m_sl, move lw)
+                                        apply_marquee_hit_test(mut s, lw.session.scene)
+                                    }
+                                }
+                                r.invalidate(ui.app.MAIN)
+                            }
                             if s.quitting {
                                 persist_all(s)
                                 clean = true
@@ -3162,8 +3413,34 @@ pub fn main() -> u8 needs { std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.St
                     let leased = r.take_slot(ms)
                     if move leased is .Some(lw) {
                         defer r.restore_slot(ms, move lw)
+                        let dirty_ui = false
                         if scroll_metrics_changed(s.scroll_metrics, lw.session.scene) {
                             s.scroll_metrics = collect_scroll_metrics(lw.session.scene)
+                            dirty_ui = true
+                        }
+                        let hov = lw.session.scene.hovered()
+                        if hov.bits != s.tip_anchor_id {
+                            s.tip_anchor_id = hov.bits
+                            match resolve_hover_tip_rect(lw.session.scene, hov) {
+                                .Some(rc) => {
+                                    s.tip_anchor_x = rc.x
+                                    s.tip_anchor_y = rc.y
+                                    s.tip_anchor_w = rc.w
+                                    s.tip_anchor_h = rc.h
+                                },
+                                .None => {
+                                    s.tip_anchor_w = 0.0
+                                    s.tip_anchor_h = 0.0
+                                },
+                            }
+                            dirty_ui = true
+                        }
+                        if s.toasts.len() > 0u64 {
+                            if sync_toast_expiry_clock(mut s, std.sys.Clock.now()) {
+                                dirty_ui = true
+                            }
+                        }
+                        if dirty_ui {
                             lw.session.scene.invalidate()
                             r.invalidate(ui.app.MAIN)
                         }
@@ -3676,5 +3953,172 @@ test "OS color emoji PNG cache renders full-color icons" {
         let p = emoji_png_path("🔥")
         let st = try { std.sys.Fs.lstat(p)? } catch { std.sys.IoError { .. } => { assert(false); return } }
         assert(st.len > 200u64)
+    }
+}
+
+test "Double-Escape deselects items; single Escape does not" {
+    provide { std.sys.Host, ui.WindowHost } {
+        let p0 = PaneState {
+            tabs: [TabState {
+                path: "/tmp", history: [], forward: [],
+                items: [FsItem { name: "a.txt", path: "/tmp/a.txt", size: 10u64, is_dir: false, is_symlink: false, modified_s: 0i64, original_path: "" }],
+                selected: 0i64, sel_paths: ["/tmp/a.txt"],
+                view_mode: ViewMode.Details, sort_key: SortKey.Name, sort_asc: true, icon_scale: 1.0,
+            }],
+            active_tab: 0u64, theme_override: -1i64, swatch_idx: -1i64, tint_pct: 12i64,
+        }
+        let s = AppState {
+            splits: [SplitNode { is_leaf: true, pane_idx: 0u64, horizontal: false, ratio: 0.5, left: -1i64, right: -1i64 }],
+            panes: [p0], active_pane: 0u64, ctx_item_path: "/tmp/a.txt",
+            drives: [], expanded_dirs: [], sb_expanded: [], bookmarks: [], bookmark_entries: [],
+            starred: [], recent: [], emojis: [], clip_paths: [], undo: [], redo: [],
+            search_hits: [], finder_hits: [], open_with_apps: [], transfers: [], transfer_failures: [],
+            term_output: [], term_pty_send: [], closed_tabs: [], toasts: [], thumb_cache: [],
+            dir_size_cache: [], dir_count_cache: [], stat_cache: [], size_work_stack: [],
+            shortcuts: [], scroll_metrics: [],
+        }
+        let sc = ui.Scene.open<Msg>(1024u64, 900.0, 600.0)
+        let cmds = ui.dispatch_prepare(mut sc)
+
+        // If notification panel is open, single Esc closes it first (leaves selection intact).
+        s.notif_panel_open = true
+        s.now_ns = 1_000_000_000u64
+        on(mut s, Msg.PressEscape, mut cmds)
+        assert(!s.notif_panel_open)
+        assert(s.panes[0u64].tabs[0u64].selected == 0i64)
+
+        // Single Esc arms timestamp, does NOT deselect.
+        s.now_ns = 2_000_000_000u64
+        on(mut s, Msg.PressEscape, mut cmds)
+        assert(s.panes[0u64].tabs[0u64].selected == 0i64)
+
+        // Slow second Esc (> 1s later) does NOT deselect; re-arms timestamp.
+        s.now_ns = 3_500_000_000u64
+        on(mut s, Msg.PressEscape, mut cmds)
+        assert(s.panes[0u64].tabs[0u64].selected == 0i64)
+
+        // Fast second Esc (<= 1s later) DESELECTS everything!
+        s.now_ns = 3_800_000_000u64
+        on(mut s, Msg.PressEscape, mut cmds)
+        ui.dispatch_enqueue(mut sc, move cmds)
+        assert(s.panes[0u64].tabs[0u64].selected == -1i64)
+        assert(s.panes[0u64].tabs[0u64].sel_paths.len() == 0u64)
+        assert(s.ctx_item_path.is_empty())
+    }
+}
+
+test "Notifications keep last 10 and auto-expire transient banners after 5s" {
+    provide { std.sys.Host } {
+        let p0 = PaneState {
+            tabs: [TabState {
+                path: "/tmp", history: [], forward: [], items: [], sel_paths: [],
+                view_mode: ViewMode.Details, sort_key: SortKey.Name, sort_asc: true, icon_scale: 1.0,
+            }],
+            active_tab: 0u64, theme_override: -1i64, swatch_idx: -1i64, tint_pct: 12i64,
+        }
+        let s = AppState {
+            splits: [SplitNode { is_leaf: true, pane_idx: 0u64, horizontal: false, ratio: 0.5, left: -1i64, right: -1i64 }],
+            panes: [p0], active_pane: 0u64,
+            drives: [], expanded_dirs: [], sb_expanded: [], bookmarks: [], bookmark_entries: [],
+            starred: [], recent: [], emojis: [], clip_paths: [], undo: [], redo: [],
+            search_hits: [], finder_hits: [], open_with_apps: [], transfers: [], transfer_failures: [],
+            term_output: [], term_pty_send: [], closed_tabs: [], toasts: [], thumb_cache: [],
+            dir_size_cache: [], dir_count_cache: [], stat_cache: [], size_work_stack: [],
+            shortcuts: [], scroll_metrics: [],
+        }
+        for i in 1u64..13u64 {
+            toast(mut s, "Notif ${i}")
+        }
+        assert(s.notif_history.len() == 10u64)
+        assert(s.notif_history[0u64] == "Notif 3")
+        assert(s.notif_history[9u64] == "Notif 12")
+        assert(s.toasts.len() == 3u64)
+        assert(s.notif_unread == 12u64)
+
+        // Stamp at t=10s -> at t=14s still visible; at t=15.1s auto-expired!
+        let _ = sync_toast_expiry_clock(mut s, 10_000_000_000u64)
+        assert(s.toasts.len() == 3u64)
+        let ch_early = sync_toast_expiry_clock(mut s, 14_000_000_000u64)
+        assert(!ch_early && s.toasts.len() == 3u64)
+        let ch_exp = sync_toast_expiry_clock(mut s, 15_100_000_000u64)
+        assert(ch_exp && s.toasts.len() == 0u64)
+        // History retains all 10 even after transient banners disappear!
+        assert(s.notif_history.len() == 10u64)
+    }
+}
+
+test "Marquee click-and-drag selects items inside region in Details and Grid" {
+    provide { std.sys.Host, ui.WindowHost } {
+        let base = "/tmp/sucuri_marquee_test"
+        let _ = try { std.sys.Fs.remove_tree(base)? } catch { std.sys.IoError { .. } => () }
+        let _ = try { std.sys.Fs.make_dir_all(base)? } catch { std.sys.IoError { .. } => () }
+        defer { let _ = try { std.sys.Fs.remove_tree(base)? } catch { std.sys.IoError { .. } => () } }
+        for nm in ["f1.txt", "f2.txt", "f3.txt", "f4.txt", "f5.txt"] {
+            let _ = try { std.sys.write_text("${base}/${nm}", "x")? } catch { std.sys.IoError { .. } => () }
+        }
+        let items = list_dir_sorted_opts(base, false, SortKey.Name, true, true)
+        assert(items.len() == 5u64)
+        let p0 = PaneState {
+            tabs: [TabState {
+                path: base.clone(), history: [], forward: [], items,
+                selected: -1i64, sel_paths: [],
+                view_mode: ViewMode.Details, sort_key: SortKey.Name, sort_asc: true, icon_scale: 1.0,
+            }],
+            active_tab: 0u64, theme_override: -1i64, swatch_idx: -1i64, tint_pct: 12i64,
+        }
+        let s = AppState {
+            splits: [SplitNode { is_leaf: true, pane_idx: 0u64, horizontal: false, ratio: 0.5, left: -1i64, right: -1i64 }],
+            panes: [p0], active_pane: 0u64,
+            show_sidebar: false, show_preview: false, minimal_ribbon: true,
+            drives: [], expanded_dirs: [], sb_expanded: [], bookmarks: [], bookmark_entries: [],
+            starred: [], recent: [], emojis: [], clip_paths: [], undo: [], redo: [],
+            search_hits: [], finder_hits: [], open_with_apps: [], transfers: [], transfer_failures: [],
+            term_output: [], term_pty_send: [], closed_tabs: [], toasts: [], thumb_cache: [],
+            dir_size_cache: [], dir_count_cache: [], stat_cache: [], size_work_stack: [],
+            shortcuts: [], scroll_metrics: [],
+        }
+        let sh = ui.Window.headless(ui.tokens.Theme.Dark)
+        defer sh.close()
+        let text = ui.OutlineText {}
+        let sc = ui.Scene.open<Msg>(2048u64, 900.0, 600.0)
+        sc.prefer(ui.MotionPref.Instant)
+        let _ = sc.step_with(s, mut sh, text, |st, mut v| { draw(st, mut v) })
+
+        // Start marquee on empty space below items (y=420, x=450) and drag up across bottom rows!
+        let evs: Vec<ui.engine.HostEvent> = [
+            ui.engine.HostEvent { kind: ui.engine.EV_MOVE, mods: 0u32, a: 450 * 16, b: 420 * 16, t_ns: 10000000u64 },
+            ui.engine.HostEvent { kind: ui.engine.EV_DOWN, mods: 0u32, a: 450 * 16, b: 420 * 16, t_ns: 20000000u64 },
+            ui.engine.HostEvent { kind: ui.engine.EV_MOVE, mods: 0u32, a: 120 * 16, b: 195 * 16, t_ns: 30000000u64 },
+            ui.engine.HostEvent { kind: ui.engine.EV_UP, mods: 0u32, a: 120 * 16, b: 195 * 16, t_ns: 40000000u64 },
+        ]
+        for ei in 0..evs.len() {
+            let (rd, pump) = ui.engine.RouteDriver.begin_dispatch(sh, evs[ei], mut sc)
+            loop {
+                match move pump {
+                    .Done => break,
+                    .Draw => {
+                        draw(s, mut sc.draft)
+                        let (nrd, np) = ui.engine.RouteDriver.after_route_draw(move rd, sh, mut sc)
+                        rd = move nrd
+                        pump = move np
+                    },
+                    .On { msg } => {
+                        let is_mq_mv = msg is Msg.MarqueeMove
+                        let is_mq_en = msg is Msg.MarqueeEnd
+                        let sink = ui.dispatch_prepare(mut sc)
+                        on(mut s, move msg, mut sink)
+                        ui.dispatch_enqueue(mut sc, move sink)
+                        if is_mq_mv || is_mq_en {
+                            apply_marquee_hit_test(mut s, sc)
+                        }
+                        ui.start_refresh_draft(mut sc)
+                        pump = .Draw
+                    },
+                }
+            }
+        }
+        assert(!s.marquee_active)
+        assert(s.panes[0u64].tabs[0u64].sel_paths.len() >= 2u64)
+        assert(s.panes[0u64].tabs[0u64].sel_paths.len() < 5u64)
     }
 }

@@ -50,12 +50,25 @@ pub fn toolbar_icon_btn_tip<Msg>(
     toolbar_icon_btn(key, icon_name, active, pal, move msg, mut v)
 }
 
-pub fn tooltip_pill<Msg>(tip: str, pal: Palette, mut v: ui.View<Msg>) {
+pub fn tooltip_pill<Msg>(tip: str, ax: f32, ay: f32, aw: f32, ah: f32, pal: Palette, mut v: ui.View<Msg>) {
     if tip.is_empty() { return }
+    let vp = v.vp()
+    let est_w = std.num.max<f32>(56.0, tip.len().to_f32() * 6.2 + 22.0)
+    let has_anchor = aw > 0.0 && ah > 0.0
+    let tx = if has_anchor {
+        std.num.min<f32>(std.num.max<f32>(8.0, ax + aw * 0.5 - est_w * 0.5), std.num.max<f32>(8.0, vp.w - est_w - 8.0))
+    } else {
+        std.num.max<f32>(8.0, (vp.w - est_w) * 0.5)
+    }
+    let ty = if has_anchor {
+        if ay + ah + 32.0 > vp.h { std.num.max<f32>(8.0, ay - 30.0) } else { ay + ah + 6.0 }
+    } else {
+        48.0
+    }
     let wrap_st = v.style(ui.Style {
         overlay: true
         blocks_input: false
-        pad: ui.Insets { left: 16.0, top: 0.0, right: 16.0, bottom: 38.0, specified: true }
+        pad: ui.Insets { left: tx, top: ty, right: 0.0, bottom: 0.0, specified: true }
     })
     let card_st = v.style(ui.Style {
         bg: .Some(if pal.is_dark { pal.bg_elevated } else { ui.Color.srgb(0x1eu8, 0x24u8, 0x30u8, 0.94) })
@@ -71,8 +84,8 @@ pub fn tooltip_pill<Msg>(tip: str, pal: Palette, mut v: ui.View<Msg>) {
         color: .Some(if pal.is_dark { pal.text_primary } else { ui.Color.srgb(0xf8u8, 0xfau8, 0xfcu8, 1.0) })
         font: ui.Font { size_pt: 11.0 }
     })
-    v.col("tip_wrap", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .End, style: wrap_st }, |mut v| {
-        v.row("tip_card", ui.Box { w: .Hug, h: .Hug, style: card_st }, |mut v| {
+    v.col("tip_wrap", ui.Box { w: .Fill, h: .Fill, align: .Start, justify: .Start, style: wrap_st }, |mut v| {
+        v.row("tip_card", ui.Box { w: .Hug, h: .Hug, max_w: 360.0, style: card_st }, |mut v| {
             v.text("tip_txt", tip, t_st)
         })
     })
@@ -309,34 +322,152 @@ pub fn dialog_card_frame<Msg: std.Clone>(
 
 pub fn toast_corner<Msg: std.Clone>(
     toasts: Vec<str>,
+    history: Vec<str>,
+    unread: u64,
+    panel_open: bool,
     pal: Palette,
+    move on_toggle_panel: Msg,
+    move on_clear_history: Msg,
     move on_dismiss: Msg,
+    move on_noop: Msg,
     mut v: ui.View<Msg>,
 ) {
-    if toasts.len() == 0u64 { return }
-    let wrap_st = v.style(ui.Style { overlay: true, blocks_input: false, pad: ui.Insets.all(16.0) })
-    let card_st = v.style(ui.Style {
-        bg: .Some(pal.bg_elevated)
-        border_w: 1.0
-        border: .Some(pal.accent.with_alpha(0.55))
-        radius: 8.0
-        shadow_blur: 14.0
-        shadow_dy: 4.0
-        shadow_alpha: 0.28
-        pad: ui.Insets.xy(12.0, 8.0)
-    })
-    let t_st = v.style(ui.Style { color: .Some(pal.text_primary), font: ui.Font { size_pt: 12.0 } })
-    v.col("toasts", ui.Box { w: .Fill, h: .Fill, align: .End, justify: .End, style: wrap_st }, |mut v| {
-        let start = if toasts.len() > 3u64 { toasts.len() - 3u64 } else { 0u64 }
-        for i in start..toasts.len() {
-            v.row_ix(i, ui.Box { w: .Hug, h: .Hug, max_w: 360.0, gap: 8.0, align: .Center, style: card_st }, |mut v| {
-                icon_text("ti", "info", 14.0, pal.accent, mut v)
-                v.text("tm", toasts[i], t_st)
-                if i + 1u64 == toasts.len() {
-                    toolbar_icon_btn("td", "x", false, pal, move on_dismiss.clone(), mut v)
+    // 1. Click-outside backdrop when history pane is open
+    if panel_open {
+        let scrim_st = v.style(ui.Style { overlay: true, blocks_input: true, bg: .Some(ui.Color.clear()) })
+        v.col("notif_scrim", ui.Box { w: .Fill, h: .Fill, style: scrim_st }, |mut v| {
+            v.on_click(on_toggle_panel.clone())
+        })
+    }
+
+    // 2. Short floating notification history pane (last 10 notifications, newest first)
+    if panel_open {
+        let wrap_st = v.style(ui.Style {
+            overlay: true
+            blocks_input: false
+            pad: ui.Insets { left: 10.0, top: 10.0, right: 10.0, bottom: 34.0, specified: true }
+        })
+        let pane_st = v.style(ui.Style {
+            bg: .Some(pal.bg_elevated)
+            border_w: 1.0
+            border: .Some(pal.border_strong.with_alpha(0.65))
+            radius: 10.0
+            shadow_blur: 20.0
+            shadow_dy: 6.0
+            shadow_alpha: 0.36
+            pad: ui.Insets.all(10.0)
+        })
+        let hdr_st = v.style(ui.Style { color: .Some(pal.text_primary), font: ui.Font { size_pt: 12.0 } })
+        let sub_st = v.style(ui.Style { color: .Some(pal.text_muted), font: ui.Font { size_pt: 11.0 } })
+        let item_st = v.style(ui.Style {
+            bg: .Some(pal.bg_surface)
+            border_w: 1.0
+            border: .Some(pal.border_subtle.with_alpha(0.75))
+            radius: 6.0
+            pad: ui.Insets.xy(9.0, 6.0)
+        })
+        let item_txt_st = v.style(ui.Style { color: .Some(pal.text_primary), font: ui.Font { size_pt: 11.5 } })
+        let clr_st = v.style(ui.Style {
+            bg: .Some(ui.Color.clear())
+            hover_bg: .Some(pal.bg_hover)
+            color: .Some(pal.text_secondary)
+            radius: 4.0
+            font: ui.Font { size_pt: 10.5 }
+            pad: ui.Insets.xy(6.0, 2.0)
+        })
+        v.col("notif_pop_w", ui.Box { w: .Fill, h: .Fill, align: .End, justify: .End, style: wrap_st }, |mut v| {
+            v.col("notif_pop", ui.Box { w: .Fixed { pt: 320.0 }, h: .Hug, max_h: 340.0, gap: 6.0, style: pane_st }, |mut v| {
+                v.on_click(on_noop.clone())
+                v.row("nh", ui.Box { w: .Fill, h: .Hug, gap: 6.0, align: .Center }, |mut v| {
+                    icon_text("ni", "bell", 13.0, pal.accent, mut v)
+                    v.text_box("nt", "Notifications", .Fill, .Hug, hdr_st)
+                    if history.len() > 0u64 {
+                        v.button_styled("nc", "Clear", clr_st, on_clear_history.clone())
+                    }
+                    toolbar_icon_btn("nx", "x", false, pal, on_toggle_panel.clone(), mut v)
+                })
+                chrome_divider_h("nd", pal, mut v)
+                if history.len() == 0u64 {
+                    v.col("nempty", ui.Box { w: .Fill, h: .Fixed { pt: 52.0 }, align: .Center, justify: .Center }, |mut v| {
+                        v.text("ne_t", "No recent notifications", sub_st)
+                    })
+                } else {
+                    let count = if history.len() > 10u64 { 10u64 } else { history.len() }
+                    v.scroll("nlist", ui.Box { w: .Fill, h: .Hug, max_h: 260.0, gap: 4.0 }, |mut v| {
+                        for k in 0..count {
+                            let idx = history.len() - 1u64 - k
+                            v.row_ix(k, ui.Box { w: .Fill, h: .Hug, gap: 7.0, align: .Center, style: item_st }, |mut v| {
+                                icon_text("di", "info", 12.0, pal.accent, mut v)
+                                v.text_box("dt", history[idx].clone(), .Fill, .Hug, item_txt_st)
+                            })
+                        }
+                    })
                 }
             })
-        }
+        })
+    } else if toasts.len() > 0u64 {
+        // 3. Transient auto-hiding toast banner (disappears after 5s)
+        let tw_st = v.style(ui.Style {
+            overlay: true
+            blocks_input: false
+            pad: ui.Insets { left: 16.0, top: 0.0, right: 12.0, bottom: 34.0, specified: true }
+        })
+        let card_st = v.style(ui.Style {
+            bg: .Some(pal.bg_elevated)
+            border_w: 1.0
+            border: .Some(pal.accent.with_alpha(0.55))
+            radius: 8.0
+            shadow_blur: 14.0
+            shadow_dy: 4.0
+            shadow_alpha: 0.28
+            pad: ui.Insets.xy(11.0, 7.0)
+        })
+        let t_st = v.style(ui.Style { color: .Some(pal.text_primary), font: ui.Font { size_pt: 11.5 } })
+        v.col("toasts", ui.Box { w: .Fill, h: .Fill, align: .End, justify: .End, gap: 5.0, style: tw_st }, |mut v| {
+            let start = if toasts.len() > 3u64 { toasts.len() - 3u64 } else { 0u64 }
+            for i in start..toasts.len() {
+                v.row_ix(i, ui.Box { w: .Hug, h: .Hug, max_w: 360.0, gap: 7.0, align: .Center, style: card_st }, |mut v| {
+                    v.on_click(on_toggle_panel.clone())
+                    icon_text("ti", "info", 13.0, pal.accent, mut v)
+                    v.text("tm", toasts[i].clone(), t_st)
+                    if i + 1u64 == toasts.len() {
+                        toolbar_icon_btn("td", "x", false, pal, on_dismiss.clone(), mut v)
+                    }
+                })
+            }
+        })
+    }
+
+    // 4. Persistent icon-only Notification Bell button in bottom-right corner (NO text!)
+    let bwrap_st = v.style(ui.Style {
+        overlay: true
+        blocks_input: false
+        pad: ui.Insets { left: 0.0, top: 0.0, right: 6.0, bottom: 2.0, specified: true }
+    })
+    let bell_st = v.style(ui.Style {
+        bg: .Some(if panel_open { pal.bg_selected } else { ui.Color.clear() })
+        hover_bg: .Some(pal.bg_hover)
+        pressed_bg: .Some(pal.bg_selected)
+        color: .Some(if panel_open || unread > 0u64 { pal.accent } else { pal.text_secondary })
+        radius: 5.0
+        pad: ui.Insets.zero()
+    })
+    let dot_st = v.style(ui.Style {
+        bg: .Some(pal.accent)
+        radius: 4.0
+    })
+    v.col("notif_bell_w", ui.Box { w: .Fill, h: .Fill, align: .End, justify: .End, style: bwrap_st }, |mut v| {
+        v.stack("notif_bell", ui.Box { w: .Fixed { pt: 24.0 }, h: .Fixed { pt: 24.0 }, style: bell_st }, |mut v| {
+            v.on_click(on_toggle_panel.clone())
+            v.col("bi", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }, |mut v| {
+                icon_text("bic", "bell", 13.5, if panel_open || unread > 0u64 { pal.accent } else { pal.text_secondary }, mut v)
+            })
+            if unread > 0u64 {
+                v.col("bdot_w", ui.Box { w: .Fill, h: .Fill, align: .End, justify: .Start, pad: ui.Insets { left: 0.0, top: 3.0, right: 3.0, bottom: 0.0, specified: true } }, |mut v| {
+                    v.rect("bdot", ui.Box { w: .Fixed { pt: 6.0 }, h: .Fixed { pt: 6.0 }, style: dot_st })
+                })
+            }
+        })
     })
 }
 
